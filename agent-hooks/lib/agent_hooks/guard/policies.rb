@@ -48,6 +48,8 @@ module AgentHooks
         python3
         ruff
       ].freeze
+      MAIN_CHECKOUT_REASON =
+        "runs git in the main checkout from a linked worktree, which Claude Code refuses. From the worktree, run git fetch origin, then read with git show origin/<branch>:<path> or git ls-tree origin/<branch>."
       SHELL_EDIT_REASON =
         "edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites."
       ATTRIBUTION =
@@ -660,6 +662,30 @@ module AgentHooks
             )
           end
 
+          unless context.event.key?("host")
+            directory = context.cwd
+            context.program.commands.each do |command|
+              if command.executable == "cd"
+                directory =
+                  expand(
+                    command.arguments.first || "~/",
+                    context.home,
+                    directory
+                  )
+              elsif command.git? &&
+                    main_checkout?(
+                      context.cwd,
+                      expand(
+                        command.git_directory.to_s,
+                        context.home,
+                        directory
+                      )
+                    )
+                return Policies.blocked(context, MAIN_CHECKOUT_REASON)
+              end
+            end
+          end
+
           context.program.commands.each do |command|
             next unless command.executable == "cd"
 
@@ -707,11 +733,19 @@ module AgentHooks
           end
         end
 
+        def self.main_checkout?(cwd, directory)
+          main = GitRepository.main_root(cwd)
+          !GitRepository.current(cwd).root.eql?(main) &&
+            GitRepository.current(directory).root == main
+        end
+
         def self.expand(path, home, cwd)
           File.expand_path(path.sub(%r{\A(?:~|\$HOME)/}, "#{home}/"), cwd)
         end
 
-        private_class_method :other_repository_worktree?, :expand
+        private_class_method :other_repository_worktree?,
+                             :main_checkout?,
+                             :expand
       end
 
       private_constant :CLAUDE_WORKTREE_MESSAGE,
@@ -727,6 +761,7 @@ module AgentHooks
                        :DEVENV_ROOT_MESSAGE,
                        :PYTHON_DEVENV_MESSAGE,
                        :PYTHON_PROJECT_EXECUTABLES,
+                       :MAIN_CHECKOUT_REASON,
                        :SHELL_EDIT_REASON,
                        :ATTRIBUTION,
                        :LINEAR_WRITE,

@@ -54,13 +54,14 @@ module AgentHooks
       end
     end
 
-    def test_switching_a_main_checkout_from_a_linked_worktree_is_allowed
+    def test_pi_switches_a_main_checkout_from_a_linked_worktree
       with_backend_worktree do |feature, home|
         assert_equal [0, ""],
                      call(
                        "git -C ~/Code/backend switch other",
                        cwd: feature,
-                       home: home
+                       home: home,
+                       host: "pi"
                      )
       end
     end

@@ -182,6 +182,13 @@ module AgentHooks
       [2, WORKTREE_MESSAGE]
     end
 
+    def main_checkout_blocked(command)
+      policy_blocked(
+        command,
+        "runs git in the main checkout from a linked worktree, which Claude Code refuses. From the worktree, run git fetch origin, then read with git show origin/<branch>:<path> or git ls-tree origin/<branch>."
+      )
+    end
+
     def cannot_inspect(reason)
       "BLOCKED: agent-guard cannot inspect this command: #{reason}. Fix the syntax, or put it in a reviewed .sh file and run that file.\n"
     end

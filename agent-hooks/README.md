@@ -141,7 +141,9 @@ independent while preserving policy order:
    session's own repository, and reject branch switching inside linked
    worktrees; another repository's worktree is created with
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
-   entered with `cd`.
+   entered with `cd`; under Claude Code, reject Git aimed at the main checkout
+   from one of its linked worktrees, and name `git fetch origin` plus
+   `git show origin/<branch>:<path>` as the replacement.
 
 The Python environment policy covers `uv`, Python interpreters, pytest, Ruff,
 Pyright, and mutmut. It leaves `uv tool`, `uvx`, and Python commands outside a

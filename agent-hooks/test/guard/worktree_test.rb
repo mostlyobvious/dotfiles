@@ -323,6 +323,104 @@ module AgentHooks
       end
     end
 
+    def test_pulling_the_main_checkout_from_a_linked_worktree_is_blocked
+      with_backend_worktree do |feature, home|
+        command = "cd ~/Code/backend && git pull -q --ff-only"
+
+        assert_equal main_checkout_blocked(command),
+                     call(command, cwd: feature, home: home)
+      end
+    end
+
+    def test_git_pointed_at_the_main_checkout_from_a_linked_worktree_is_blocked
+      with_backend_worktree do |feature, home|
+        command = "git -C $HOME/Code/backend status --short"
+
+        assert_equal main_checkout_blocked(command),
+                     call(command, cwd: feature, home: home)
+      end
+    end
+
+    def test_git_in_a_main_checkout_subdirectory_is_blocked
+      with_backend_worktree do |feature, home|
+        FileUtils.mkdir_p("#{home}/Code/backend/app")
+        command = "cd ~/Code && cd backend/app && git log"
+
+        assert_equal main_checkout_blocked(command),
+                     call(command, cwd: feature, home: home)
+      end
+    end
+
+    def test_relative_git_directory_resolves_from_the_linked_worktree
+      with_backend_worktree do |feature, home|
+        command = "git -C ../../../backend log"
+
+        assert_equal main_checkout_blocked(command),
+                     call(command, cwd: feature, home: home)
+      end
+    end
+
+    def test_bare_cd_moves_git_to_the_home_directory
+      with_backend_worktree do |feature, home|
+        command = "cd && git -C Code/backend log"
+
+        assert_equal main_checkout_blocked(command),
+                     call(command, cwd: feature, home: home)
+      end
+    end
+
+    def test_reading_main_checkout_files_from_a_linked_worktree_is_allowed
+      with_backend_worktree do |feature, home|
+        assert_equal [0, ""],
+                     call("cd ~/Code/backend && ls", cwd: feature, home: home)
+      end
+    end
+
+    def test_git_back_in_the_linked_worktree_is_allowed
+      with_backend_worktree do |feature, home|
+        assert_equal [0, ""],
+                     call(
+                       "cd ~/Code/backend && cd ~/Code/worktrees/backend/feature && git fetch origin",
+                       cwd: feature,
+                       home: home
+                     )
+      end
+    end
+
+    def test_git_in_another_repository_from_a_linked_worktree_is_allowed
+      with_backend_worktree do |feature, home|
+        assert_equal [0, ""],
+                     call(
+                       "git -C ~/Code/renovate status",
+                       cwd: feature,
+                       home: home
+                     )
+      end
+    end
+
+    def test_git_in_the_main_checkout_from_the_main_checkout_is_allowed
+      with_repositories do |backend, home|
+        assert_equal [0, ""],
+                     call(
+                       "git -C ~/Code/backend pull",
+                       cwd: backend,
+                       home: home
+                     )
+      end
+    end
+
+    def test_pi_runs_git_in_the_main_checkout_from_a_linked_worktree
+      with_backend_worktree do |feature, home|
+        assert_equal [0, ""],
+                     call(
+                       "git -C ~/Code/backend pull",
+                       cwd: feature,
+                       home: home,
+                       host: "pi"
+                     )
+      end
+    end
+
     def test_session_repository_worktree_from_a_subdirectory_is_blocked
       with_repositories do |backend, home|
         app = "#{backend}/app"

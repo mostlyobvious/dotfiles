@@ -115,6 +115,7 @@ let
     - When starting work in a repository without `devenv.nix`, create the smallest `devenv.nix` that supports the current problem before changing application code. Add tools and services only when the current problem requires them.
     - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `devenv up -d` from that worktree's repository root so logs, state, and process-compose control stay isolated. Stop only that worktree's services with `devenv down` when finished.
     - Run a worktree's app commands through `devenv shell --` from that worktree, so they connect to its own services rather than ones named in the inherited environment.
+    - In a worktree session, keep Git inside that worktree. For the latest default branch, run `git fetch origin` there and read with `git show origin/<branch>:<path>` or `git ls-tree origin/<branch>`; leave the main checkout unpulled.
 
     ## Checking before claiming
 
