@@ -17,6 +17,8 @@
         "zed"
         "autodesk-fusion"
         "blender"
+        "openscad@snapshot"
+        "bambu-studio"
         "brave-browser"
         "slack"
         "signal"
