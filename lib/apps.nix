@@ -27,6 +27,7 @@ let
   };
 
   darwinRebuild = "${nix-darwin.packages.${system}.darwin-rebuild}/bin/darwin-rebuild";
+  backupExtension = "hm-bak-$(date +%Y%m%d-%H%M%S)-$$";
 
   # Every account: build its home, then activate directly if we're the
   # invoking user, else via sudo -u. Not gated on admin-ness — any admin can
@@ -34,9 +35,9 @@ let
   accountScript = hostName: accountName: ''
     RESULT="$(nix build ${self}#homeConfigurations."${hostName}-${accountName}".activationPackage --no-link --print-out-paths)"
     if [ "$WHOAMI" = "${accountName}" ]; then
-      HOME_MANAGER_BACKUP_EXT=hm-bak "$RESULT/activate"
+      HOME_MANAGER_BACKUP_EXT="${backupExtension}" "$RESULT/activate"
     else
-      sudo -u ${accountName} -H env HOME_MANAGER_BACKUP_EXT=hm-bak "$RESULT/activate"
+      sudo -u ${accountName} -H env HOME_MANAGER_BACKUP_EXT="${backupExtension}" "$RESULT/activate"
     fi
   '';
 
@@ -61,7 +62,7 @@ let
       set -euo pipefail
       export HOME="$(getent passwd "$(id -un)" | cut -d: -f6)"
       RESULT="$(nix build /mnt/dotfiles#homeConfigurations.${vmName}.activationPackage --no-link --print-out-paths)"
-      HOME_MANAGER_BACKUP_EXT=hm-bak "$RESULT/activate"
+      HOME_MANAGER_BACKUP_EXT="${backupExtension}" "$RESULT/activate"
     '
   '';
 
