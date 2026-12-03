@@ -113,6 +113,7 @@ let
     - Commit local changes without asking when the staged scope is clean and the message follows the commit skill. Push the current feature branch without asking when the push is non-force and does not target `main` or `master`. Ask for exact `go` before pushing `main` or `master` or discarding uncommitted changes, then run the command right after it.
     - Use `--force-with-lease` without asking only after an amend or rebase in the current task, on the current feature branch. Ask before any other force push. Never use plain `--force`.
     - Before proposing a split or merge order across repositories, check the other repository for an existing draft first.
+    - After pushing a repository pinned by `~/Code/dotfiles/flake.lock`, run `nix flake update <input>` in `~/Code/dotfiles` and commit the lockfile before completing the task.
     - When starting work in a repository without `devenv.nix`, create the smallest `devenv.nix` that supports the current problem before changing application code. Add tools and services only when the current problem requires them.
     - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `devenv up -d` from that worktree's repository root so logs, state, and process-compose control stay isolated. Stop only that worktree's services with `devenv down` when finished.
     - Run a worktree's app commands through `devenv shell --` from that worktree, so they connect to its own services rather than ones named in the inherited environment.
