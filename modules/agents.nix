@@ -105,6 +105,7 @@ let
 
     - Purpose-built profile commands on this host: ${availableToolList}.
     - Before writing an ad hoc validator in a general-purpose language, use a purpose-built profile or repository command when one fits.
+    - For navigating Ruby and Python code, load the deferred `LSP` tool and use `goToDefinition`, `findReferences`, and `documentSymbol` before falling back to `rg`.
     - Fish is the login shell; prefer Fish for standalone scripts.
 
     ## Working method
