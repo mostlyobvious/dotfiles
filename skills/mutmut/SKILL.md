@@ -24,9 +24,12 @@ Use the repository's command prefix in place of `uv run` when it differs.
 
 `mutmut run` redraws a progress line many times a second and has no switch to quiet it. Send its output to a log and read the tail only when it exits non-zero; `results`, `export-cicd-stats`, and the gate checker report the outcome.
 
+mutmut starts one worker per CPU, efficiency cores included. Pass the performance-core count to every `mutmut run`.
+
 ```sh
 log=$(mktemp)
-uv run mutmut run > "$log" 2>&1 || tail -50 "$log"
+children=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || nproc)
+uv run mutmut run --max-children "$children" > "$log" 2>&1 || tail -50 "$log"
 uv run mutmut results
 uv run mutmut show <mutant-name>
 uv run mutmut tests-for-mutant <mutant-name>
@@ -35,8 +38,8 @@ uv run mutmut tests-for-mutant <mutant-name>
 Run one mutant or a wildcard while iterating:
 
 ```sh
-uv run mutmut run '<mutant-name>' > "$log" 2>&1 || tail -50 "$log"
-uv run mutmut run 'package.module.function*' > "$log" 2>&1 || tail -50 "$log"
+uv run mutmut run --max-children "$children" '<mutant-name>' > "$log" 2>&1 || tail -50 "$log"
+uv run mutmut run --max-children "$children" 'package.module.function*' > "$log" 2>&1 || tail -50 "$log"
 ```
 
 Use `mutmut browse` when the terminal interface makes a large result set easier to inspect.
@@ -149,7 +152,7 @@ A new deterministic module should enter the gate with its first commit when prac
 For projects with a strict CI gate, run the complete sequence, not only mutmut:
 
 ```sh
-uv run mutmut run > "$log" 2>&1 || tail -50 "$log"
+uv run mutmut run --max-children "$children" > "$log" 2>&1 || tail -50 "$log"
 uv run mutmut export-cicd-stats
 uv run python <project-mutation-checker>
 ```
@@ -162,7 +165,7 @@ The checker should reject:
 
 Also run the normal test suite, typechecker, and linter. Run reference or characterization suites that CI omits when a simplification relies on their domain coverage.
 
-For large runs, reduce concurrency with `--max-children` when workers exhaust memory. Report resource failure separately from mutation results.
+For large runs, lower `children` when workers exhaust memory. Report resource failure separately from mutation results.
 
 ## Reporting format
 
