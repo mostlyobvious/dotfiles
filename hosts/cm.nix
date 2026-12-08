@@ -30,6 +30,7 @@
       modules = [
         ../modules/profiles/darwin-home.nix
         ../modules/clickhouse.nix
+        ../modules/claude-telemetry.nix
         inputs.chattermill.homeModules.default
       ];
     };
