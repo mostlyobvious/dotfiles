@@ -90,6 +90,183 @@ module AgentHooks
       end
     end
 
+    def test_uv_run_in_the_main_checkout_uses_a_worktree
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call("uv run pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_uv_run_outside_a_python_project_is_allowed
+      with_repository("project", branch: "main") do |root, home|
+        assert_equal [0, ""], call("uv run pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_earlier_command_does_not_hide_main_checkout_uv_run
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call(
+                       "printf ready && uv run pytest",
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
+    def test_read_only_uv_run_in_the_main_checkout_preserves_the_environment
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""],
+                     call(
+                       "uv run --no-sync --locked pytest",
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
+    def test_no_sync_alone_does_not_protect_the_lockfile
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call("uv run --no-sync pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_locked_alone_does_not_protect_the_environment
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call("uv run --locked pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_wrapped_uv_run_in_the_main_checkout_uses_a_worktree
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call(
+                       "devenv shell -- uv run pytest",
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
+    def test_wrapped_read_only_uv_run_preserves_the_main_checkout
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""],
+                     call(
+                       "devenv shell -- uv run --locked --no-sync pytest",
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
+    def test_other_devenv_wrapper_in_the_main_checkout_is_guarded
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call("devenv exec -- uv run pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_short_wrapped_uv_run_in_the_main_checkout_is_guarded
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call("devenv shell -- uv run", cwd: root, home: home)
+      end
+    end
+
+    def test_wrapped_uv_path_in_the_main_checkout_is_guarded
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call(
+                       "devenv shell -- /usr/bin/uv run pytest",
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
+    def test_devenv_without_uv_run_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""],
+                     call("devenv shell -- pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_wrapped_non_run_uv_command_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""],
+                     call("devenv shell -- uv lock", cwd: root, home: home)
+      end
+    end
+
+    def test_wrapped_unrelated_run_command_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""],
+                     call("devenv shell -- tool run", cwd: root, home: home)
+      end
+    end
+
+    def test_non_run_uv_command_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""], call("uv lock --check", cwd: root, home: home)
+      end
+    end
+
+    def test_unrelated_run_command_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""], call("tool run pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_unrelated_shell_wrapper_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""],
+                     call("tool shell -- uv run pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_uv_path_in_the_main_checkout_is_guarded
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call("/usr/bin/uv run pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_environment_assignment_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""], call("FOO=bar", cwd: root, home: home)
+      end
+    end
+
+    def test_repository_outside_code_is_not_guarded
+      Dir.mktmpdir do |home|
+        root = "#{home}/project"
+        git("init", "--quiet", "--initial-branch=main", root)
+        File.write("#{root}/pyproject.toml", "[project]\nname = 'example'\n")
+
+        assert_equal [0, ""], call("uv run pytest", cwd: root, home: home)
+      end
+    end
+
+    def test_linked_checkout_outside_the_worktree_directory_is_not_guarded
+      with_repositories do |main, home|
+        linked = "#{home}/Code/linked"
+        git("-C", main, "worktree", "add", "--quiet", "-b", "feature", linked)
+        File.write("#{linked}/pyproject.toml", "[project]\nname = 'example'\n")
+
+        assert_equal [0, ""], call("uv run pytest", cwd: linked, home: home)
+      end
+    end
+
+    def test_dotfiles_keeps_its_main_checkout_exception
+      with_repository("dotfiles", branch: "main") do |root, home|
+        File.write("#{root}/pyproject.toml", "[project]\nname = 'dotfiles'\n")
+
+        assert_equal [0, ""], call("uv run pytest", cwd: root, home: home)
+      end
+    end
+
     def test_bare_uv_is_blocked_in_a_python_worktree
       with_python_worktree do |root, home|
         assert_equal [2, PYTHON_DEVENV_MESSAGE],
@@ -234,6 +411,13 @@ module AgentHooks
     end
 
     private
+
+    def with_python_main_checkout
+      with_repository("project", branch: "main") do |root, home|
+        File.write("#{root}/pyproject.toml", "[project]\nname = 'example'\n")
+        yield root, home
+      end
+    end
 
     def with_python_worktree
       with_worktree do |root, home|

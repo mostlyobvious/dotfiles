@@ -35,6 +35,7 @@ let
     - Keep comments rare — only for a hidden constraint, a subtle invariant, or a workaround for a specific case where the code and commit message failed to show it. Always keep comments concise.
     - All code repositories live in `~/Code`; check for local copies there first.
     - Do code-changing work in a linked git worktree under `~/Code/worktrees/<repo>/<name>` unless the user explicitly asks to use the main checkout. Never use a linked worktree for `~/Code/dotfiles`; edit that repository in its main checkout.
+    - Treat repository commands that may modify a local environment as code-changing work; run them in the task's worktree. For read-only inspection in a main checkout, use `uv run --no-sync --locked`.
     - When no sharper rule applies, match the surrounding code — its formatting, naming, layout, and test structure. This governs how you write, not whether to add explanatory prose; comment density follows the rule above.
     - Before adding code, configuration, documentation, tests, or process, search for an existing part that can be removed or simplified to satisfy the request. After verification, make a subtraction pass and keep only what the required behaviour and tests constrain.
     - For non-trivial design or implementation, compare removal, simplification or reuse, and addition. Reject options that miss the requirement, then choose the smallest remaining interface.

@@ -137,7 +137,10 @@ independent while preserving policy order:
 11. require Python project commands in managed worktrees to run through
    `devenv shell --` when the repository has `devenv.nix` and the current path
    belongs to a `pyproject.toml` or `uv.lock` project;
-12. enforce worktree creation and entry through the session host for the
+12. require `uv run` in a main checkout to use both `--no-sync` and `--locked`,
+   including commands wrapped by `devenv`, while preserving the dotfiles
+   main-checkout exception;
+13. enforce worktree creation and entry through the session host for the
    session's own repository, and reject branch switching inside linked
    worktrees; another repository's worktree is created with
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
@@ -147,7 +150,9 @@ independent while preserving policy order:
 
 The Python environment policy covers `uv`, Python interpreters, pytest, Ruff,
 Pyright, and mutmut. It leaves `uv tool`, `uvx`, and Python commands outside a
-detected Python project unchanged.
+detected Python project unchanged. In a main checkout, only `uv run` is guarded;
+`--no-sync --locked` preserves both the environment and lockfile for read-only
+inspection.
 
 The explicit dispatch in `Policies.evaluate` is intentional. Spinel must see
 calls to the nested policy modules when it compiles the native executable.

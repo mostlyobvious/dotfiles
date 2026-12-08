@@ -40,6 +40,8 @@ module AgentHooks
         "BLOCKED: run devenv up -d from the worktree root.\n"
       PYTHON_DEVENV_MESSAGE =
         "BLOCKED: run Python project commands through devenv shell -- so they use this worktree's environment.\n"
+      MAIN_CHECKOUT_UV_MESSAGE =
+        "BLOCKED: run uv in a linked worktree, or add --no-sync --locked for read-only inspection in the main checkout.\n"
       PYTHON_PROJECT_EXECUTABLES = %w[
         mutmut
         pyright
@@ -309,6 +311,14 @@ module AgentHooks
 
       module Devenv
         def self.call(context)
+          if protected_main_checkout?(context) &&
+               python_project_files?(context.cwd) &&
+               context.program.commands.any? { |command|
+                 unsafe_uv_run?(command)
+               }
+            return Decision.new(status: 2, message: MAIN_CHECKOUT_UV_MESSAGE)
+          end
+
           worktrees = "#{context.home}/Code/worktrees/"
           return unless context.cwd.start_with?(worktrees)
 
@@ -334,10 +344,25 @@ module AgentHooks
           nil
         end
 
+        def self.protected_main_checkout?(context)
+          root = GitRepository.current(context.cwd).root
+          return false unless File.exist?(context.home)
+
+          code = "#{File.realpath(context.home)}/Code/"
+          return false unless root.start_with?(code)
+          return false if root.start_with?("#{code}worktrees/")
+          return false if root == "#{code}dotfiles"
+
+          GitRepository.main_root(context.cwd) == root
+        end
+
         def self.python_project?(cwd)
           root = GitRepository.current(cwd).root
-          return false unless File.file?("#{root}/devenv.nix")
+          File.file?("#{root}/devenv.nix") && python_project_files?(cwd)
+        end
 
+        def self.python_project_files?(cwd)
+          root = GitRepository.current(cwd).root
           directory = File.realpath(cwd)
           loop do
             if %w[pyproject.toml uv.lock].any? { |marker|
@@ -351,6 +376,30 @@ module AgentHooks
           end
         end
 
+        def self.unsafe_uv_run?(command)
+          arguments = uv_run_arguments(command)
+          arguments &&
+            !(arguments.include?("--no-sync") && arguments.include?("--locked"))
+        end
+
+        def self.uv_run_arguments(command)
+          executable = File.basename(command.executable.to_s)
+          if executable == "uv" && command.arguments.first == "run"
+            return command.arguments
+          end
+          return unless executable == "devenv"
+          unless command
+                   .arguments
+                   .each_cons(2)
+                   .any? { |nested, subcommand|
+                     File.basename(nested) == "uv" && subcommand == "run"
+                   }
+            return
+          end
+
+          command.arguments
+        end
+
         def self.python_project_command?(command)
           executable = File.basename(command.executable.to_s)
           return !command.arguments.first.eql?("tool") if executable == "uv"
@@ -358,7 +407,12 @@ module AgentHooks
           PYTHON_PROJECT_EXECUTABLES.include?(executable)
         end
 
-        private_class_method :python_project?, :python_project_command?
+        private_class_method :protected_main_checkout?,
+                             :python_project?,
+                             :python_project_files?,
+                             :unsafe_uv_run?,
+                             :uv_run_arguments,
+                             :python_project_command?
       end
 
       module ChangeWriting

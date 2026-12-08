@@ -35,6 +35,8 @@ module AgentHooks
     DEVENV_ROOT_MESSAGE = "BLOCKED: run devenv up -d from the worktree root.\n"
     PYTHON_DEVENV_MESSAGE =
       "BLOCKED: run Python project commands through devenv shell -- so they use this worktree's environment.\n"
+    MAIN_CHECKOUT_UV_MESSAGE =
+      "BLOCKED: run uv in a linked worktree, or add --no-sync --locked for read-only inspection in the main checkout.\n"
     FORCE_PUSH_REASON =
       "is a force push. Use --force-with-lease after an amend or rebase on a feature branch."
 
