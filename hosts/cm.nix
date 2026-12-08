@@ -29,6 +29,7 @@
       admin = true;
       modules = [
         ../modules/profiles/darwin-home.nix
+        ../modules/clickhouse.nix
         inputs.chattermill.homeModules.default
       ];
     };
