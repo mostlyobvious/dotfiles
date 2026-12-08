@@ -9,7 +9,7 @@ An MR description shares knowledge: it tells a reviewer from outside the work wh
 
 ## Primary Rules
 
-1. Lead with the why. Open the description with one plain sentence naming the problem the MR solves, such as "The problem we're solving is that we can't correlate sweep runs." The why lives with the people who chose the work, so take it only from words a person wrote: the user's messages in this session, or a ticket or thread a person wrote. Your own earlier messages, commit messages you wrote, agent-written tickets, the diff, generated artifacts, slides, and notes do not count.
+1. Lead with the why. Open the description with one plain sentence naming the problem the MR solves, such as "The problem we're solving is that we can't correlate sweep runs." The why lives with the people who chose the work, so take it only from words a person wrote or explicitly approved: the user's messages in this session, or a ticket or thread a person wrote. Your own earlier messages, commit messages you wrote, agent-written tickets, the diff, generated artifacts, slides, and notes do not count without that approval.
 2. Write for an outsider. The reviewer usually works outside this area and has seen none of the work. Define a domain term at first use when a claim in the description depends on it. State each finding as a fact the reviewer could re-check today, and leave out how, when, or from which local file you found it.
 3. Keep the problem apart from the change. The problem section describes how things stand before the MR; the change section describes what the MR does. Every bullet must read unambiguously as one or the other.
 4. Stay inside the budget: 300 words of prose, 12 list items, 5 sections, 40 words per list item. Code blocks and tables sit outside the word count, and the linter enforces all four. The budget is a ceiling: most MRs need two sections and a third of it. Spend it on the problem, the outcome, and what the reviewer cannot see in the diff; the diff, the tests, and the commits already carry the rest.
@@ -23,7 +23,7 @@ An MR description shares knowledge: it tells a reviewer from outside the work wh
    - commits included in the branch
    - diff against the target branch
    - project MR/PR template, if present
-3. Find the why in a source primary rule 1 accepts, and quote it word for word. When no such source states it, or you cannot tell who wrote a source, ask the user for the why. The step is done when you hold a verbatim quote and its source.
+3. Find the why in a source primary rule 1 accepts, and quote it word for word. When no accepted source states the why, draft one plain sentence from the evidence and present only that sentence for approval before continuing. When you cannot tell who wrote a source, ask the user. The step is done when you hold a verbatim quote or approved sentence and its source.
 4. Check whether the branch serves one goal. Several concerns that serve that goal belong in one MR/PR, kept apart by commits. Propose a split only when a concern serves a different goal, or when its size or risk would make one review hard to complete; stack the MRs when they depend on each other.
 5. Draft the title and description from the why, the actual commits, and the diff, writing the description to `mr-description.md` in the scratchpad or another directory outside the repository. Do not rely on the branch name alone.
 6. Preserve project template headings when present, and place the why sentence and problem section before them; otherwise use the format below.
