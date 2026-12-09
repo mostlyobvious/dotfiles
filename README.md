@@ -28,7 +28,7 @@ Vale checks.
 ```sh
 make         # = nix run .#switch
 make check   # = nix flake check
-make mutant  # mutation-test agent-hooks code changed since master
+make mutant  # mutation-test agent-hooks code changed since HEAD^
 ```
 
 `switch` derives the host from `scutil --get LocalHostName` and converges

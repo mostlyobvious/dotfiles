@@ -3,7 +3,10 @@ require_relative "../support/guard_helpers"
 module AgentHooks
   class GitBranchSwitchPolicyTest < Minitest::Test
     include GuardHelpers
-    cover "AgentHooks::Guard::Policies::Git*"
+    cover "AgentHooks::Guard::Policies::Git.call"
+    cover "AgentHooks::Guard::Policies::Git.branch_switch_decision"
+    cover "AgentHooks::Guard::Policies::Git.git_directory"
+    cover "AgentHooks::Guard::Policies::Git.linked_worktree?"
     cover "AgentHooks::Guard::Policies.worktree_switch_reason"
     cover "AgentHooks::Guard::GitRepository.current"
 

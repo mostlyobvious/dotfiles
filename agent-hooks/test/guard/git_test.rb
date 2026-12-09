@@ -3,7 +3,10 @@ require_relative "../support/guard_helpers"
 module AgentHooks
   class GitPolicyTest < Minitest::Test
     include GuardHelpers
-    cover "AgentHooks::Guard::Policies::Git*"
+    cover "AgentHooks::Guard::Policies::Git.call"
+    cover "AgentHooks::Guard::Policies::Git.worktree_decision"
+    cover "AgentHooks::Guard::Policies::Git.description_decision"
+    cover "AgentHooks::Guard::Policies::Git.commit_decision"
     cover "AgentHooks::Guard::Policies.blocked"
 
     def test_unrelated_git_command_is_allowed

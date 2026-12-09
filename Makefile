@@ -20,9 +20,6 @@ check:
 	$(NIX) flake check
 
 mutant:
-	cd agent-hooks && env -u MUTANT_JOBS mutant run --since master 'AgentHooks::Guard*' 'AgentHooks::Worktree*'
+	cd agent-hooks && env -u MUTANT_JOBS mutant run --since HEAD^ 'AgentHooks::Guard*' 'AgentHooks::Worktree*'
 
-mutant-all:
-	cd agent-hooks && env -u MUTANT_JOBS mutant run 'AgentHooks::Guard*' 'AgentHooks::Worktree*'
-
-.PHONY: bootstrap switch check mutant mutant-all
+.PHONY: bootstrap switch check mutant

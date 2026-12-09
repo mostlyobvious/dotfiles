@@ -137,134 +137,153 @@ module AgentHooks
       module Git
         def self.call(context)
           context.program.commands.each do |command|
-            if command.git_subcommand == "worktree" &&
-                 command.git_arguments.first == "add"
-              dotfiles = "#{context.home}/Code/dotfiles"
-              if context.cwd == dotfiles ||
+            decision = worktree_decision(context, command)
+            return decision if decision
+
+            decision = description_decision(context, command)
+            return decision if decision
+
+            decision = branch_switch_decision(context, command)
+            return decision if decision
+
+            decision = commit_decision(context, command)
+            return decision if decision
+
+            decision = push_decision(context, command)
+            return decision if decision
+
+            decision = discard_decision(context, command)
+            return decision if decision
+          end
+          nil
+        end
+
+        def self.worktree_decision(context, command)
+          return unless command.git_subcommand == "worktree"
+          return unless command.git_arguments.first == "add"
+
+          dotfiles = "#{context.home}/Code/dotfiles"
+          unless context.cwd == dotfiles ||
                    context.cwd.start_with?("#{dotfiles}/") ||
                    command.words.any? { |word|
                      %r{(?:Code|worktrees)/dotfiles}.match?(word)
                    }
-                return(
-                  Policies.blocked(
-                    context,
-                    "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
-                  )
-                )
-              end
-            end
-
-            case command.argv
-            in ["glab", "mr", "create" | "update", *arguments]
-              if arguments.any? { |argument|
-                   argument == "-d" || argument == "--description" ||
-                     argument.start_with?("--description=")
-                 }
-                return(
-                  Policies.blocked(
-                    context,
-                    "passes an MR description inline. Use mr-describe <iid> <file> to update one, or a shell script that reads the file to create one."
-                  )
-                )
-              end
-            else
-            end
-
-            if %w[switch checkout].include?(command.git_subcommand) &&
-                 linked_worktree?(git_directory(context, command))
-              return(
-                Policies.blocked(
-                  context,
-                  Policies.worktree_switch_reason(context)
-                )
-              )
-            end
-
-            if command.git_subcommand == "commit" &&
-                 command.git_arguments.include?("--no-verify")
-              return(
-                Policies.blocked(
-                  context,
-                  "skips commit hooks with --no-verify. Fix what the hooks report, then commit again."
-                )
-              )
-            end
-
-            if command.git_subcommand == "push"
-              if command.git_arguments.any? { |argument|
-                   argument == "--force" || argument.match?(/\A-[^-]*f/)
-                 }
-                return(
-                  Policies.blocked(
-                    context,
-                    "is a force push. Use --force-with-lease after an amend or rebase on a feature branch."
-                  )
-                )
-              end
-              target =
-                command
-                  .git_arguments
-                  .filter_map { |argument| protected_branch(argument) }
-                  .first
-              repository = context.repository
-              ref =
-                command
-                  .git_arguments
-                  .reject { |argument| argument.start_with?("-") }
-                  .at(1)
-              current =
-                !ref && protected_branch(GitRepository.branch(context.cwd))
-              if (target && !chattermill_main?(repository, target)) ||
-                   (current && !chattermill_main?(repository, current))
-                decision =
-                  Policies.unless_go(context, "pushes a protected branch.")
-                return decision if decision
-              end
-            end
-
-            hard_reset =
-              command.git_subcommand == "reset" &&
-                command.git_arguments.include?("--hard")
-            label =
-              case command.git_subcommand
-              when "reset"
-                if hard_reset &&
-                     GitRepository.tracked_changes?(
-                       git_directory(context, command)
-                     )
-                  "git reset --hard"
-                end
-              when "clean"
-                if command.git_arguments.any? { |argument|
-                     argument.match?(/\A-[^-]*f/)
-                   }
-                  if command.git_arguments.include?("-fd")
-                    "git clean -fd"
-                  else
-                    "git clean -f"
-                  end
-                end
-              when "checkout"
-                "git checkout \\." if command.git_arguments.include?(".")
-              when "restore"
-                "git restore \\." if command.git_arguments.include?(".")
-              end
-            label ||= "reset --hard" if !hard_reset &&
-              command
-                .words
-                .each_cons(2)
-                .any? { |left, right| left == "reset" && right == "--hard" }
-            if label
-              decision =
-                Policies.unless_go(
-                  context,
-                  "matches dangerous pattern '#{label}'.",
-                  proactive: hard_reset
-                )
-              return decision if decision
-            end
+            return
           end
-          nil
+
+          Policies.blocked(
+            context,
+            "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
+          )
+        end
+
+        def self.description_decision(context, command)
+          case command.argv
+          in ["glab", "mr", "create" | "update", *arguments]
+            unless arguments.any? { |argument|
+                     argument == "-d" || argument == "--description" ||
+                       argument.start_with?("--description=")
+                   }
+              return
+            end
+
+            Policies.blocked(
+              context,
+              "passes an MR description inline. Use mr-describe <iid> <file> to update one, or a shell script that reads the file to create one."
+            )
+          else
+          end
+        end
+
+        def self.branch_switch_decision(context, command)
+          return unless %w[switch checkout].include?(command.git_subcommand)
+          return unless linked_worktree?(git_directory(context, command))
+
+          Policies.blocked(context, Policies.worktree_switch_reason(context))
+        end
+
+        def self.commit_decision(context, command)
+          return unless command.git_subcommand == "commit"
+          return unless command.git_arguments.include?("--no-verify")
+
+          Policies.blocked(
+            context,
+            "skips commit hooks with --no-verify. Fix what the hooks report, then commit again."
+          )
+        end
+
+        def self.push_decision(context, command)
+          return unless command.git_subcommand == "push"
+
+          if command.git_arguments.any? { |argument|
+               argument == "--force" || argument.match?(/\A-[^-]*f/)
+             }
+            return(
+              Policies.blocked(
+                context,
+                "is a force push. Use --force-with-lease after an amend or rebase on a feature branch."
+              )
+            )
+          end
+
+          target =
+            command
+              .git_arguments
+              .filter_map { |argument| protected_branch(argument) }
+              .first
+          repository = context.repository
+          ref =
+            command
+              .git_arguments
+              .reject { |argument| argument.start_with?("-") }
+              .at(1)
+          current = !ref && protected_branch(GitRepository.branch(context.cwd))
+          if (target && !chattermill_main?(repository, target)) ||
+               (current && !chattermill_main?(repository, current))
+            Policies.unless_go(context, "pushes a protected branch.")
+          end
+        end
+
+        def self.discard_decision(context, command)
+          hard_reset =
+            command.git_subcommand == "reset" &&
+              command.git_arguments.include?("--hard")
+          label =
+            case command.git_subcommand
+            when "reset"
+              if hard_reset &&
+                   GitRepository.tracked_changes?(
+                     git_directory(context, command)
+                   )
+                "git reset --hard"
+              end
+            when "clean"
+              if command.git_arguments.any? { |argument|
+                   argument.match?(/\A-[^-]*f/)
+                 }
+                if command.git_arguments.include?("-fd")
+                  "git clean -fd"
+                else
+                  "git clean -f"
+                end
+              end
+            when "checkout"
+              "git checkout \\." if command.git_arguments.include?(".")
+            when "restore"
+              "git restore \\." if command.git_arguments.include?(".")
+            end
+          label ||= "reset --hard" if !hard_reset &&
+            command
+              .words
+              .each_cons(2)
+              .any? { |left, right| left == "reset" && right == "--hard" }
+          return unless label
+
+          Policies.unless_go(
+            context,
+            "matches dangerous pattern '#{label}'.",
+            proactive: hard_reset
+          )
         end
 
         def self.protected_branch(argument)
@@ -294,7 +313,13 @@ module AgentHooks
           !repository.root.eql?(repository.main_root)
         end
 
-        private_class_method :protected_branch,
+        private_class_method :worktree_decision,
+                             :description_decision,
+                             :branch_switch_decision,
+                             :commit_decision,
+                             :push_decision,
+                             :discard_decision,
+                             :protected_branch,
                              :chattermill_main?,
                              :git_directory,
                              :linked_worktree?

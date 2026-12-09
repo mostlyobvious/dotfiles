@@ -3,7 +3,10 @@ require_relative "../support/guard_helpers"
 module AgentHooks
   class GitPushPolicyTest < Minitest::Test
     include GuardHelpers
-    cover "AgentHooks::Guard::Policies::Git*"
+    cover "AgentHooks::Guard::Policies::Git.call"
+    cover "AgentHooks::Guard::Policies::Git.push_decision"
+    cover "AgentHooks::Guard::Policies::Git.protected_branch"
+    cover "AgentHooks::Guard::Policies::Git.chattermill_main?"
     cover "AgentHooks::Guard::GitRepository.branch"
 
     def test_plain_force_push_is_blocked
