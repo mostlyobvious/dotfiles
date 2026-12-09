@@ -68,9 +68,14 @@ module AgentHooks
         facts.fetch("cold_read", []).include?(file)
       end
 
-      def self.approve(facts, command)
-        if facts["prompt"] == "go" && facts["pending"] == command
+      def self.approve(facts, command, proactive:)
+        if facts["prompt"] == "go" &&
+             (
+               facts["pending"] == command ||
+                 (proactive && !facts.key?("pending"))
+             )
           facts.delete("pending")
+          facts.delete("prompt")
           return true
         end
 

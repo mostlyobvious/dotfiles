@@ -253,6 +253,49 @@ module AgentHooks
       end
     end
 
+    def test_clean_worktree_allows_a_hard_reset
+      with_repositories do |backend, home|
+        assert_equal [0, ""],
+                     call("git reset --hard HEAD", cwd: backend, home: home)
+      end
+    end
+
+    def test_tracked_worktree_change_requires_go_for_a_hard_reset
+      with_changed_file do |backend, home|
+        command = "git reset --hard HEAD"
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(command, cwd: backend, home: home)
+      end
+    end
+
+    def test_staged_change_requires_go_for_a_hard_reset
+      with_changed_file(staged: true) do |backend, home|
+        command = "git reset --hard HEAD"
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(command, cwd: backend, home: home)
+      end
+    end
+
+    def test_hard_reset_checks_the_repository_named_with_git_c
+      with_changed_file do |backend, home|
+        command = "git -C #{backend} reset --hard HEAD"
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(command, cwd: home, home: home)
+      end
+    end
+
     def test_hard_reset_after_go_is_allowed
       with_session do |home, session|
         command = "git reset --hard origin/main"
@@ -260,6 +303,51 @@ module AgentHooks
         prompt(home, session, "go")
 
         assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_typed_before_a_dirty_hard_reset_allows_one_attempt
+      with_changed_file do |backend, home|
+        session = "session"
+        command = "git reset --hard HEAD"
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_completed_approval_does_not_block_a_later_proactive_reset
+      with_changed_file do |backend, home|
+        session = "session"
+        first = "git reset --hard HEAD"
+        call(first, cwd: backend, home: home, session_id: session)
+        prompt(home, session, "go")
+        call(first, cwd: backend, home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git reset --hard HEAD~1",
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -388,6 +476,16 @@ module AgentHooks
       assert_equal [0, ""], call("tool hard --hard")
     end
 
+    def test_nested_reset_in_another_git_subcommand_is_blocked
+      command = "git config reset --hard"
+
+      assert_equal needs_go(
+                     command,
+                     "matches dangerous pattern 'reset --hard'."
+                   ),
+                   call(command)
+    end
+
     {
       "hard reset" => ["git reset --hard HEAD~1", "git reset --hard"],
       "clean directories" => ["git clean -fd", "git clean -fd"],
@@ -403,6 +501,33 @@ module AgentHooks
         assert_equal [2, expected], call(command)
       end
     end
+
+    private
+
+    def with_changed_file(staged: false)
+      with_repositories do |backend, home|
+        path = "#{backend}/tracked"
+        File.write(path, "original\n")
+        git("-C", backend, "add", "tracked")
+        git(
+          "-C",
+          backend,
+          "-c",
+          "user.name=Agent",
+          "-c",
+          "user.email=agent@example.com",
+          "commit",
+          "--quiet",
+          "-m",
+          "Track file"
+        )
+        File.write(path, "changed\n")
+        git("-C", backend, "add", "tracked") if staged
+        yield backend, home
+      end
+    end
+
+    public
 
     def test_clean_with_other_arguments_is_blocked
       command = "git clean -fd ignored"

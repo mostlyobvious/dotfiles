@@ -103,8 +103,10 @@ module AgentHooks
         end
       end
 
-      def self.unless_go(context, reason)
-        return if Facts.approve(context.facts, context.command)
+      def self.unless_go(context, reason, proactive: false)
+        if Facts.approve(context.facts, context.command, proactive: proactive)
+          return
+        end
 
         Decision.new(
           status: 2,
@@ -215,10 +217,18 @@ module AgentHooks
               end
             end
 
+            hard_reset =
+              command.git_subcommand == "reset" &&
+                command.git_arguments.include?("--hard")
             label =
               case command.git_subcommand
               when "reset"
-                "git reset --hard" if command.git_arguments.include?("--hard")
+                if hard_reset &&
+                     GitRepository.tracked_changes?(
+                       git_directory(context, command)
+                     )
+                  "git reset --hard"
+                end
               when "clean"
                 if command.git_arguments.any? { |argument|
                      argument.match?(/\A-[^-]*f/)
@@ -234,15 +244,17 @@ module AgentHooks
               when "restore"
                 "git restore \\." if command.git_arguments.include?(".")
               end
-            label ||= "reset --hard" if command
-              .words
-              .each_cons(2)
-              .any? { |left, right| left == "reset" && right == "--hard" }
+            label ||= "reset --hard" if !hard_reset &&
+              command
+                .words
+                .each_cons(2)
+                .any? { |left, right| left == "reset" && right == "--hard" }
             if label
               decision =
                 Policies.unless_go(
                   context,
-                  "matches dangerous pattern '#{label}'."
+                  "matches dangerous pattern '#{label}'.",
+                  proactive: hard_reset
                 )
               return decision if decision
             end

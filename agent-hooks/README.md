@@ -107,10 +107,11 @@ independent while preserving policy order:
 
 1. reject commands the guard cannot inspect: unparseable syntax, substituted
    command names, and substitutions fed to inspected commands;
-2. protect Git and merge-request operations; a protected-branch push or a
-   command that discards local work is blocked and remembered, and passes
-   only when the user's next message is exactly `go` and the command is
-   retried unchanged; each `go` unlocks one retry;
+2. protect Git and merge-request operations; a hard reset requires approval
+   only when Git reports tracked index or worktree changes, while other
+   commands that discard local work remain blocked; the exact blocked command
+   passes after the user's next message is `go`, and a `go` given before the
+   first attempt unlocks one hard reset;
 3. require GitLab MR creation through a script with squash disabled;
 4. reject in-place shell edits;
 5. require the change-writing skill before commits, MR/PR publication,

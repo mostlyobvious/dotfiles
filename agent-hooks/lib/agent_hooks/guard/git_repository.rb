@@ -17,6 +17,19 @@ module AgentHooks
         File.dirname(common_dir)
       end
 
+      def self.tracked_changes?(cwd)
+        output, _, status =
+          Open3.capture3(
+            "git",
+            "-C",
+            cwd,
+            "status",
+            "--porcelain",
+            "--untracked-files=no"
+          )
+        !status.success? || !output.empty?
+      end
+
       def self.capture(cwd, arguments)
         output, = Open3.capture3("git", "-C", cwd, *arguments)
         output
