@@ -116,6 +116,7 @@
     "pyright-lsp@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true
   },
+  "syncClaudeAiPlugins": false,
   "feedbackDrafts": "off",
   "spinnerTipsEnabled": false,
   "modelSettings": {
