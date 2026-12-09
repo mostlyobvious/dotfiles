@@ -266,8 +266,6 @@
                   ruby -Itest -Ilib -e 'Dir["test/**/*_test.rb"].sort.each { |file| require File.expand_path(file) }'
                   AGENT_GUARD=${lib.getExe agentGuard} ruby -Itest -e 'Dir["test/agent_guard*_test.rb"].sort.each { |file| require File.expand_path(file) }'
                   AGENT_WORKTREE=${lib.getExe agentWorktree} ruby -Itest test/agent_worktree_test.rb
-                  mutant run 'AgentHooks::Guard*'
-                  mutant run 'AgentHooks::Worktree*'
                   touch $out
                 '';
           }

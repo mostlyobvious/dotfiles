@@ -9,5 +9,3 @@ requires:
 jobs: 8
 coverage_criteria:
   timeout: false
-mutation:
-  timeout: 30.0

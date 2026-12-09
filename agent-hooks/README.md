@@ -278,5 +278,11 @@ side effects to the matching boundary module. Run the repository check from the
 dotfiles root:
 
 ```sh
-make check
+make check       # tests, formatting, and native binaries
+make mutant      # mutants in subjects changed since master
+make mutant-all  # every subject, about 7 minutes
 ```
+
+Run mutant with `MUTANT_JOBS` unset, as these targets do: mutant 0.17.1
+resets `coverage_criteria` to its defaults when that variable is set, so
+timeouts would pass as kills.

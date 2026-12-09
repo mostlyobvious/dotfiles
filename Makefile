@@ -19,4 +19,10 @@ switch:
 check:
 	$(NIX) flake check
 
-.PHONY: bootstrap switch check
+mutant:
+	cd agent-hooks && env -u MUTANT_JOBS mutant run --since master 'AgentHooks::Guard*' 'AgentHooks::Worktree*'
+
+mutant-all:
+	cd agent-hooks && env -u MUTANT_JOBS mutant run 'AgentHooks::Guard*' 'AgentHooks::Worktree*'
+
+.PHONY: bootstrap switch check mutant mutant-all
