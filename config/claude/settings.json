@@ -117,6 +117,7 @@
     "lua-lsp@claude-plugins-official": true
   },
   "syncClaudeAiPlugins": false,
+  "syncClaudeAiSkills": false,
   "feedbackDrafts": "off",
   "spinnerTipsEnabled": false,
   "modelSettings": {
