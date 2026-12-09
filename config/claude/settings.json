@@ -7,9 +7,6 @@
     "allow": [
       "Bash(glab mr update *)"
     ],
-    "deny": [
-      "Workflow"
-    ],
     "defaultMode": "auto"
   },
   "model": "opus",
