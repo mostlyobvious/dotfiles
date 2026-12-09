@@ -61,10 +61,10 @@ A survived mutant ran relevant tests and none failed. Ask whether the mutated be
 
 Choose the next action. A behavioural example may establish the invariant before a later simplification:
 
-1. **Add a behavioural example** when the mutant violates the contract. The example must pass on the original source and fail with that exact mutant. Keep the decisive input visible in the test body.
-2. **Simplify the implementation** when the mutation is correct for every supported input and expresses a tighter invariant. Apply the semantic change directly with Edit, then run tests, typechecking, linting, and the targeted mutant.
-3. **Remove dead code** when no supported execution reads the result or reaches the branch. Search callers and history, then follow the repository's dead-code process. Do not add a test that preserves dead code.
-4. **Exclude an equivalent mutant** only when no supported input distinguishes the forms, the mutated form cannot safely replace the source, and no clearer implementation removes the mutation axis.
+1. Add a behavioural example when the mutant violates the contract. The example must pass on the original source and fail with that exact mutant. Keep the decisive input visible in the test body.
+2. Simplify the implementation when the mutation is correct for every supported input and expresses a tighter invariant. Apply the semantic change directly with Edit, then run tests, typechecking, linting, and the targeted mutant.
+3. Remove dead code when no supported execution reads the result or reaches the branch. Search callers and history, then follow the repository's dead-code process. Do not add a test that preserves dead code.
+4. Exclude an equivalent mutant only when no supported input distinguishes the forms, the mutated form cannot safely replace the source, and no clearer implementation removes the mutation axis.
 
 Use inputs that the producer, schema, or public interface can create. A test for an impossible shape preserves accidental power rather than behaviour.
 

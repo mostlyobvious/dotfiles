@@ -19,4 +19,3 @@ description: List my open MRs with approval states, grouped by related work acro
    ```
 
 5. When asked for a PTAL export, use a compact, copyable list with the same approval sections and cohesion groups. Put one Markdown-linked MR per bullet and include its repository name.
-6. Post to Slack only when asked, after the user says `go`, and only to the channel they named.

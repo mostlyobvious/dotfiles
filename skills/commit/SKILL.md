@@ -25,18 +25,12 @@ Before drafting the message, read and apply `../change-writing/SKILL.md`.
 - Context you would otherwise give a reviewer in chat or a review comment belongs in the body.
 - Exclude review chatter and links that expire, such as preview or test-environment URLs.
 
-## Scope
-
-- One logical change per commit; split unrelated concerns.
-
 ## Procedure
 
-1. Read `../change-writing/SKILL.md`.
-2. `git status` + `git diff --staged` (and `git diff` if unstaged) to confirm scope.
-3. Draft subject + body.
-4. When the staged files match one logical change and the message follows this skill, write the exact message to a temporary file with Write.
-5. Commit with `git commit -F <message-file>`.
-6. Verify that `git show -s --format=%B HEAD` matches the draft exactly.
-7. For a rewritten commit series, verify the final order and subjects against the agreed series, and confirm every change belongs to exactly one commit.
-8. Report the commit hash and subject.
-9. No `--no-verify`. No amending published commits. Use `--force-with-lease` without asking only after an amend or rebase in the current task, on the current feature branch. Ask before any other force push. Never use plain `--force`.
+1. Use `git status`, `git diff --staged`, and `git diff` when needed to confirm that the staged files form one logical change; split unrelated concerns.
+2. Draft the subject and body.
+3. Write the exact message to a temporary file with Write.
+4. Commit with `git commit -F <message-file>` and no `--no-verify`; do not amend a published commit.
+5. Verify that `git show -s --format=%B HEAD` matches the draft exactly.
+6. For a rewritten commit series, verify the final order and subjects against the agreed series, and confirm every change belongs to exactly one commit.
+7. Report the commit hash and subject.

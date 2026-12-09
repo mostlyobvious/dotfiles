@@ -10,32 +10,9 @@ compatibility: Requires Vale 3.25 or newer.
 
 1. Identify the writing job: artifact, commit message, MR/PR description, technical doc, API reference, guide, changelog, release note, or reviewer summary. For an MR/PR description, read the Primary Rules in `../merge-request/SKILL.md` first; they override this skill.
 2. Identify the audience: future maintainer, reviewer, operator, API consumer, end user, administrator, or SDK user.
-3. Review the source material: diff, commits, code, tests, existing docs, issue/MR links, changelogs, incidents, user feedback, and project templates.
+3. Review the source material and preserve applicable templates and conventions: diff, commits, code, tests, existing docs, issue/MR links, changelogs, incidents, user feedback, and project templates.
 4. Find gaps: missing context, unclear problem statement, unverified claims, absent examples, undocumented risks, inconsistent terminology, or stale docs.
-5. Write the smallest complete artifact that helps the audience succeed.
-
-## Planning Phase
-
-Before writing, answer the useful subset of:
-
-- What is the audience trying to decide or do?
-- What problem, decision, or user journey does this document?
-- What existing docs, templates, or project conventions must be preserved?
-- What terms should stay consistent with the codebase or product language?
-- What does the reader need first: context, steps, examples, trade-offs, or proof?
-- What can be omitted because it is filler, obvious from the diff, or likely to go stale?
-
-## Content Types
-
-Choose the shape that matches the task:
-
-- Artifact: concise decision aid built around concrete evidence and examples.
-- Commit message: decision record for future maintainers.
-- MR/PR description: knowledge shared with a reviewer from outside the work.
-- Developer docs: concepts, setup, integration paths, examples, and troubleshooting.
-- API docs: endpoints, parameters, request/response examples, authentication, errors, and compatibility notes.
-- User/admin guides: task-based steps, expected results, caveats, and recovery paths.
-- Changelog/release notes: user-visible change, upgrade impact, migration notes, and links.
+5. Write the smallest complete artifact that helps the audience decide or act, using concrete evidence and examples.
 
 ## Default Shape
 
@@ -137,12 +114,4 @@ Run this on the finished draft before presenting it, and revise every hit:
 
 1. Resolve `scripts/lint` from this skill's directory and run it on the finished artifact. Pass Markdown file paths as arguments; pipe extensionless files or chat-only text through standard input. Fix every alert in authored prose, preserve required quoted text exactly, then rerun Vale until no authored-prose alerts remain.
 2. Search the whole text, headings, titles, and list items included, for groups of three and one-line closers.
-3. Check that the text is:
-   - Brief enough to scan without losing required context.
-   - Led by bullets and a concrete before/after example when the default shape applies.
-   - Accurate against the code, diff, tests, and linked sources.
-   - Complete for the audience's next action, but no broader.
-   - Structured with headings or bullets that make scanning easy.
-   - Consistent with project terminology and existing docs.
-   - Clear about risk, rollout, compatibility, and verification when relevant and allowed by the format.
-   - Free of unsupported claims, stale details, private names, jargon, drama, and needless verbosity.
+3. Re-read the finished text against Default Shape and Writing Standards. Confirm every claim against the source, preserve project terms, and include only what the reader needs for the next action.
