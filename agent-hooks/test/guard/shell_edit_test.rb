@@ -4,7 +4,6 @@ module AgentHooks
   class ShellEditPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::ShellEdit*"
-    cover "AgentHooks::Guard::Policies.evaluate"
 
     def test_sed_short_in_place_option_is_blocked
       assert_equal shell_edit_blocked("sed -i '' 's/old/new/' file"),

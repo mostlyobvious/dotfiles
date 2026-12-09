@@ -1,0 +1,316 @@
+require_relative "../support/guard_helpers"
+
+module AgentHooks
+  class GitApprovalPolicyTest < Minitest::Test
+    include GuardHelpers
+    cover "AgentHooks::Guard::Policies::Git*"
+    cover "AgentHooks::Guard::Policies.unless_go"
+    cover "AgentHooks::Guard::GitRepository.tracked_changes?"
+    cover "AgentHooks::Guard::Facts.approve"
+
+    def test_push_to_main_after_go_is_allowed
+      with_session do |home, session|
+        command = "git push origin main"
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+
+        prompt(home, session, "go")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_restore_all_after_go_is_allowed
+      with_session do |home, session|
+        call("git restore .", home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call("git restore .", home: home, session_id: session)
+      end
+    end
+
+    def test_clean_worktree_allows_a_hard_reset
+      with_repositories do |backend, home|
+        assert_equal [0, ""],
+                     call("git reset --hard HEAD", cwd: backend, home: home)
+      end
+    end
+
+    def test_untracked_file_allows_a_hard_reset
+      with_repositories do |backend, home|
+        File.write("#{backend}/notes.txt", "draft\n")
+
+        assert_equal [0, ""],
+                     call("git reset --hard HEAD", cwd: backend, home: home)
+      end
+    end
+
+    def test_tracked_worktree_change_requires_go_for_a_hard_reset
+      with_changed_file do |backend, home|
+        command = "git reset --hard HEAD"
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(command, cwd: backend, home: home)
+      end
+    end
+
+    def test_staged_change_requires_go_for_a_hard_reset
+      with_changed_file(staged: true) do |backend, home|
+        command = "git reset --hard HEAD"
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(command, cwd: backend, home: home)
+      end
+    end
+
+    def test_hard_reset_checks_the_repository_named_with_git_c
+      with_changed_file do |backend, home|
+        command = "git -C #{backend} reset --hard HEAD"
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(command, cwd: home, home: home)
+      end
+    end
+
+    def test_hard_reset_after_go_is_allowed
+      with_session do |home, session|
+        command = "git reset --hard origin/main"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_typed_before_a_dirty_hard_reset_allows_one_attempt
+      with_changed_file do |backend, home|
+        session = "session"
+        command = "git reset --hard HEAD"
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_completed_approval_does_not_block_a_later_proactive_reset
+      with_changed_file do |backend, home|
+        session = "session"
+        first = "git reset --hard HEAD"
+        call(first, cwd: backend, home: home, session_id: session)
+        prompt(home, session, "go")
+        call(first, cwd: backend, home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git reset --hard HEAD~1",
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_go_typed_before_the_block_does_not_allow_a_push_to_main
+      with_session do |home, session|
+        command = "git push origin main"
+        prompt(home, session, "go")
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_allows_only_the_blocked_command
+      with_session do |home, session|
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+        command = "git reset --hard HEAD~1"
+        expected =
+          "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry unchanged.\n"
+
+        assert_equal [2, expected],
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_is_spent_by_the_retried_command
+      with_session do |home, session|
+        command = "git push origin main"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "go")
+        call(command, home: home, session_id: session)
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_other_prompt_does_not_allow_a_hard_reset
+      with_session do |home, session|
+        command = "git reset --hard origin/main"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "go ahead")
+        expected =
+          "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry unchanged.\n"
+
+        assert_equal [2, expected],
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_without_a_session_is_not_remembered
+      Dir.mktmpdir do |home|
+        command = "git push origin main"
+        call(command, home: home)
+        prompt(home, nil, "go")
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home)
+      end
+    end
+
+    def test_go_still_guards_a_force_push_after_a_discard
+      with_session do |home, session|
+        command = "git restore . && git push --force origin feature"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal policy_blocked(command, FORCE_PUSH_REASON),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_does_not_allow_a_force_push
+      with_session do |home, session|
+        command = "git push --force origin feature"
+        prompt(home, session, "go")
+
+        assert_equal policy_blocked(command, FORCE_PUSH_REASON),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_still_guards_later_commands_in_a_chain
+      with_session do |home, session|
+        command = "git push origin main && git push --force origin feature"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal policy_blocked(command, FORCE_PUSH_REASON),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_soft_reset_is_allowed
+      assert_equal [0, ""], call("git reset --soft HEAD")
+    end
+
+    def test_clean_without_force_is_allowed
+      assert_equal [0, ""], call("git clean -d")
+    end
+
+    def test_checkout_of_one_file_is_allowed
+      assert_equal [0, ""], call("git checkout file.rb")
+    end
+
+    def test_restore_of_one_file_is_allowed
+      assert_equal [0, ""], call("git restore file.rb")
+    end
+
+    def test_unrelated_reset_subcommand_is_allowed
+      assert_equal [0, ""], call("tool reset --soft")
+    end
+
+    def test_unrelated_hard_option_is_allowed
+      assert_equal [0, ""], call("tool hard --hard")
+    end
+
+    def test_nested_reset_in_another_git_subcommand_is_blocked
+      command = "git config reset --hard"
+
+      assert_equal needs_go(
+                     command,
+                     "matches dangerous pattern 'reset --hard'."
+                   ),
+                   call(command)
+    end
+
+    def test_clean_with_other_arguments_is_blocked
+      command = "git clean -fd ignored"
+      expected =
+        "BLOCKED: '#{command}' matches dangerous pattern 'git clean -fd'. Ask the user for exact 'go', then retry unchanged.\n"
+
+      assert_equal [2, expected], call(command)
+    end
+
+    {
+      "hard reset" => ["git reset --hard HEAD~1", "git reset --hard"],
+      "clean directories" => ["git clean -fd", "git clean -fd"],
+      "clean files" => ["git clean -f", "git clean -f"],
+      "checkout all" => ["git checkout .", "git checkout \\."],
+      "restore all" => ["git restore .", "git restore \\."],
+      "nested reset" => ["tool reset --hard", "reset --hard"]
+    }.each do |name, (command, pattern)|
+      define_method("test_#{name.tr(" ", "_")}_is_blocked") do
+        expected =
+          "BLOCKED: '#{command}' matches dangerous pattern '#{pattern}'. Ask the user for exact 'go', then retry unchanged.\n"
+
+        assert_equal [2, expected], call(command)
+      end
+    end
+
+    private
+
+    def with_changed_file(staged: false)
+      with_repositories do |backend, home|
+        path = "#{backend}/tracked"
+        File.write(path, "original\n")
+        git("-C", backend, "add", "tracked")
+        git(
+          "-C",
+          backend,
+          "-c",
+          "user.name=Agent",
+          "-c",
+          "user.email=agent@example.com",
+          "commit",
+          "--quiet",
+          "-m",
+          "Track file"
+        )
+        File.write(path, "changed\n")
+        git("-C", backend, "add", "tracked") if staged
+        yield backend, home
+      end
+    end
+  end
+end

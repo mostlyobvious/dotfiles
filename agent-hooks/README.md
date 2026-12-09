@@ -42,7 +42,7 @@ For Claude Code, [`modules/claude.nix`](../modules/claude.nix) builds both Nix
 packages and links their executables to stable paths under `~/.claude/hooks/`.
 The out-of-store
 [`config/claude/settings.json`](../config/claude/settings.json) registers those
-paths for shell, Artifact, and Linear pre-tool checks, for prompt, post-tool
+paths for shell, Artifact, EnterWorktree, and Linear pre-tool checks, for prompt, post-tool
 (Bash, Write, Edit, Skill), worktree creation, activity, and session-end
 events, and blocks the tool call when the guard itself fails. Claude passes the
 worktree name in `EnterWorktree`'s `name` parameter, for new and existing
@@ -72,7 +72,11 @@ builds and activates the packages through Home Manager.
 
 1. A pre-tool event parses the shell source once and evaluates an ordered list
    of policies. The first blocking decision supplies exit status `2` and the
-   reason shown to the agent.
+   reason shown to the agent. A block in a session also appends a JSON line
+   to `~/.local/state/agent-guard/blocks.jsonl` with the time, session, tool,
+   working directory, tool input, reason, and the name of the policy that
+   blocked. Claude Code's telemetry records that a hook rejected a call but not
+   why, so this log is the place to rank which policies trip most.
 2. A post-tool event recognizes actions that require a follow-up, such as a Git
    push or an edit to `mr-description.md`, and returns additional context to the
    agent.
@@ -143,7 +147,9 @@ independent while preserving policy order:
    main-checkout exception;
 13. enforce worktree creation and entry through the session host for the
    session's own repository, and reject branch switching inside linked
-   worktrees; another repository's worktree is created with
+   worktrees; `EnterWorktree` with a `path` under `~/Code/worktrees` is
+   redirected to `name`, because Claude Code accepts `path` only under
+   `.claude/worktrees`; another repository's worktree is created with
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
    entered with `cd`; under Claude Code, reject Git aimed at the main checkout
    from one of its linked worktrees, and name `git fetch origin` plus

@@ -7,3 +7,7 @@ requires:
   - agent_hooks/guard
   - agent_hooks/worktree
 jobs: 8
+coverage_criteria:
+  timeout: false
+mutation:
+  timeout: 30.0

@@ -4,7 +4,6 @@ module AgentHooks
   class ChangeWritingPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::ChangeWriting*"
-    cover "AgentHooks::Guard::Policies.evaluate"
     cover "AgentHooks::Guard::Facts.observe"
     cover "AgentHooks::Guard::Facts.change_writing?"
     cover "AgentHooks::Guard::Facts.merge_request?"

@@ -4,7 +4,6 @@ module AgentHooks
   class CommitPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Commit*"
-    cover "AgentHooks::Guard::Policies.evaluate"
 
     def test_commit_message_comes_from_a_file
       assert_equal [2, COMMIT_FILE_MESSAGE],

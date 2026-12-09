@@ -3,18 +3,29 @@ require "open3"
 module AgentHooks
   module Guard
     module GitRepository
-      Repository = Struct.new(:root, :branch, keyword_init: true)
+      Repository = Struct.new(:root, :main_root, keyword_init: true)
 
       def self.current(cwd)
-        root = capture(cwd, %w[rev-parse --show-toplevel])
-        branch = capture(cwd, %w[branch --show-current])
-        Repository.new(root: root.chomp, branch: branch.chomp)
+        output, =
+          Open3.capture3(
+            "git",
+            "-C",
+            cwd,
+            "rev-parse",
+            "--path-format=absolute",
+            "--show-toplevel",
+            "--git-common-dir"
+          )
+        root, common_dir = output.lines(chomp: true)
+        Repository.new(
+          root: root.to_s,
+          main_root: File.dirname(common_dir.to_s)
+        )
       end
 
-      def self.main_root(path)
-        common_dir =
-          capture(path, %w[rev-parse --path-format=absolute --git-common-dir])
-        File.dirname(common_dir)
+      def self.branch(cwd)
+        output, = Open3.capture3("git", "-C", cwd, "branch", "--show-current")
+        output.chomp
       end
 
       def self.tracked_changes?(cwd)
@@ -30,12 +41,6 @@ module AgentHooks
         !status.success? || !output.empty?
       end
 
-      def self.capture(cwd, arguments)
-        output, = Open3.capture3("git", "-C", cwd, *arguments)
-        output
-      end
-
-      private_class_method :capture
       private_constant :Repository
     end
     private_constant :GitRepository

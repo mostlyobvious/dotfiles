@@ -4,8 +4,6 @@ module AgentHooks
   class DevenvPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Devenv*"
-    cover "AgentHooks::Guard::GitRepository*"
-    cover "AgentHooks::Guard::Policies.evaluate"
 
     def test_worktree_devenv_starts_detached
       with_worktree do |root, home|

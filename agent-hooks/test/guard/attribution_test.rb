@@ -4,7 +4,6 @@ module AgentHooks
   class AttributionPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Attribution*"
-    cover "AgentHooks::Guard::Policies.evaluate"
 
     TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     FOOTER = "Generated with [Claude Code](https://claude.com/claude-code)"

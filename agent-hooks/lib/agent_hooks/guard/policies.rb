@@ -1,12 +1,13 @@
 module AgentHooks
   module Guard
-    Decision = Struct.new(:status, :message, keyword_init: true)
+    Decision = Struct.new(:status, :message, :policy, keyword_init: true)
     Context =
       Struct.new(
         :event,
         :home,
         :command,
         :cwd,
+        :repository,
         :program,
         :facts,
         keyword_init: true
@@ -58,18 +59,23 @@ module AgentHooks
         /co-authored-by:.*(?:anthropic|claude)|(?:(?:anthropic|claude).*)co-authored-by:|generated with.*claude code/i
 
       def self.evaluate(context)
-        decision = UnsupportedShell.call(context)
-        decision ||= Git.call(context)
-        decision ||= ShellEdit.call(context)
-        decision ||= Devenv.call(context)
-        decision ||= ChangeWriting.call(context)
-        decision ||= MergeRequest.call(context)
-        decision ||= Commit.call(context)
-        decision ||= Attribution.call(context)
-        decision ||= ProseLint.call(context)
-        decision ||= ColdRead.call(context)
-        decision ||= Worktree.call(context)
+        decision = named("unsupported-shell", UnsupportedShell.call(context))
+        decision ||= named("git", Git.call(context))
+        decision ||= named("shell-edit", ShellEdit.call(context))
+        decision ||= named("devenv", Devenv.call(context))
+        decision ||= named("change-writing", ChangeWriting.call(context))
+        decision ||= named("merge-request", MergeRequest.call(context))
+        decision ||= named("commit", Commit.call(context))
+        decision ||= named("attribution", Attribution.call(context))
+        decision ||= named("prose-lint", ProseLint.call(context))
+        decision ||= named("cold-read", ColdRead.call(context))
+        decision ||= named("worktree", Worktree.call(context))
         decision || Decision.new(status: 0, message: "")
+      end
+
+      def self.named(policy, decision)
+        decision.policy = policy if decision
+        decision
       end
 
       def self.blocked(context, reason)
@@ -80,7 +86,7 @@ module AgentHooks
       end
 
       def self.worktree_creation_message(context)
-        if context.event["host"] == "pi"
+        if context.event.key?("host")
           PI_WORKTREE_MESSAGE
         else
           CLAUDE_WORKTREE_MESSAGE
@@ -88,7 +94,7 @@ module AgentHooks
       end
 
       def self.worktree_switch_reason(context)
-        if context.event["host"] == "pi"
+        if context.event.key?("host")
           "uses git switch or checkout inside a linked worktree. Use enter_worktree for another branch or git restore for files."
         else
           "uses git switch or checkout inside a linked worktree. Call ExitWorktree with {\"action\":\"keep\"}, then EnterWorktree with {\"name\":\"<worktree name>\"} for another branch, or use git restore for files."
@@ -96,7 +102,7 @@ module AgentHooks
       end
 
       def self.worktree_entry_message(context, worktree)
-        if context.event["host"] == "pi"
+        if context.event.key?("host")
           "BLOCKED: this session runs in #{context.cwd}. Use the enter_worktree tool with name #{worktree} to create or reuse the worktree, then rerun the command without cd.\n"
         else
           "BLOCKED: this session runs in #{context.cwd}. Call EnterWorktree with {\"name\":\"#{worktree}\"} to create or reuse the worktree; if it reports \"Already in a worktree session\", call ExitWorktree with {\"action\":\"keep\"} first. Then rerun the command without cd.\n"
@@ -200,17 +206,16 @@ module AgentHooks
                   .git_arguments
                   .filter_map { |argument| protected_branch(argument) }
                   .first
-              repository = GitRepository.current(context.cwd)
+              repository = context.repository
               ref =
                 command
                   .git_arguments
                   .reject { |argument| argument.start_with?("-") }
                   .at(1)
+              current =
+                !ref && protected_branch(GitRepository.branch(context.cwd))
               if (target && !chattermill_main?(repository, target)) ||
-                   (
-                     !ref && protected_branch(repository.branch) &&
-                       !chattermill_main?(repository, repository.branch)
-                   )
+                   (current && !chattermill_main?(repository, current))
                 decision =
                   Policies.unless_go(context, "pushes a protected branch.")
                 return decision if decision
@@ -283,10 +288,10 @@ module AgentHooks
         end
 
         def self.linked_worktree?(cwd)
-          root = GitRepository.current(cwd).root
-          return false if root.empty?
+          repository = GitRepository.current(cwd)
+          return false if repository.root.empty?
 
-          !root.eql?(GitRepository.main_root(cwd))
+          !repository.root.eql?(repository.main_root)
         end
 
         private_class_method :protected_branch,
@@ -324,7 +329,7 @@ module AgentHooks
       module Devenv
         def self.call(context)
           if protected_main_checkout?(context) &&
-               python_project_files?(context.cwd) &&
+               python_project_files?(context) &&
                context.program.commands.any? { |command|
                  unsafe_uv_run?(command)
                }
@@ -334,7 +339,7 @@ module AgentHooks
           worktrees = "#{context.home}/Code/worktrees/"
           return unless context.cwd.start_with?(worktrees)
 
-          if python_project?(context.cwd) &&
+          if python_project?(context) &&
                context.program.commands.any? { |command|
                  python_project_command?(command)
                }
@@ -348,8 +353,7 @@ module AgentHooks
             unless command.arguments.include?("-d")
               return Decision.new(status: 2, message: DEVENV_DETACH_MESSAGE)
             end
-            unless GitRepository.current(context.cwd).root ==
-                     File.realpath(context.cwd)
+            unless context.repository.root == File.realpath(context.cwd)
               return Decision.new(status: 2, message: DEVENV_ROOT_MESSAGE)
             end
           end
@@ -357,7 +361,7 @@ module AgentHooks
         end
 
         def self.protected_main_checkout?(context)
-          root = GitRepository.current(context.cwd).root
+          root = context.repository.root
           return false unless File.exist?(context.home)
 
           code = "#{File.realpath(context.home)}/Code/"
@@ -365,26 +369,25 @@ module AgentHooks
           return false if root.start_with?("#{code}worktrees/")
           return false if root == "#{code}dotfiles"
 
-          GitRepository.main_root(context.cwd) == root
+          context.repository.main_root == root
         end
 
-        def self.python_project?(cwd)
-          root = GitRepository.current(cwd).root
-          File.file?("#{root}/devenv.nix") && python_project_files?(cwd)
+        def self.python_project?(context)
+          File.file?("#{context.repository.root}/devenv.nix") &&
+            python_project_files?(context)
         end
 
-        def self.python_project_files?(cwd)
-          root = GitRepository.current(cwd).root
-          directory = File.realpath(cwd)
-          loop do
-            if %w[pyproject.toml uv.lock].any? { |marker|
-                 File.file?("#{directory}/#{marker}")
-               }
-              return true
+        def self.python_project_files?(context)
+          root = context.repository.root
+          directories = [root]
+          File
+            .realpath(context.cwd)
+            .delete_prefix(root)
+            .split("/") { |part| directories << "#{directories.last}/#{part}" }
+          directories.any? do |directory|
+            %w[pyproject.toml uv.lock].any? do |marker|
+              File.file?("#{directory}/#{marker}")
             end
-            return false if directory == root
-
-            directory = File.dirname(directory)
           end
         end
 
@@ -715,6 +718,8 @@ module AgentHooks
 
       module Worktree
         def self.call(context)
+          return enter(context) if context.event["tool_name"] == "EnterWorktree"
+
           if context.program.commands.any? { |command|
                command.git_subcommand == "worktree" &&
                  command.git_arguments.first == "add" &&
@@ -740,7 +745,7 @@ module AgentHooks
                   )
               elsif command.git? &&
                     main_checkout?(
-                      context.cwd,
+                      context,
                       expand(
                         command.git_directory.to_s,
                         context.home,
@@ -770,7 +775,7 @@ module AgentHooks
             if context.cwd == target || context.cwd.start_with?("#{target}/")
               next
             end
-            session = GitRepository.main_root(context.cwd)
+            session = context.repository.main_root
             next unless File.basename(session) == repository
 
             return(
@@ -783,13 +788,32 @@ module AgentHooks
           nil
         end
 
+        def self.enter(context)
+          path = context.event.fetch("tool_input")["path"]
+          return unless path
+
+          root = "#{context.home}/Code/worktrees/"
+          target = expand(path, context.home, context.cwd)
+          return unless target.start_with?(root)
+
+          repository, worktree = target[root.length, target.length].split("/")
+          session = File.basename(context.repository.main_root)
+          message =
+            if repository == session
+              "BLOCKED: EnterWorktree accepts path only under .claude/worktrees. Call EnterWorktree with {\"name\":\"#{worktree}\"} to create or reuse #{target}; if it reports \"Already in a worktree session\", call ExitWorktree with {\"action\":\"keep\"} first.\n"
+            else
+              "BLOCKED: #{target} belongs to #{repository}, and EnterWorktree enters only this session's repository. Work there with cd #{target}.\n"
+            end
+          Decision.new(status: 2, message: message)
+        end
+
         def self.other_repository_worktree?(context, command)
           directory = command.git_directory
           return false unless directory
 
           repository = expand(directory, context.home, context.cwd)
-          main_root = GitRepository.main_root(repository)
-          return false if main_root == GitRepository.main_root(context.cwd)
+          main_root = GitRepository.current(repository).main_root
+          return false if main_root == context.repository.main_root
 
           root = "#{context.home}/Code/worktrees/#{File.basename(main_root)}/"
           command.git_arguments.any? do |argument|
@@ -799,9 +823,9 @@ module AgentHooks
           end
         end
 
-        def self.main_checkout?(cwd, directory)
-          main = GitRepository.main_root(cwd)
-          !GitRepository.current(cwd).root.eql?(main) &&
+        def self.main_checkout?(context, directory)
+          main = context.repository.main_root
+          !context.repository.root.eql?(main) &&
             GitRepository.current(directory).root == main
         end
 
@@ -809,7 +833,8 @@ module AgentHooks
           File.expand_path(path.sub(%r{\A(?:~|\$HOME)/}, "#{home}/"), cwd)
         end
 
-        private_class_method :other_repository_worktree?,
+        private_class_method :enter,
+                             :other_repository_worktree?,
                              :main_checkout?,
                              :expand
       end

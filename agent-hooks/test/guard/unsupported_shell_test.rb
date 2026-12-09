@@ -5,7 +5,6 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::UnsupportedShell*"
     cover "AgentHooks::Guard::ShellCommand*"
-    cover "AgentHooks::Guard::Policies.evaluate"
 
     def test_environment_assignment_is_allowed
       assert_equal [0, ""], call("FOO=bar")
@@ -109,7 +108,13 @@ module AgentHooks
 
     def test_missing_shell_parser_blocks_every_command
       path = ENV.fetch("PATH")
-      ENV["PATH"] = ""
+      ENV["PATH"] = File.dirname(
+        path
+          .split(File::PATH_SEPARATOR)
+          .map { |directory| "#{directory}/git" }
+          .find { |file| File.executable?(file) }
+      )
+      refute File.exist?("#{ENV.fetch("PATH")}/shfmt")
 
       assert_equal [
                      2,

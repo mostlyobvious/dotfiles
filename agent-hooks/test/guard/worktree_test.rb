@@ -4,8 +4,8 @@ module AgentHooks
   class WorktreePolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Worktree*"
-    cover "AgentHooks::Guard::GitRepository*"
-    cover "AgentHooks::Guard::Policies.evaluate"
+    cover "AgentHooks::Guard::Policies.worktree_creation_message"
+    cover "AgentHooks::Guard::Policies.worktree_entry_message"
 
     def test_direct_worktree_creation_is_blocked
       assert_equal blocked, call("git worktree add ../feature")
@@ -433,6 +433,75 @@ module AgentHooks
                        home: home
                      )
       end
+    end
+
+    def test_worktree_creation_through_the_bash_tool_is_blocked
+      assert_equal blocked,
+                   call("git worktree add ../feature", tool_name: "Bash")
+    end
+
+    def test_entering_a_managed_worktree_by_path_uses_its_name
+      with_repositories do |backend, home|
+        app = "#{backend}/app"
+        FileUtils.mkdir_p(app)
+        target = "#{home}/Code/worktrees/backend/job"
+
+        assert_equal [
+                       2,
+                       "BLOCKED: EnterWorktree accepts path only under .claude/worktrees. Call EnterWorktree with {\"name\":\"job\"} to create or reuse #{target}; if it reports \"Already in a worktree session\", call ExitWorktree with {\"action\":\"keep\"} first.\n"
+                     ],
+                     enter_worktree(
+                       { path: "../../worktrees/backend/job" },
+                       cwd: app,
+                       home: home
+                     )
+      end
+    end
+
+    def test_entering_another_repository_worktree_by_path_uses_cd
+      with_repositories do |backend, home|
+        target = "#{home}/Code/worktrees/renovate/job"
+
+        assert_equal [
+                       2,
+                       "BLOCKED: #{target} belongs to renovate, and EnterWorktree enters only this session's repository. Work there with cd #{target}.\n"
+                     ],
+                     enter_worktree(
+                       { path: "~/Code/worktrees/renovate/job" },
+                       cwd: backend,
+                       home: home
+                     )
+      end
+    end
+
+    def test_entering_a_worktree_by_name_is_allowed
+      with_repositories do |backend, home|
+        assert_equal [0, ""],
+                     enter_worktree({ name: "job" }, cwd: backend, home: home)
+      end
+    end
+
+    def test_entering_a_claude_managed_worktree_by_path_is_allowed
+      with_repositories do |backend, home|
+        assert_equal [0, ""],
+                     enter_worktree(
+                       { path: "#{backend}/.claude/worktrees/job" },
+                       cwd: backend,
+                       home: home
+                     )
+      end
+    end
+
+    private
+
+    def enter_worktree(input, cwd:, home:)
+      call(
+        nil,
+        cwd: cwd,
+        home: home,
+        tool_name: "EnterWorktree",
+        tool_input: input.transform_keys(&:to_s)
+      )
     end
   end
 end

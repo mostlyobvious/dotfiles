@@ -215,6 +215,35 @@ module AgentHooks
       }
     end
 
+    def alert(line, message)
+      { "Line" => line, "Message" => message }
+    end
+
+    def with_linter(reporting: nil, failing_with: nil)
+      Dir.mktmpdir do |bin|
+        record = "#{bin}/record"
+        output =
+          if failing_with
+            "echo '#{failing_with}' >&2"
+          else
+            "printf '%s' '#{JSON.generate(reporting)}'"
+          end
+        File.write(
+          "#{bin}/change-writing-lint",
+          "#!/bin/sh\nprintf 'arguments:%s\\n' \"$*\" > #{record}\n" \
+            "[ \"$#\" -eq 0 ] && cat >> #{record}\n#{output}\n"
+        )
+        File.chmod(0o755, "#{bin}/change-writing-lint")
+        path = ENV.fetch("PATH")
+        ENV["PATH"] = "#{bin}:#{path}"
+        begin
+          yield record
+        ensure
+          ENV["PATH"] = path
+        end
+      end
+    end
+
     def shell_edit_blocked(command)
       [
         2,

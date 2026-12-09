@@ -12,16 +12,13 @@ module AgentHooks
         directory = "#{home}/.local/state/agent-guard"
         FileUtils.mkdir_p(directory)
         path = "#{directory}/#{session}.json"
-        lock = File.new("#{directory}/lock", File::CREAT, 0o600)
-        begin
+        open("#{directory}/lock", File::CREAT, 0o600) do |lock|
           lock.flock(File::LOCK_EX)
           facts = File.file?(path) ? JSON.parse(File.read(path)) : {}
           result = yield facts
           File.write("#{path}.next", JSON.generate(facts))
           File.rename("#{path}.next", path)
           result
-        ensure
-          lock.close
         end
       end
 

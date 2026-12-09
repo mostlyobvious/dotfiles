@@ -28,7 +28,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Artifact|mcp__claude_ai_Linear__.*",
+        "matcher": "Bash|Artifact|EnterWorktree|mcp__claude_ai_Linear__.*",
         "hooks": [
           {
             "type": "command",

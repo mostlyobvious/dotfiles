@@ -32,6 +32,7 @@ module AgentHooks
             home: home,
             command: command,
             cwd: event.fetch("cwd"),
+            repository: GitRepository.current(event.fetch("cwd")),
             program: ShellCommand.parse(command)
           )
         decision =
@@ -39,8 +40,26 @@ module AgentHooks
             context.facts = facts
             Policies.evaluate(context)
           end
+        log_block(home, event, decision) if session && decision.status == 2
         [decision.status, decision.message, nil]
       end
+    end
+
+    def self.log_block(home, event, decision)
+      record = {
+        "at" => Time.now.tv_sec,
+        "session" => event.fetch("session_id"),
+        "tool" => event["tool_name"],
+        "cwd" => event.fetch("cwd"),
+        "policy" => decision.policy,
+        "input" => event.fetch("tool_input"),
+        "message" => decision.message
+      }
+      File.write(
+        "#{home}/.local/state/agent-guard/blocks.jsonl",
+        "#{JSON.generate(record)}\n",
+        mode: "a"
+      )
     end
 
     def self.reminder(event)
@@ -67,7 +86,7 @@ module AgentHooks
       }
     end
 
-    private_class_method :reminder, :reminder_output
+    private_class_method :log_block, :reminder, :reminder_output
     private_constant :MR_REMINDER, :REVIEW_REMINDER
   end
 end
