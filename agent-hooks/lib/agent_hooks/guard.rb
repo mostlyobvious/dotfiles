@@ -16,6 +16,9 @@ module AgentHooks
       when "SessionEnd"
         Facts.forget(home, session)
         [0, "", nil]
+      when "PostCompact"
+        Facts.update(home, session) { |facts| Facts.compact(facts) }
+        [0, "", nil]
       when "UserPromptSubmit"
         prompt = event.fetch("prompt")
         if Facts.update(home, session) { |facts| Facts.prompt(facts, prompt) }

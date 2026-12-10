@@ -187,6 +187,13 @@ export default function (pi: ExtensionAPI) {
 		pi.sendUserMessage("/enter-worktree-session", { expandPromptTemplates: true });
 	});
 
+	pi.on("session_compact", () => {
+		run("agent-guard", {
+			hook_event_name: "PostCompact",
+			session_id: sessionId,
+		});
+	});
+
 	pi.on("session_shutdown", () => {
 		run("agent-guard", {
 			hook_event_name: "SessionEnd",

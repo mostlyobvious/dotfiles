@@ -31,6 +31,11 @@ module AgentHooks
         facts.delete("blocked")
       end
 
+      def self.compact(facts)
+        facts.delete("change_writing")
+        facts.delete("merge_request")
+      end
+
       def self.block(facts)
         facts["blocked"] = true
       end

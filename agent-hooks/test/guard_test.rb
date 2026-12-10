@@ -9,6 +9,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.update"
     cover "AgentHooks::Guard::Facts.forget"
     cover "AgentHooks::Guard::Facts.prompt"
+    cover "AgentHooks::Guard::Facts.compact"
     cover "AgentHooks::Guard::Facts.approve"
 
     def test_push_reminder_is_returned_after_tool_use
@@ -192,6 +193,24 @@ module AgentHooks
                          session_id: session
                        )
         end
+      end
+    end
+
+    def test_compaction_requires_the_skills_again
+      with_session do |home, session|
+        change_writing(home, session)
+        merge_request(home, session)
+
+        assert_equal [0, "", nil], compact(home, session)
+        with_commit_message("Document hook policy\n") do |path|
+          assert_equal [2, CHANGE_WRITING_MESSAGE],
+                       call(
+                         "git commit -F #{path}",
+                         home: home,
+                         session_id: session
+                       )
+        end
+        refute_includes File.read(facts_file(home, session)), "merge_request"
       end
     end
 

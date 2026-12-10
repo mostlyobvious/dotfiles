@@ -118,6 +118,13 @@ module AgentHooks
       observe(home, session, "Skill", skill: "merge-request")
     end
 
+    def compact(home, session)
+      Guard.run(
+        { "hook_event_name" => "PostCompact", "session_id" => session },
+        home
+      )
+    end
+
     def finish(home, session)
       Guard.run(
         { "hook_event_name" => "SessionEnd", "session_id" => session },

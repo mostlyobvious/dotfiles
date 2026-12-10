@@ -82,7 +82,10 @@ builds and activates the packages through Home Manager.
 2. A post-tool event recognizes actions that require a follow-up, such as a Git
    push or an edit to `mr-description.md`, and returns additional context to the
    agent.
-3. Prompt, post-tool and session-end events update the session's facts.
+3. Prompt, post-tool, post-compact and session-end events update the session's
+   facts. pi sends post-compact after compaction summarizes earlier skill
+   reads, so the skills must be read again; Claude Code re-attaches invoked
+   skills after compaction and sends no such event.
 
 [`guard/facts.rb`](lib/agent_hooks/guard/facts.rb) keeps what the policies
 need to know about the session, recorded at the moment it happens rather than
