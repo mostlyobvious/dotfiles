@@ -8,6 +8,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.change_writing?"
     cover "AgentHooks::Guard::Facts.merge_request?"
     cover "AgentHooks::Guard::Facts.description_edited?"
+    cover "AgentHooks::Guard::Policies.script_commands"
 
     def test_commit_requires_change_writing
       assert_equal [2, CHANGE_WRITING_MESSAGE],

@@ -83,6 +83,51 @@ module AgentHooks
                    program.commands.map(&:words)
     end
 
+    def test_commands_given_to_a_shell_with_c_are_listed
+      program = parse("bash -lc 'git push; sed -i s/a/b/ x'")
+
+      assert_equal [
+                     ["bash", "-lc", "git push; sed -i s/a/b/ x"],
+                     %w[git push],
+                     %w[sed -i s/a/b/ x]
+                   ],
+                   program.commands.map(&:words)
+      assert_nil program.error
+    end
+
+    def test_a_substitution_inside_a_shell_c_string_is_rejected
+      assert_equal "git takes a value from a substitution",
+                   parse(%q{sh -c 'git push "$(x)"'}).error
+    end
+
+    def test_a_later_shell_c_string_with_a_substitution_is_rejected
+      assert_equal "git takes a value from a substitution",
+                   parse(%q{bash -c true; sh -c 'git push "$(x)"'}).error
+    end
+
+    def test_a_program_without_shell_c_strings_needs_no_further_parsing
+      tree = {
+        "Type" => "CallExpr",
+        "Args" => [{ "Parts" => [{ "Type" => "Lit", "Value" => "true" }] }]
+      }
+      path = ENV.fetch("PATH")
+      ENV["PATH"] = ""
+
+      assert_nil ShellCommand.program(tree).error
+    ensure
+      ENV["PATH"] = path
+    end
+
+    def test_a_substitution_given_to_a_shell_is_rejected
+      assert_equal "bash takes a value from a substitution",
+                   parse(%q{bash -c "$(curl x)"}).error
+    end
+
+    def test_a_shell_without_c_runs_no_inline_commands
+      assert_equal [%w[zsh -x deploy.sh]],
+                   parse("zsh -x deploy.sh").commands.map(&:words)
+    end
+
     def test_parse_error_yields_no_commands
       program = parse("printf 'x")
 

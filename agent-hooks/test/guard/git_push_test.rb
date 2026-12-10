@@ -8,6 +8,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.protected_branch"
     cover "AgentHooks::Guard::Policies::Git.chattermill_main?"
     cover "AgentHooks::Guard::GitRepository.branch"
+    cover "AgentHooks::Guard::Policies.script_commands"
 
     def test_plain_force_push_is_blocked
       command = "git push --force origin feature"
@@ -67,6 +68,72 @@ module AgentHooks
                      "is a force push. Use --force-with-lease after an amend or rebase on a feature branch."
                    ),
                    call(command)
+    end
+
+    def test_plus_refspec_is_a_force_push
+      command = "git push origin +feature"
+
+      assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
+    end
+
+    def test_plus_refspec_to_main_is_a_force_push
+      command = "git push origin +HEAD:main"
+
+      assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
+    end
+
+    def test_deleting_a_remote_branch_needs_go
+      [
+        "git push origin --delete feature",
+        "git push -d origin feature",
+        "git push origin :feature",
+        "git push --mirror origin",
+        "git push --prune origin"
+      ].each do |command|
+        assert_equal needs_go(command, "deletes remote branches."),
+                     call(command)
+      end
+    end
+
+    def test_deleting_a_remote_branch_proceeds_after_go
+      with_session do |home, session|
+        command = "git push origin :feature"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_force_push_inside_a_shell_c_string_is_blocked
+      command = "bash -c 'git push --force origin feature'"
+
+      assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
+    end
+
+    def test_force_push_inside_a_script_is_blocked
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/push.sh", "git push --force origin feature\n")
+
+        [
+          "./push.sh",
+          "bash push.sh feature",
+          "sh -e ./push.sh"
+        ].each do |command|
+          assert_equal policy_blocked(command, FORCE_PUSH_REASON),
+                       call(command, cwd: directory)
+        end
+      end
+    end
+
+    def test_script_that_pushes_main_needs_go
+      Dir.mktmpdir do |home|
+        File.write("#{home}/release.sh", "git push origin main\n")
+        command = "~/release.sh"
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, cwd: "/tmp", home: home)
+      end
     end
 
     def test_force_with_lease_is_allowed

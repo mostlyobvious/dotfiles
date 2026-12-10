@@ -85,6 +85,25 @@ module AgentHooks
         )
       end
 
+      def self.script_commands(context, command)
+        script =
+          if command.shell?
+            command.arguments.find { |argument| !argument.start_with?("-") }
+          else
+            command.executable
+          end
+        return [] unless script&.end_with?(".sh")
+
+        path =
+          File.expand_path(
+            script.sub(%r{\A~/}, "#{context.home}/"),
+            context.cwd
+          )
+        return [] unless File.file?(path)
+
+        ShellCommand.parse(File.read(path)).commands
+      end
+
       def self.worktree_creation_message(context)
         if context.event.key?("host")
           PI_WORKTREE_MESSAGE
@@ -136,25 +155,31 @@ module AgentHooks
 
       module Git
         def self.call(context)
-          context.program.commands.each do |command|
-            decision = worktree_decision(context, command)
-            return decision if decision
+          context
+            .program
+            .commands
+            .flat_map do |command|
+              [command] + Policies.script_commands(context, command)
+            end
+            .each do |command|
+              decision = worktree_decision(context, command)
+              return decision if decision
 
-            decision = description_decision(context, command)
-            return decision if decision
+              decision = description_decision(context, command)
+              return decision if decision
 
-            decision = branch_switch_decision(context, command)
-            return decision if decision
+              decision = branch_switch_decision(context, command)
+              return decision if decision
 
-            decision = commit_decision(context, command)
-            return decision if decision
+              decision = commit_decision(context, command)
+              return decision if decision
 
-            decision = push_decision(context, command)
-            return decision if decision
+              decision = push_decision(context, command)
+              return decision if decision
 
-            decision = discard_decision(context, command)
-            return decision if decision
-          end
+              decision = discard_decision(context, command)
+              return decision if decision
+            end
           nil
         end
 
@@ -216,7 +241,7 @@ module AgentHooks
           return unless command.git_subcommand == "push"
 
           if command.git_arguments.any? { |argument|
-               argument == "--force" || argument.match?(/\A-[^-]*f/)
+               argument == "--force" || argument.match?(/\A(?:-[^-]*f|\+)/)
              }
             return(
               Policies.blocked(
@@ -224,6 +249,12 @@ module AgentHooks
                 "is a force push. Use --force-with-lease after an amend or rebase on a feature branch."
               )
             )
+          end
+          if command.git_arguments.any? { |argument|
+               %w[--delete --mirror --prune].include?(argument) ||
+                 argument.match?(/\A(?:-[^-]*d|:)/)
+             }
+            return Policies.unless_go(context, "deletes remote branches.")
           end
 
           target =
@@ -478,7 +509,7 @@ module AgentHooks
           publishes =
             context.program.commands.any? do |command|
               merge_request.call(command) ||
-                script_publishes?(command, context, merge_request)
+                Policies.script_commands(context, command).any?(&merge_request)
             end
           commit =
             context.program.commands.any? do |command|
@@ -506,22 +537,6 @@ module AgentHooks
           end
         end
 
-        def self.script_publishes?(command, context, merge_request)
-          script = command.executable
-          return false unless script&.end_with?(".sh")
-
-          path =
-            if script.start_with?("/")
-              script
-            elsif script.start_with?("~/")
-              script.sub("~/", "#{context.home}/")
-            else
-              "#{context.cwd}/#{script}"
-            end
-          File.file?(path) &&
-            ShellCommand.parse(File.read(path)).commands.any?(&merge_request)
-        end
-
         def self.description(context)
           command =
             context.program.commands.find do |candidate|
@@ -539,9 +554,7 @@ module AgentHooks
               .any? { |key| LINEAR_PROSE_KEYS.include?(key) }
         end
 
-        private_class_method :script_publishes?,
-                             :description,
-                             :linear_publication?
+        private_class_method :description, :linear_publication?
       end
 
       module MergeRequest
@@ -551,16 +564,9 @@ module AgentHooks
           end
 
           context.program.commands.each do |command|
-            script = command.executable
-            next unless script&.end_with?(".sh")
-
-            path = File.expand_path(script, context.cwd)
-            next unless File.file?(path)
-
             creates =
-              ShellCommand
-                .parse(File.read(path))
-                .commands
+              Policies
+                .script_commands(context, command)
                 .select { |inner| create?(inner) }
             if creates.any? { |inner|
                  !inner.arguments.include?("--squash-before-merge=false")
@@ -650,16 +656,9 @@ module AgentHooks
           index = command.arguments.index("-F")
           message = command.arguments.at(index + 1) if index
           files << message if message
-          script = command.executable
-          if script&.end_with?(".sh")
-            path = File.expand_path(script, context.cwd)
-            if File.file?(path)
-              ShellCommand
-                .parse(File.read(path))
-                .commands
-                .each { |inner| files.concat(description_files(inner)) }
-            end
-          end
+          Policies
+            .script_commands(context, command)
+            .each { |inner| files.concat(description_files(inner)) }
           files
             .map { |file| File.expand_path(file, context.cwd) }
             .select { |path| File.file?(path) }

@@ -5,7 +5,9 @@ module AgentHooks
   module Guard
     module ShellCommand
       SHFMT = "shfmt"
-      INSPECTED = %w[cd devenv gh git glab mr-describe perl sed].freeze
+      SHELLS = %w[bash sh zsh].freeze
+      INSPECTED =
+        (%w[cd devenv gh git glab mr-describe perl sed] + SHELLS).freeze
       STATIC = %w[Lit SglQuoted DblQuoted ParamExp].freeze
       MARKER = "$(...)"
 
@@ -62,6 +64,17 @@ module AgentHooks
             name.end_with?(".sh") || INSPECTED.include?(File.basename(name))
           end
 
+          def shell?
+            SHELLS.include?(File.basename(executable.to_s))
+          end
+
+          def inline_source
+            return unless shell?
+
+            index = arguments.index { |argument| argument.match?(/\A-[^-]*c/) }
+            arguments.at(index + 1) if index
+          end
+
           private
 
           def command_entries
@@ -105,9 +118,18 @@ module AgentHooks
       def self.program(tree)
         commands = []
         collect(tree, commands)
+        inline =
+          commands.filter_map do |command|
+            source = command.inline_source
+            parse(source) if source
+          end
         Program.new(
-          commands: commands,
-          error: commands.filter_map { |command| reason(command) }.first
+          commands: commands + inline.flat_map(&:commands),
+          error:
+            (
+              commands.filter_map { |command| reason(command) } +
+                inline.filter_map(&:error)
+            ).first
         )
       end
 
@@ -184,6 +206,7 @@ module AgentHooks
                            :dynamic?,
                            :reason
       private_constant :SHFMT,
+                       :SHELLS,
                        :INSPECTED,
                        :STATIC,
                        :MARKER,

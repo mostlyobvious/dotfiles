@@ -100,11 +100,14 @@ chains and pipelines, loops and conditionals, subshells, functions, heredocs,
 and inside `$(...)`, backtick and `<(...)` substitutions, which are inspected
 as commands of their own. Words keep quoting resolved, `$var` as a literal
 `$var`, and a substitution as the marker `$(...)`. `env`, leading variable
-assignments, and `git -C` are normalized away for policy checks. A command is
-rejected when shfmt cannot parse it, when its name comes from a substitution,
-or when a substitution feeds `git`, `glab`, `gh`, `mr-describe`, `sed`,
-`perl`, `devenv`, `cd`, or a `.sh` script, because the guard cannot know the
-arguments those policies would check. A reviewed script is the escape hatch.
+assignments, and `git -C` are normalized away for policy checks. The string
+given to `bash`, `sh`, or `zsh` with `-c` is parsed as more commands. A command
+is rejected when shfmt cannot parse it, when its name comes from a
+substitution, or when a substitution feeds `git`, `glab`, `gh`, `mr-describe`,
+`sed`, `perl`, `devenv`, `cd`, a shell, or a `.sh` script, because the guard
+cannot know the arguments those policies would check. A reviewed script is the
+escape hatch for substitutions; Git, merge-request, and prose rules still apply
+to the commands written in it.
 
 [`guard/policies.rb`](lib/agent_hooks/guard/policies.rb) keeps each rule
 independent while preserving policy order:
