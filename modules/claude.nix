@@ -49,11 +49,6 @@ in
       package = pkgs.llm-agents.claude-code;
     };
 
-    # Out-of-store: Claude Code rewrites settings.json at runtime, so edits land
-    # straight in the working copy. The rest of ~/.claude is runtime state, unmanaged.
-    home.file.".claude/settings.json".source =
-      config.lib.file.mkOutOfStoreSymlink "${config.my.dotfilesDir}/config/claude/settings.json";
-
     # Static scripts referenced by settings.json under stable ~/.claude paths.
     home.file.".claude/statusline-command.sh".source = lib.getExe statusline;
     home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
@@ -63,6 +58,17 @@ in
       mrDescribe
       mrColdRead
     ];
+
+    home.activation.claudeSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+      target="$HOME/.claude/settings.json"
+      mkdir -p "$HOME/.claude"
+      if [ -f "$target" ]; then
+        ${lib.getExe pkgs.jq} --slurpfile base ${../config/claude/settings.json} '. * $base[0]' "$target" > "$target.next"
+      else
+        ${lib.getExe pkgs.jq} . ${../config/claude/settings.json} > "$target.next"
+      fi
+      mv "$target.next" "$target"
+    '';
 
     home.activation.managedClaudeMcp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       state_dir=${lib.escapeShellArg config.xdg.stateHome}/claude-code
