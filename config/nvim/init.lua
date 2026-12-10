@@ -3,7 +3,6 @@ vim.g.mapleader = ","
 vim.opt.shortmess:append({ I = true })
 
 vim.o.exrc = true
-vim.o.shell = "fish"
 vim.o.cursorline = true
 vim.o.splitbelow = true
 vim.o.splitright = true
@@ -20,17 +19,17 @@ vim.keymap.set("t", "<Esc>", [[<C-\><C-n>]])
 
 vim.api.nvim_create_autocmd("WinEnter", {
   callback = function()
-    vim.o.cursorline = true
+    vim.wo.cursorline = true
   end,
 })
 vim.api.nvim_create_autocmd("WinLeave", {
   callback = function()
-    vim.o.cursorline = false
+    vim.wo.cursorline = false
   end,
 })
 vim.api.nvim_create_autocmd("TextYankPost", {
   callback = function()
-    vim.hl.on_yank({ timeout = 150 })
+    vim.hl.on_yank()
   end,
 })
 

@@ -1,6 +1,6 @@
 return {
   cmd = { "ruby-lsp" },
-  filetypes = { "ruby" },
+  filetypes = { "ruby", "eruby" },
   root_markers = { "Gemfile", ".git" },
   init_options = {
     formatter = "syntax_tree",

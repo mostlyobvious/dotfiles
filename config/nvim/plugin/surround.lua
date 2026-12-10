@@ -3,5 +3,5 @@ require("lazyload").on_vim_enter(function()
     "https://github.com/kylechui/nvim-surround",
   })
 
-  require("nvim-surround").setup({})
+  require("nvim-surround").setup()
 end)
