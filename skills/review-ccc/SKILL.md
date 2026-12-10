@@ -1,6 +1,7 @@
 ---
 name: review-ccc
 description: Review a branch or MR for correctness, consistency, and cohesion, including its commits and description. Use when asked to review "C C C", for correctness, consistency, and cohesion, or whether commits make logical units.
+context: fork
 ---
 
 # Review: Correctness, Consistency, Cohesion

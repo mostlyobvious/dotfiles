@@ -1,6 +1,7 @@
 ---
 name: my-mrs
 description: List my open MRs with approval states, grouped by related work across repositories. Use when asked for my open MRs, approved MRs, MRs waiting for review, or an MR digest.
+context: fork
 ---
 
 # My MRs
