@@ -45,5 +45,5 @@ fi
 
 printf 'main\tworktree\tbranch\tmr\tstate\tdirty\n'
 find "$root" -mindepth 2 -maxdepth 2 -type d -print0 |
-  xargs -0 -P 8 -n 1 "$0" --row |
+  xargs -r -0 -P 8 -n 1 "$0" --row |
   sort
