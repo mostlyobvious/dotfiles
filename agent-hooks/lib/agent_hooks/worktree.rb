@@ -29,7 +29,7 @@ module AgentHooks
         status = STATUS[event.fetch("notification_type", name)]
         heartbeat(event, env, err, now, status)
       when "SessionEnd"
-        finish(event, env, err)
+        finish(event, env, err, now)
       when "ReviewTargets"
         review_targets(event, env, out, err, now)
       else
@@ -91,14 +91,19 @@ module AgentHooks
       end
     end
 
-    def self.finish(event, env, err)
+    def self.finish(event, env, err, timestamp)
       session = event["session_id"]
       return 0 unless session
 
       StateFile.update(env) do |state|
         LeaseDecider.apply(state, type: :end_session, session: session)
         seen = Presence.release(state, session)
-        Review.notify(env, seen.fetch("root"), nil) if seen
+        if seen
+          root = seen.fetch("root")
+          status =
+            Presence.targets(state, under: root, at: timestamp).to_h[root]
+          Review.notify(env, root, status)
+        end
         reconcile(state, err)
       end
     end

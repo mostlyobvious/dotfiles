@@ -806,6 +806,17 @@ module AgentHooks
       assert_equal [""], review_pane_updates(root)
     end
 
+    def test_ended_session_keeps_the_status_of_another_session_in_the_review_pane
+      root = managed_root
+      heartbeat("one", cwd: root, at: 1)
+      lifecycle("Stop", "two", cwd: root, at: 2)
+      open_review_pane(root)
+
+      finish("one", at: 3)
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
     def test_events_before_the_review_pane_opens_send_nothing
       root = managed_root
 
