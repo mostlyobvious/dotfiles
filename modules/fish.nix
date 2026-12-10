@@ -213,12 +213,11 @@ in
 
       rm -f $socket
       mkdir -p (path dirname $socket)
-      cd $fields[2]; or return
 
-      if test -f devenv.nix
-          devenv shell -- nvim --listen $socket .
+      if test -f $fields[2]/devenv.nix
+          env -C $fields[2] devenv shell -- nvim --listen $socket .
       else
-          nvim --listen $socket .
+          env -C $fields[2] nvim --listen $socket .
       end
     '';
 
