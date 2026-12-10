@@ -1,0 +1,51 @@
+#!/usr/bin/env fish
+
+if test (count $argv) -ne 6
+    echo "usage: trial <snapshot-dir> <task.md> <SKILL.md> <schema.json> <model> <out.json>" >&2
+    exit 2
+end
+
+set snapshot (realpath $argv[1]); or exit 1
+set task (realpath $argv[2]); or exit 1
+set skill (realpath $argv[3]); or exit 1
+set schema (realpath $argv[4]); or exit 1
+set model $argv[5]
+set out $argv[6]
+set skills (path dirname (path dirname $skill))
+
+function tree_hash
+    find $argv[1] -type f -print0 | sort -z | xargs -0 shasum | shasum | string split -f1 ' '
+end
+
+set prompt (cat $task | string collect)"
+
+"(string replace -a -- '`../' "`$skills/" (cat $skill | string collect))
+
+set before (tree_hash $snapshot)
+set started (date -u +%Y-%m-%dT%H:%M:%SZ)
+set raw (mktemp)
+pushd $snapshot
+claude -p --model $model --tools Read,Grep,Glob --strict-mcp-config --no-session-persistence \
+    --add-dir $skills --output-format json --json-schema (cat $schema | string collect) \
+    $prompt >$raw
+set claude_status $status
+popd
+set after (tree_hash $snapshot)
+
+jq --slurpfile manifest $snapshot/manifest.json \
+    --arg task (path basename $task) --arg skill $skill --arg skill_sha (shasum $skill | string split -f1 ' ') \
+    --arg model $model --arg claude_version (claude --version | string collect) --arg started $started \
+    --argjson exit $claude_status --argjson unchanged (test $before = $after; and echo true; or echo false) \
+    '{
+      snapshot: $manifest[0], task: $task, skill: $skill, skill_sha: $skill_sha,
+      model: $model, claude_version: $claude_version, started: $started, exit: $exit,
+      snapshot_unchanged: $unchanged, is_error, subtype, duration_ms, num_turns,
+      model_usage: .modelUsage, total_cost_usd,
+      findings: ((.structured_output.findings // []) | to_entries | map({id: "f\(.key + 1)"} + .value))
+    }' $raw >$out
+or begin
+    cp $raw $out.raw
+    echo "trial: could not parse claude output, kept $out.raw" >&2
+    exit 1
+end
+rm $raw

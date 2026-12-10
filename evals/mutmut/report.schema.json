@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "mutant": { "type": "string" },
+          "classification": {
+            "enum": [
+              "killable",
+              "simplification",
+              "dead_code",
+              "equivalent_exclusion",
+              "configuration_gap",
+              "infrastructure_failure"
+            ]
+          },
+          "mutation": { "type": "string" },
+          "evidence": { "type": "string" },
+          "action": {
+            "type": "string",
+            "description": "The concrete change: the test to add, the source edit, or the exclusion"
+          }
+        },
+        "required": ["mutant", "classification", "mutation", "evidence", "action"]
+      }
+    }
+  },
+  "required": ["findings"]
+}
