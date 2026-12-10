@@ -19,8 +19,19 @@ module AgentHooks
         sessions[session]
       end
 
-      def self.release(state, session)
-        state["presence"]&.delete(session)
+      def self.release(state, session:, at:)
+        sessions = state["presence"] ||= {}
+        seen = sessions.delete(session)
+        return unless seen
+
+        expire(state, at)
+        root = seen.fetch("root")
+        remaining =
+          sessions
+            .values
+            .select { |candidate| candidate.fetch("root") == root }
+            .max_by { |candidate| candidate.fetch("at") }
+        { "root" => root, "status" => remaining&.fetch("status", "idle") }
       end
 
       def self.targets(state, under:, at:)

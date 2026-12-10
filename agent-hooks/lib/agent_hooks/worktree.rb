@@ -97,13 +97,8 @@ module AgentHooks
 
       StateFile.update(env) do |state|
         LeaseDecider.apply(state, type: :end_session, session: session)
-        seen = Presence.release(state, session)
-        if seen
-          root = seen.fetch("root")
-          status =
-            Presence.targets(state, under: root, at: timestamp).to_h[root]
-          Review.notify(env, root, status)
-        end
+        seen = Presence.release(state, session: session, at: timestamp)
+        Review.notify(env, seen.fetch("root"), seen.fetch("status")) if seen
         reconcile(state, err)
       end
     end

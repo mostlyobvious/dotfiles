@@ -809,12 +809,61 @@ module AgentHooks
     def test_ended_session_keeps_the_status_of_another_session_in_the_review_pane
       root = managed_root
       heartbeat("one", cwd: root, at: 1)
-      lifecycle("Stop", "two", cwd: root, at: 2)
+      heartbeat("two", cwd: root, at: 2)
       open_review_pane(root)
 
       finish("one", at: 3)
 
+      assert_equal ["working"], review_pane_updates(root)
+    end
+
+    def test_ended_session_uses_the_most_recent_remaining_status
+      root = managed_root
+      heartbeat("ending", cwd: root, at: 1)
+      heartbeat("older", cwd: root, at: 2)
+      lifecycle("Stop", "newest", cwd: root, at: 4)
+      heartbeat("middle", cwd: root, at: 3)
+      open_review_pane(root)
+
+      finish("ending", at: 5)
+
       assert_equal ["idle"], review_pane_updates(root)
+    end
+
+    def test_ended_session_ignores_an_expired_remaining_session
+      root = managed_root
+      heartbeat("old", cwd: root, at: 2)
+      heartbeat("ending", cwd: root, at: 14_402)
+      open_review_pane(root)
+
+      finish("ending", at: 14_403)
+
+      assert_equal [""], review_pane_updates(root)
+    end
+
+    def test_ended_session_uses_idle_for_a_remaining_legacy_session
+      root = managed_root
+      heartbeat("ending", cwd: root, at: 1)
+      heartbeat("legacy", cwd: root, at: 2)
+      state = JSON.parse(File.read(state_file))
+      state.fetch("presence").fetch("legacy").delete("status")
+      File.write(state_file, JSON.generate(state))
+      open_review_pane(root)
+
+      finish("ending", at: 3)
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
+    def test_ended_session_ignores_another_worktree_with_the_same_prefix
+      root = managed_root("one")
+      heartbeat("ending", cwd: root, at: 1)
+      lifecycle("Stop", "other", cwd: managed_root("one-more"), at: 2)
+      open_review_pane(root)
+
+      finish("ending", at: 3)
+
+      assert_equal [""], review_pane_updates(root)
     end
 
     def test_events_before_the_review_pane_opens_send_nothing
