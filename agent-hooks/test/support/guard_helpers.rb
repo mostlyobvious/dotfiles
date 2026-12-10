@@ -24,8 +24,6 @@ module AgentHooks
       "BLOCKED: call EnterWorktree with {\"name\":\"<worktree name>\"} instead of git worktree add so every command starts in the worktree. For another repository's worktree, run git -C <repository> worktree add ~/Code/worktrees/<repository name>/<name>.\n"
     COMMIT_FILE_MESSAGE =
       "BLOCKED: write commit messages to a file and pass it with git commit -F.\n"
-    COMMIT_FORMAT_MESSAGE =
-      "BLOCKED: the commit message must have a capitalized subject of at most 50 characters without a trailing period, a blank line before its body, and body lines of at most 72 characters.\n"
     MR_SCRIPT_MESSAGE =
       "BLOCKED: open GitLab merge requests through a shell script that reads the approved description from a file.\n"
     MR_SQUASH_MESSAGE =
@@ -178,6 +176,10 @@ module AgentHooks
         File.write(path, message)
         yield path
       end
+    end
+
+    def commit_format(*problems)
+      [2, "BLOCKED: fix the commit message: #{problems.join("; ")}.\n"]
     end
 
     def blocked

@@ -59,7 +59,7 @@ module AgentHooks
 
     def test_empty_commit_message_is_rejected
       with_commit_message("") do |path|
-        assert_equal [2, COMMIT_FORMAT_MESSAGE],
+        assert_equal commit_format("the message is empty"),
                      call("git commit -F #{path}", change_writing: true)
       end
     end
@@ -83,21 +83,25 @@ module AgentHooks
 
     def test_commit_subject_starts_with_a_capital
       with_commit_message("document hook policy\n") do |path|
-        assert_equal [2, COMMIT_FORMAT_MESSAGE],
+        assert_equal commit_format(
+                       "the subject does not start with a capital letter"
+                     ),
                      call("git commit -F #{path}", change_writing: true)
       end
     end
 
     def test_commit_subject_has_at_most_fifty_characters
       with_commit_message("A" * 51) do |path|
-        assert_equal [2, COMMIT_FORMAT_MESSAGE],
+        assert_equal commit_format(
+                       "the subject has 51 characters (at most 50)"
+                     ),
                      call("git commit -F #{path}", change_writing: true)
       end
     end
 
     def test_commit_subject_has_no_trailing_period
       with_commit_message("Document hook policy.\n") do |path|
-        assert_equal [2, COMMIT_FORMAT_MESSAGE],
+        assert_equal commit_format("the subject ends with a period"),
                      call("git commit -F #{path}", change_writing: true)
       end
     end
@@ -106,14 +110,14 @@ module AgentHooks
       with_commit_message(
         "Document hook policy\nExplain why it changes.\n"
       ) do |path|
-        assert_equal [2, COMMIT_FORMAT_MESSAGE],
+        assert_equal commit_format("line 2 is not blank"),
                      call("git commit -F #{path}", change_writing: true)
       end
     end
 
     def test_commit_body_lines_have_at_most_seventy_two_characters
       with_commit_message("Document hook policy\n\n#{"A" * 73}\n") do |path|
-        assert_equal [2, COMMIT_FORMAT_MESSAGE],
+        assert_equal commit_format("line 3 has 73 characters (at most 72)"),
                      call("git commit -F #{path}", change_writing: true)
       end
     end
@@ -121,7 +125,19 @@ module AgentHooks
     def test_every_commit_body_line_has_at_most_seventy_two_characters
       message = "Document hook policy\n\nShort line\n#{"A" * 73}\n"
       with_commit_message(message) do |path|
-        assert_equal [2, COMMIT_FORMAT_MESSAGE],
+        assert_equal commit_format("line 4 has 73 characters (at most 72)"),
+                     call("git commit -F #{path}", change_writing: true)
+      end
+    end
+
+    def test_every_broken_rule_is_named
+      message = "fix the hook policy check for scripts and shell strings.\n"
+      with_commit_message(message) do |path|
+        assert_equal commit_format(
+                       "the subject does not start with a capital letter",
+                       "the subject has 56 characters (at most 50)",
+                       "the subject ends with a period"
+                     ),
                      call("git commit -F #{path}", change_writing: true)
       end
     end

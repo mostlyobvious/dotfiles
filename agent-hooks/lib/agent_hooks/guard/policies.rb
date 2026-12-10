@@ -29,8 +29,6 @@ module AgentHooks
         "BLOCKED: commit messages and MR/PR descriptions must not credit Claude or Anthropic as co-author or generator.\n"
       COMMIT_FILE_MESSAGE =
         "BLOCKED: write commit messages to a file and pass it with git commit -F.\n"
-      COMMIT_FORMAT_MESSAGE =
-        "BLOCKED: the commit message must have a capitalized subject of at most 50 characters without a trailing period, a blank line before its body, and body lines of at most 72 characters.\n"
       MR_SCRIPT_MESSAGE =
         "BLOCKED: open GitLab merge requests through a shell script that reads the approved description from a file.\n"
       MR_SQUASH_MESSAGE =
@@ -607,9 +605,14 @@ module AgentHooks
           unless File.file?(path)
             return Decision.new(status: 2, message: COMMIT_FILE_MESSAGE)
           end
-          return if valid_message?(File.read(path))
+          problems = problems(File.read(path))
+          return if problems.empty?
 
-          Decision.new(status: 2, message: COMMIT_FORMAT_MESSAGE)
+          Decision.new(
+            status: 2,
+            message:
+              "BLOCKED: fix the commit message: #{problems.join("; ")}.\n"
+          )
         end
 
         def self.message_path(arguments, cwd)
@@ -618,17 +621,32 @@ module AgentHooks
           File.expand_path(path, cwd) if path
         end
 
-        def self.valid_message?(message)
+        def self.problems(message)
           subject, separator, *body = message.lines(chomp: true)
-          /\A[[:upper:]]/.match?(subject) && subject.length <= 50 &&
-            !subject.end_with?(".") &&
-            (
-              separator.nil? ||
-                (separator.empty? && body.all? { |line| line.length <= 72 })
-            )
+          return ["the message is empty"] unless subject
+
+          problems = []
+          unless /\A[[:upper:]]/.match?(subject)
+            problems << "the subject does not start with a capital letter"
+          end
+          if subject.length > 50
+            problems << "the subject has #{subject.length} characters (at most 50)"
+          end
+          problems << "the subject ends with a period" if subject.end_with?(".")
+          unless separator.nil? || separator.empty?
+            problems << "line 2 is not blank"
+          end
+          body
+            .each
+            .with_index(3) do |line, number|
+              next if line.length <= 72
+
+              problems << "line #{number} has #{line.length} characters (at most 72)"
+            end
+          problems
         end
 
-        private_class_method :message_path, :valid_message?
+        private_class_method :message_path, :problems
       end
 
       module Attribution
@@ -869,7 +887,6 @@ module AgentHooks
                        :MERGE_REQUEST_SKILL_MESSAGE,
                        :ATTRIBUTION_MESSAGE,
                        :COMMIT_FILE_MESSAGE,
-                       :COMMIT_FORMAT_MESSAGE,
                        :MR_SCRIPT_MESSAGE,
                        :MR_SQUASH_MESSAGE,
                        :DEVENV_DETACH_MESSAGE,
