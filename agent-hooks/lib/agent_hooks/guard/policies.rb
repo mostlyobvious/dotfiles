@@ -269,7 +269,11 @@ module AgentHooks
           current = !ref && protected_branch(GitRepository.branch(context.cwd))
           if (target && !chattermill_main?(repository, target)) ||
                (current && !chattermill_main?(repository, current))
-            Policies.unless_go(context, "pushes a protected branch.")
+            Policies.unless_go(
+              context,
+              "pushes a protected branch.",
+              proactive: true
+            )
           end
         end
 

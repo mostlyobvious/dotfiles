@@ -140,14 +140,23 @@ module AgentHooks
       end
     end
 
-    def test_go_typed_before_the_block_does_not_allow_a_push_to_main
+    def test_go_typed_before_a_push_to_main_allows_one_attempt
       with_session do |home, session|
         command = "git push origin main"
         prompt(home, session, "go")
 
+        assert_equal [0, ""], call(command, home: home, session_id: session)
         assert_equal needs_go(command, "pushes a protected branch."),
                      call(command, home: home, session_id: session)
-        assert_equal needs_go(command, "pushes a protected branch."),
+      end
+    end
+
+    def test_go_typed_before_the_block_does_not_allow_a_branch_deletion
+      with_session do |home, session|
+        command = "git push origin :feature"
+        prompt(home, session, "go")
+
+        assert_equal needs_go(command, "deletes remote branches."),
                      call(command, home: home, session_id: session)
       end
     end
