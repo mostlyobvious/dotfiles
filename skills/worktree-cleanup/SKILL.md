@@ -10,7 +10,7 @@ Worktrees live under `~/Code/worktrees/<repo>/<name>`; each belongs to a main ch
 ## Procedure
 
 1. List every worktree under `~/Code/worktrees` with its main checkout, branch, and `git status --porcelain`.
-2. For each branch, look up its MR with `glab mr list --all --source-branch <branch> -F json`, run from the main checkout and record the state: opened, merged, closed, or none.
+2. For each branch, look up its MR with `glab mr list --all --source-branch <branch> -F json | jq -c '.[] | {iid, state}'`, run from the main checkout and record the state: opened, merged, closed, or none.
 3. Show a table of what goes and what stays:
 
    | Repo | Worktree | Branch | MR | State | Dirty |
