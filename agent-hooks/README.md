@@ -7,7 +7,8 @@ Code and pi. It builds two native executables:
   adds reminders after selected tool calls.
 - [`agent-worktree`](bin/agent-worktree) creates linked worktrees, stops
   worktree-local devenv services after the last agent session releases them,
-  and lists the worktrees where agent sessions currently work.
+  lists the worktrees where agent sessions currently work, and tells a Neovim
+  opened on such a worktree what its agent is doing.
 
 The agent integrations translate host events into JSON. The Ruby code owns the
 behaviour, so Claude Code and pi apply the same rules.
@@ -187,7 +188,9 @@ events and coordinates focused internal modules:
 - [`LeaseDecider`](lib/agent_hooks/worktree/lease_decider.rb) decides ownership
   transitions without reading files or running commands.
 - [`Presence`](lib/agent_hooks/worktree/presence.rb) records the managed
-  worktree each session works in and lists the active ones.
+  worktree each session works in, with its status, and lists the active ones.
+- [`Review`](lib/agent_hooks/worktree/review.rb) names a worktree's Neovim
+  socket and sends status updates to it.
 - [`StateFile`](lib/agent_hooks/worktree/state_file.rb) serializes access to
   persisted ownership and presence state.
 - [`CommandRunner`](lib/agent_hooks/worktree/command_runner.rb) provides one
@@ -227,13 +230,14 @@ state shape.
 The `ae` Fish function in [`modules/fish.nix`](../modules/fish.nix) opens
 Neovim in the worktree an agent works in. Ghostty types `ae` into the focused
 shell on `Cmd+Shift+E`. `ae` sends a `ReviewTargets` event and receives one
-line per target: the Neovim socket path, a tab, and the worktree root.
+line per target: the Neovim socket path, the worktree root, and the session's
+status, separated by tabs.
 
 ```text
 {"hook_event_name": "ReviewTargets", "cwd": "/Users/me/Code/backend", "root": null}
         │
         ▼
-~/.local/state/agent-nvim/9a4ef0fefdd059ad.sock<TAB>/Users/me/Code/worktrees/backend/feature
+~/.local/state/agent-nvim/9a4ef0fefdd059ad.sock<TAB>/Users/me/Code/worktrees/backend/feature<TAB>working
 ```
 
 Every prompt, tool result, and heartbeat records the session's worktree from
@@ -263,6 +267,39 @@ through `devenv shell --` when the worktree has a `devenv.nix`, so language
 servers come from the worktree's environment. The shell itself stays in its
 directory: a devenv shell started by devenv's Fish hook ends the running
 command line as soon as the shell leaves its project.
+
+### Review pane updates
+
+Each recorded event also sets the session's status:
+
+| Event                                                   | Status    |
+| ------------------------------------------------------- | --------- |
+| `UserPromptSubmit`, `PostToolUse`, `Heartbeat`          | `working` |
+| `Stop`, `StopFailure`, `Notification` (`idle_prompt`)   | `idle`    |
+| `Notification` (`permission_prompt`)                    | `waiting` |
+| `SessionStart`, any other `Notification`                | unchanged |
+
+pi sends `Stop` when its agent settles. pi reports no permission prompts, so a
+pi session is never `waiting`.
+
+When the worktree's socket file exists, the hook starts
+`nvim --server <socket> --remote-expr` with a call to `update(<status>)` in
+[`agent_review.lua`](../config/nvim/lua/agent_review.lua) and exits without
+waiting for the reply, so a Neovim that is slow to answer cannot delay the
+agent. `SessionEnd` sends an empty status. Without a socket file the hook sends
+nothing, because the review pane is optional. `ae` passes the listed status to
+a Neovim it starts, which would otherwise show none until the next event.
+
+`update` shows the status in the status line and, at most once per 100 ms,
+refreshes the review against the merge base of `origin/HEAD` and `HEAD`:
+
+- `checktime` reloads the buffers shown in a window. A buffer with unsaved
+  edits keeps them, and Neovim reports that its file changed on disk.
+- Gitsigns marks changes against the merge base, and an open Diffview reloads.
+  `<leader>d` opens Diffview against the same base.
+- A quickfix list titled "Agent changes" lists the files that differ from the
+  merge base, plus untracked ones. Later refreshes replace that list in place,
+  leaving the selected quickfix list and the windows as they are.
 
 ### Worktree creation
 

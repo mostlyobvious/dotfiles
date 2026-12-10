@@ -183,7 +183,12 @@ export default function (pi: ExtensionAPI) {
 		return { content: [...event.content, { type: "text", text: reminder }] };
 	});
 
-	pi.on("agent_settled", () => {
+	pi.on("agent_settled", (_event, ctx) => {
+		run("agent-worktree", {
+			hook_event_name: "Stop",
+			session_id: sessionId,
+			cwd: ctx.cwd,
+		});
 		if (!pendingWorktree) return;
 		pi.sendUserMessage("/enter-worktree-session", { expandPromptTemplates: true });
 	});

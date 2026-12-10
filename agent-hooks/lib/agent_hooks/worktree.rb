@@ -4,19 +4,30 @@ require "agent_hooks/worktree/creator"
 require "agent_hooks/worktree/devenv"
 require "agent_hooks/worktree/lease_decider"
 require "agent_hooks/worktree/presence"
+require "agent_hooks/worktree/review"
 require "agent_hooks/worktree/state_file"
 
 module AgentHooks
   module Worktree
     STALE_AFTER = 7 * 24 * 60 * 60
+    STATUS = {
+      "Heartbeat" => "working",
+      "UserPromptSubmit" => "working",
+      "Stop" => "idle",
+      "StopFailure" => "idle",
+      "idle_prompt" => "idle",
+      "permission_prompt" => "waiting"
+    }
     def self.run(event, env:, out:, err:, now:)
-      case event.fetch("hook_event_name")
+      case name = event.fetch("hook_event_name")
       when "WorktreeCreate"
         Creator.call(event, env, out, err)
       when "PostToolUse"
         observe(event, env, err, now)
-      when "Heartbeat", "SessionStart", "UserPromptSubmit"
-        heartbeat(event, env, err, now)
+      when "Heartbeat", "SessionStart", "UserPromptSubmit", "Stop",
+           "StopFailure", "Notification"
+        status = STATUS[event.fetch("notification_type", name)]
+        heartbeat(event, env, err, now, status)
       when "SessionEnd"
         finish(event, env, err)
       when "ReviewTargets"
@@ -31,13 +42,7 @@ module AgentHooks
       return 0 unless session
 
       StateFile.update(env) do |state|
-        Presence.record(
-          state,
-          session: session,
-          cwd: event["cwd"],
-          home: env.fetch("HOME"),
-          at: timestamp
-        )
+        announce(state, event, env, timestamp, "working")
         LeaseDecider.apply(
           state,
           type: :record_activity,
@@ -65,18 +70,12 @@ module AgentHooks
       end
     end
 
-    def self.heartbeat(event, env, err, timestamp)
+    def self.heartbeat(event, env, err, timestamp, status)
       session = event["session_id"]
       return 0 unless session
 
       StateFile.update(env) do |state|
-        Presence.record(
-          state,
-          session: session,
-          cwd: event["cwd"],
-          home: env.fetch("HOME"),
-          at: timestamp
-        )
+        announce(state, event, env, timestamp, status)
         LeaseDecider.apply(
           state,
           type: :record_activity,
@@ -98,9 +97,23 @@ module AgentHooks
 
       StateFile.update(env) do |state|
         LeaseDecider.apply(state, type: :end_session, session: session)
-        Presence.release(state, session)
+        seen = Presence.release(state, session)
+        Review.notify(env, seen.fetch("root"), nil) if seen
         reconcile(state, err)
       end
+    end
+
+    def self.announce(state, event, env, timestamp, status)
+      seen =
+        Presence.record(
+          state,
+          session: event.fetch("session_id"),
+          cwd: event["cwd"],
+          home: env.fetch("HOME"),
+          at: timestamp,
+          status: status
+        )
+      Review.notify(env, seen.fetch("root"), seen.fetch("status")) if seen
     end
 
     def self.reconcile(state, err)
@@ -115,18 +128,16 @@ module AgentHooks
 
     def self.review_targets(event, env, out, err, timestamp)
       directory = event.fetch("root")
-      roots =
+      targets =
         if directory
           explicit_root(directory, err)
         else
-          active_roots(event, env, timestamp)
+          active_targets(event, env, timestamp)
         end
-      return 1 unless roots
+      return 1 unless targets
 
-      sockets = File.join(StateFile.state_home(env), "agent-nvim")
-      roots.each do |root|
-        name = Digest::SHA256.hexdigest(root)[0, 16]
-        out.puts("#{sockets}/#{name}.sock\t#{root}")
+      targets.each do |root, status|
+        out.puts("#{Review.socket(env, root)}\t#{root}\t#{status}")
       end
       0
     end
@@ -144,7 +155,7 @@ module AgentHooks
       [result.success ? result.output.chomp : directory]
     end
 
-    def self.active_roots(event, env, timestamp)
+    def self.active_targets(event, env, timestamp)
       result =
         CommandRunner.run(
           [
@@ -159,20 +170,21 @@ module AgentHooks
       under = "#{env.fetch("HOME")}/Code/worktrees/"
       under +=
         "#{File.basename(File.dirname(result.output))}/" if result.success
-      roots = nil
+      targets = nil
       StateFile.update(env) do |state|
-        roots = Presence.roots(state, under: under, at: timestamp)
+        targets = Presence.targets(state, under: under, at: timestamp)
       end
-      roots
+      targets
     end
 
     private_class_method :observe,
                          :heartbeat,
                          :finish,
+                         :announce,
                          :reconcile,
                          :review_targets,
                          :explicit_root,
-                         :active_roots
-    private_constant :STALE_AFTER
+                         :active_targets
+    private_constant :STALE_AFTER, :STATUS
   end
 end

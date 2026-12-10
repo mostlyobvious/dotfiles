@@ -201,7 +201,7 @@ in
 
       set -l target $targets[1]
       if test (count $targets) -gt 1
-          set target (printf "%s\n" $targets | fzf --no-sort --delimiter \t --with-nth 2); or return
+          set target (printf "%s\n" $targets | fzf --no-sort --delimiter \t --with-nth 2..); or return
       end
 
       set -l fields (string split \t -- $target)
@@ -214,10 +214,15 @@ in
       rm -f $socket
       mkdir -p (path dirname $socket)
 
+      set -l review
+      if test -n "$fields[3]"
+          set review -c "lua require('agent_review').update('$fields[3]')"
+      end
+
       if test -f $fields[2]/devenv.nix
-          env -C $fields[2] devenv shell -- nvim --listen $socket .
+          env -C $fields[2] devenv shell -- nvim --listen $socket $review .
       else
-          env -C $fields[2] nvim --listen $socket .
+          env -C $fields[2] nvim --listen $socket $review .
       end
     '';
 

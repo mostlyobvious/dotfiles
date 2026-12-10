@@ -16,6 +16,7 @@ module WorktreeHarness
     @state = "#{@tmp}/state"
     @git_log = "#{@tmp}/git.log"
     @devenv_log = "#{@tmp}/devenv.log"
+    @nvim_log = "#{@tmp}/nvim.log"
     FileUtils.mkdir_p([@home, @state])
   end
 
@@ -36,6 +37,7 @@ module WorktreeHarness
       "PATH" => "#{BIN}:#{ENV.fetch("PATH")}",
       "GIT_LOG" => @git_log,
       "DEVENV_LOG" => @devenv_log,
+      "NVIM_LOG" => @nvim_log,
       "GIT_ORIGIN_MARKER" => "#{@tmp}/origin-recovered"
     }.merge(extra)
   end
@@ -92,6 +94,36 @@ module WorktreeHarness
 
   def devenv_log
     File.file?(@devenv_log) ? File.readlines(@devenv_log, chomp: true) : []
+  end
+
+  def review_socket(root)
+    "#{@state}/agent-nvim/#{Digest::SHA256.hexdigest(root)[0, 16]}.sock"
+  end
+
+  def open_review_pane(root)
+    FileUtils.mkdir_p("#{@state}/agent-nvim")
+    FileUtils.touch(review_socket(root))
+  end
+
+  # The hook leaves the Neovim client running. A client started in this process
+  # is awaited; one started by the native hook is polled for by count.
+  def review_pane_updates(root, count = 0)
+    Process.waitall
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    lines = []
+    loop do
+      lines = File.readlines(@nvim_log, chomp: true) if File.file?(@nvim_log)
+      break if lines.size >= count
+      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      sleep 0.01
+    end
+    prefix = "--server #{review_socket(root)} --remote-expr "
+    lines.map do |line|
+      line.delete_prefix(prefix)[
+        /\Av:lua\.require'agent_review'\.update\('(.*)'\)\z/,
+        1
+      ]
+    end
   end
 
   def write_legacy_state(state)
@@ -202,6 +234,12 @@ module WorktreeHarness
           if [ "${CREATE_DEVENV_NIX:-0}" -eq 1 ]; then touch "$destination/devenv.nix"; fi
           ;;
       esac
+    SH
+    write_executable("nvim", <<~SH)
+      #!/bin/sh
+      [ -z "${NVIM_LOG:-}" ] || printf '%s\n' "$*" >> "$NVIM_LOG"
+      printf '%s\n' 'reply'
+      printf '%s\n' 'warning' >&2
     SH
     write_executable("devenv", <<~SH)
       #!/bin/sh

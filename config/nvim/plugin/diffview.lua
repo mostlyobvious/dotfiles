@@ -3,6 +3,8 @@ require("lazyload").on_vim_enter(function()
     "https://github.com/sindrets/diffview.nvim",
   })
 
-  vim.keymap.set("n", "<leader>d", "<Cmd>DiffviewOpen<CR>", { desc = "Open diff view" })
+  vim.keymap.set("n", "<leader>d", function()
+    vim.cmd.DiffviewOpen(vim.g.agent_review_base)
+  end, { desc = "Open diff view" })
   vim.keymap.set("n", "<leader>D", "<Cmd>DiffviewClose<CR>", { desc = "Close diff view" })
 end)

@@ -4,30 +4,36 @@ module AgentHooks
       ACTIVE_FOR = 4 * 60 * 60
       SUBAGENT = /\Aagent-a\h{16}\z/
 
-      def self.record(state, session:, cwd:, home:, at:)
+      def self.record(state, session:, cwd:, home:, at:, status:)
         sessions = state["presence"] ||= {}
-        root = managed_root(cwd, home)
+        seen = sessions[session]
+        root = managed_root(cwd, home) || seen&.fetch("root")
         if root
-          sessions[session] = { "root" => root, "at" => at }
-        elsif sessions.key?(session)
-          sessions.fetch(session)["at"] = at
+          sessions[session] = {
+            "root" => root,
+            "at" => at,
+            "status" => status || seen&.dig("status") || "idle"
+          }
         end
         expire(state, at)
+        sessions[session]
       end
 
       def self.release(state, session)
         state["presence"]&.delete(session)
       end
 
-      def self.roots(state, under:, at:)
+      def self.targets(state, under:, at:)
         expire(state, at)
         state
           .fetch("presence")
           .values
           .sort_by { |seen| -seen.fetch("at") }
-          .map { |seen| seen.fetch("root") }
-          .uniq
-          .select { |root| root.start_with?(under) && File.directory?(root) }
+          .map { |seen| [seen.fetch("root"), seen.fetch("status", "idle")] }
+          .uniq(&:first)
+          .select do |root, _status|
+            root.start_with?(under) && File.directory?(root)
+          end
       end
 
       def self.expire(state, at)

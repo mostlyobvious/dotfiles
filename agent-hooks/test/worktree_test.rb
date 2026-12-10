@@ -671,9 +671,181 @@ module AgentHooks
       socket =
         "#{@state}/agent-nvim/#{Digest::SHA256.hexdigest(root)[0, 16]}.sock"
       assert_equal(
-        { status: 0, stdout: "#{socket}\t#{root}\n", stderr: "" },
+        { status: 0, stdout: "#{socket}\t#{root}\tworking\n", stderr: "" },
         result
       )
+    end
+
+    def test_tool_result_tells_the_review_pane_the_agent_is_working
+      root = managed_root
+      open_review_pane(root)
+
+      post("one", "#{root}/app", "git status")
+
+      assert_equal ["working"], review_pane_updates(root)
+    end
+
+    def test_review_pane_replies_stay_out_of_the_hook_output
+      root = managed_root
+      open_review_pane(root)
+
+      output =
+        capture_subprocess_io do
+          heartbeat("one", cwd: root)
+          Process.waitall
+        end
+
+      assert_equal ["", ""], output
+    end
+
+    def test_prompt_tells_the_review_pane_the_agent_is_working
+      root = managed_root
+      open_review_pane(root)
+
+      lifecycle("UserPromptSubmit", "one", cwd: root)
+
+      assert_equal ["working"], review_pane_updates(root)
+    end
+
+    def test_pi_activity_tells_the_review_pane_the_agent_is_working
+      root = managed_root
+      open_review_pane(root)
+
+      heartbeat("pi-1", cwd: root)
+
+      assert_equal ["working"], review_pane_updates(root)
+    end
+
+    def test_finished_response_tells_the_review_pane_the_agent_is_idle
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      lifecycle("Stop", "one", cwd: root)
+
+      assert_equal ["idle"], review_pane_updates(root)
+      assert_equal ["#{root}\tidle"], review_statuses
+    end
+
+    def test_failed_response_tells_the_review_pane_the_agent_is_idle
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      lifecycle("StopFailure", "one", cwd: root)
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
+    def test_permission_prompt_tells_the_review_pane_the_agent_waits_for_you
+      root = managed_root
+      open_review_pane(root)
+
+      notification("one", "permission_prompt", cwd: root)
+
+      assert_equal ["waiting"], review_pane_updates(root)
+      assert_equal ["#{root}\twaiting"], review_statuses
+    end
+
+    def test_idle_prompt_tells_the_review_pane_the_agent_is_idle
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      notification("one", "idle_prompt", cwd: root)
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
+    def test_other_notifications_leave_the_status_alone
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      notification("one", "auth_success", cwd: root)
+
+      assert_equal ["working"], review_pane_updates(root)
+    end
+
+    def test_session_start_reports_a_new_session_as_idle
+      root = managed_root
+      open_review_pane(root)
+
+      lifecycle("SessionStart", "one", cwd: root)
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
+    def test_session_start_keeps_the_status_of_a_resumed_session
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      lifecycle("SessionStart", "one", cwd: root)
+
+      assert_equal ["working"], review_pane_updates(root)
+    end
+
+    def test_activity_outside_the_worktree_updates_its_review_pane
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      lifecycle("Stop", "one", cwd: "#{@home}/Code/backend")
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
+    def test_ended_session_clears_the_status_in_the_review_pane
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      finish("one")
+
+      assert_equal [""], review_pane_updates(root)
+    end
+
+    def test_events_before_the_review_pane_opens_send_nothing
+      root = managed_root
+
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+      lifecycle("Stop", "one", cwd: root)
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
+    def test_session_end_before_the_review_pane_opens_sends_nothing
+      root = managed_root
+
+      heartbeat("one", cwd: root)
+      finish("one")
+      open_review_pane(root)
+      heartbeat("two", cwd: root)
+
+      assert_equal ["working"], review_pane_updates(root)
+    end
+
+    def test_session_in_a_main_checkout_has_no_review_pane_to_update
+      result = lifecycle("Stop", "one", cwd: "#{@home}/Code/backend")
+
+      assert_equal({ status: 0, stdout: "", stderr: "" }, result)
+    end
+
+    def test_session_recorded_before_statuses_existed_counts_as_idle
+      root = managed_root
+      heartbeat("one", cwd: root, at: 1)
+      state = JSON.parse(File.read(state_file))
+      state.fetch("presence").fetch("one").delete("status")
+      File.write(state_file, JSON.generate(state))
+
+      assert_equal ["#{root}\tidle"], review_statuses(at: 2)
+
+      open_review_pane(root)
+      lifecycle("SessionStart", "one", cwd: root, at: 3)
+
+      assert_equal ["idle"], review_pane_updates(root)
     end
 
     def test_review_targets_list_the_most_recently_active_worktree_first
@@ -692,9 +864,9 @@ module AgentHooks
     def test_sessions_sharing_a_worktree_make_one_review_target
       root = managed_root
       heartbeat("one", cwd: root, at: 1)
-      heartbeat("two", cwd: root, at: 2)
+      lifecycle("Stop", "two", cwd: root, at: 2)
 
-      assert_equal [root], review_roots(at: 3)
+      assert_equal ["#{root}\tidle"], review_statuses(at: 3)
     end
 
     def test_session_in_a_main_checkout_is_not_a_review_target
@@ -854,7 +1026,7 @@ module AgentHooks
 
       socket =
         "#{@state}/agent-nvim/#{Digest::SHA256.hexdigest(checkout)[0, 16]}.sock"
-      assert_equal "#{socket}\t#{checkout}\n", result[:stdout]
+      assert_equal "#{socket}\t#{checkout}\t\n", result[:stdout]
       assert_includes git_log,
                       "-C #{checkout}/modules rev-parse --show-toplevel"
     end
@@ -912,7 +1084,25 @@ module AgentHooks
       review_targets(**options)
         .fetch(:stdout)
         .lines(chomp: true)
-        .map { |line| line.split("\t").last }
+        .map { |line| line.split("\t")[1] }
+    end
+
+    def review_statuses(**options)
+      review_targets(**options)
+        .fetch(:stdout)
+        .lines(chomp: true)
+        .map { |line| line.split("\t", 2).last }
+    end
+
+    def notification(session, type, cwd:)
+      run_worktree_source(
+        {
+          hook_event_name: "Notification",
+          session_id: session,
+          notification_type: type,
+          cwd: cwd
+        }
+      )
     end
 
     def existing_path_error(main, destination)

@@ -54,6 +54,8 @@ class AgentWorktreeTest < Minitest::Test
     root = managed_root
     target = { hook_event_name: "ReviewTargets", cwd: @tmp, root: nil }
 
+    open_review_pane(root)
+
     run_worktree_process(
       hook_event_name: "UserPromptSubmit",
       session_id: "one",
@@ -63,12 +65,15 @@ class AgentWorktreeTest < Minitest::Test
     run_worktree_process(hook_event_name: "SessionEnd", session_id: "one")
     ended = run_worktree_process(target, "GIT_COMMON_STATUS" => "1")
 
-    socket =
-      "#{@state}/agent-nvim/#{Digest::SHA256.hexdigest(root)[0, 16]}.sock"
     assert_equal(
-      { status: 0, stdout: "#{socket}\t#{root}\n", stderr: "" },
+      {
+        status: 0,
+        stdout: "#{review_socket(root)}\t#{root}\tworking\n",
+        stderr: ""
+      },
       active
     )
     assert_equal({ status: 0, stdout: "", stderr: "" }, ended)
+    assert_equal ["working", ""], review_pane_updates(root, 2)
   end
 end
