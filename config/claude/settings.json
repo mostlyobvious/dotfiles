@@ -147,6 +147,8 @@
   },
   "feedbackDrafts": "off",
   "spinnerTipsEnabled": false,
+  "prefersReducedMotion": true,
+  "terminalProgressBarEnabled": false,
   "modelSettings": {
     "claude-fable-5-1": {
       "effortLevel": "xhigh"
