@@ -16,10 +16,6 @@
     {
       home.homeDirectory = "/home/mostlyobvious.guest";
       my.dotfilesDir = "/mnt/dotfiles"; # the read-only lima mount
-      programs.zed-editor = {
-        enable = true;
-        installRemoteServer = true;
-      };
     }
   ];
 }

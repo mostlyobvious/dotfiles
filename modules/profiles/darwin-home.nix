@@ -11,7 +11,6 @@
     ../eza.nix
     ../skills.nix
     ../ghostty.nix
-    ../zed.nix
     ../ssh.nix
     ../container.nix
     ../fonts.nix

@@ -77,7 +77,7 @@ Config lives inline in `modules/` as program options or Nix strings. The
 Nix store delivers read-only files that match the flake revision and can
 be rolled back. `config/` holds only exceptions where an application owns
 the file, rewrites it through its UI, or needs a live edit loop, such as
-Neovim, Zed, and agent settings.
+Neovim and agent settings.
 
 ### Neovim plugins stay in vim.pack
 

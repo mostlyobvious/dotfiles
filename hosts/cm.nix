@@ -14,7 +14,6 @@
       "display-pilot"
       "bambu-studio"
       "logseq"
-      "zed"
       "google-chrome"
       "slack"
       "signal"

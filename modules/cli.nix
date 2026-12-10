@@ -11,7 +11,6 @@
     inputs.devenv-nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.devenv
     glab
     python315
-    tuicr
     vale
     yq
   ];

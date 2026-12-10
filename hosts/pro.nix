@@ -14,7 +14,6 @@
         "ghostty"
         "logseq"
         "onyx"
-        "zed"
         "autodesk-fusion"
         "blender"
         "openscad@snapshot"
