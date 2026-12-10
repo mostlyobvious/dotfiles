@@ -31,15 +31,6 @@ Check this before the other sections, and report its findings first.
 - Commits are ordered so each one reads as a step from the previous; decisions reversed later in the branch are squashed away.
 - The MR serves one goal, with each concern in its own commits; apply the split test from `../merge-request/SKILL.md`.
 
-## With the Workflow tool
-
-When the Workflow tool is available, run the review as one read-only workflow:
-
-1. One reviewer per section above, in parallel. Each returns its findings as severity, location, claim, and the check that confirmed the claim.
-2. One refuter per section checks each of that section's findings against the code, commits, and description, and marks it refuted or standing with the check it ran.
-
-Report the standing findings, merging those that name the same problem, then each refuted finding with its reason in one line.
-
 ## Report
 
 List findings by severity with `file:line`. For commit problems, propose the new commit series as a list of subjects. Apply fixes only when asked.
