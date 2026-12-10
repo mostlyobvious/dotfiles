@@ -5,12 +5,12 @@ description: Remove worktrees and local branches whose MRs are merged or closed.
 
 # Worktree Cleanup
 
-Worktrees live under `~/Code/worktrees/<repo>/<name>`; each belongs to a main checkout found through `git rev-parse --git-common-dir`.
+Worktrees live under `~/Code/worktrees/<repo>/<name>`.
 
 ## Procedure
 
-1. List every worktree under `~/Code/worktrees` with its main checkout, branch, and `git status --porcelain`.
-2. For each branch, look up its MR with `glab mr list --all --source-branch <branch> -F json | jq -c '.[] | {iid, state}'`, run from the main checkout and record the state: opened, merged, closed, or none.
+1. Run `worktree-mrs`. It prints one tab-separated row per directory under `~/Code/worktrees`: main checkout, worktree, branch, MR or PR number, state, and the count of uncommitted files. State is opened, merged, closed, none, detached, not-a-worktree, or error.
+2. Rerun `worktree-mrs --row <worktree>` for each `error` row; treat a row still in `error` as unknown and keep it.
 3. Show a table of what goes and what stays:
 
    | Repo | Worktree | Branch | MR | State | Dirty |

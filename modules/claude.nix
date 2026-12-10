@@ -26,6 +26,17 @@ let
     runtimeInputs = [ config.programs.claude-code.package ];
     text = builtins.readFile ./claude/mr-cold-read.sh;
   };
+  worktreeMrs = pkgs.writeShellApplication {
+    name = "worktree-mrs";
+    runtimeInputs = [
+      pkgs.findutils
+      pkgs.gh
+      pkgs.git
+      pkgs.glab
+      pkgs.jq
+    ];
+    text = builtins.readFile ./claude/worktree-mrs.sh;
+  };
   agentGuard = pkgs.callPackage ../packages/agent-guard.nix { };
   agentWorktree = pkgs.callPackage ../packages/agent-worktree.nix { };
   mcpServers = config.my.claudeMcpServers;
@@ -57,6 +68,7 @@ in
     home.packages = [
       mrDescribe
       mrColdRead
+      worktreeMrs
     ];
 
     home.activation.claudeSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
