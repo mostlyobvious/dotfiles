@@ -43,11 +43,13 @@ hooks.
 
 For Claude Code, [`modules/claude.nix`](../modules/claude.nix) builds both Nix
 packages and links their executables to stable paths under `~/.claude/hooks/`.
-The out-of-store
 [`config/claude/settings.json`](../config/claude/settings.json) registers those
-paths for shell, Artifact, EnterWorktree, and Linear pre-tool checks, for prompt, post-tool
-(Bash, Write, Edit, Skill), worktree creation, activity, and session-end
-events, and blocks the tool call when the guard itself fails. Claude passes the
+paths for shell, Artifact, EnterWorktree, and Linear pre-tool checks, for
+prompt, post-tool (Bash, Write, Edit, Skill), worktree creation, activity,
+finished-response, notification, and session-end events, and blocks the tool
+call when the guard itself fails. Each `make switch` merges that file into the
+writable `~/.claude/settings.json`, with the repository's values winning, so a
+hook change reaches Claude Code at the next switch. Claude passes the
 worktree name in `EnterWorktree`'s `name` parameter, for new and existing
 worktrees alike, so the `WorktreeCreate` hook returns the managed path under
 `~/Code/worktrees` without the approval prompt that `path` entry outside
