@@ -111,6 +111,22 @@ module AgentHooks
       assert_equal blocked, call("git worktree add ../feature")
     end
 
+    def test_other_repository_worktree_from_dotfiles_is_left_to_the_worktree_policy
+      command =
+        "git -C ~/Code/backend/backend worktree add ~/Code/worktrees/backend/feature"
+
+      assert_equal blocked, call(command, cwd: "/Users/agent/Code/dotfiles")
+    end
+
+    def test_dotfiles_worktree_named_by_git_directory_is_blocked
+      command = "git -C ../dotfiles worktree add ../feature"
+      reason =
+        "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
+
+      assert_equal policy_blocked(command, reason),
+                   call(command, cwd: "/Users/agent/Code/backend")
+    end
+
     def test_description_file_is_not_an_inline_description
       with_session do |home, session|
         change_writing(home, session)

@@ -186,8 +186,9 @@ module AgentHooks
           return unless command.git_arguments.first == "add"
 
           dotfiles = "#{context.home}/Code/dotfiles"
-          unless context.cwd == dotfiles ||
-                   context.cwd.start_with?("#{dotfiles}/") ||
+          directory = git_directory(context, command)
+          unless directory == dotfiles ||
+                   directory.start_with?("#{dotfiles}/") ||
                    command.words.any? { |word|
                      %r{(?:Code|worktrees)/dotfiles}.match?(word)
                    }
