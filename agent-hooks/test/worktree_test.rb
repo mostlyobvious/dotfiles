@@ -789,29 +789,20 @@ module AgentHooks
       assert_empty review_roots(at: 2)
     end
 
-    def test_worktrees_of_the_current_repository_are_preferred
+    def test_only_worktrees_of_the_current_repository_are_offered
       backend = managed_root("feature")
       frontend = "#{@home}/Code/worktrees/frontend/feature"
       FileUtils.mkdir_p(frontend)
       heartbeat("one", cwd: backend, at: 1)
       heartbeat("two", cwd: frontend, at: 2)
 
-      roots =
-        review_roots(
-          at: 3,
-          extra: {
-            "GIT_COMMON_DIR" => "#{@home}/Code/backend/.git"
-          }
-        )
-
-      assert_equal [backend], roots
+      assert_equal [backend], review_roots(at: 3)
       assert_includes git_log,
                       "-C #{@tmp} rev-parse --path-format=absolute --git-common-dir"
     end
 
-    def test_other_repositories_are_offered_when_the_current_one_has_no_target
-      backend = managed_root("feature")
-      heartbeat("one", cwd: backend, at: 1)
+    def test_a_repository_without_targets_offers_none
+      heartbeat("one", cwd: managed_root("feature"), at: 1)
 
       roots =
         review_roots(
@@ -821,15 +812,32 @@ module AgentHooks
           }
         )
 
-      assert_equal [backend], roots
+      assert_empty roots
+    end
+
+    def test_a_repository_sharing_a_name_prefix_offers_none
+      heartbeat("one", cwd: managed_root("feature"), at: 1)
+
+      roots =
+        review_roots(
+          at: 2,
+          extra: {
+            "GIT_COMMON_DIR" => "#{@home}/Code/back/.git"
+          }
+        )
+
+      assert_empty roots
     end
 
     def test_every_target_is_offered_outside_a_repository
       backend = managed_root("feature")
+      frontend = "#{@home}/Code/worktrees/frontend/feature"
+      FileUtils.mkdir_p(frontend)
       heartbeat("one", cwd: backend, at: 1)
+      heartbeat("two", cwd: frontend, at: 2)
 
-      assert_equal [backend],
-                   review_roots(at: 2, extra: { "GIT_COMMON_STATUS" => "1" })
+      assert_equal [frontend, backend],
+                   review_roots(at: 3, extra: { "GIT_COMMON_STATUS" => "1" })
     end
 
     def test_explicit_directory_targets_its_repository_root
@@ -895,7 +903,7 @@ module AgentHooks
     def review_targets(root: nil, at: Time.now.to_i, extra: {})
       run_worktree_source(
         { hook_event_name: "ReviewTargets", cwd: @tmp, root: root },
-        { "GIT_COMMON_DIR" => "#{@tmp}/.git" }.merge(extra),
+        { "GIT_COMMON_DIR" => "#{@home}/Code/backend/.git" }.merge(extra),
         now: Time.at(at)
       )
     end

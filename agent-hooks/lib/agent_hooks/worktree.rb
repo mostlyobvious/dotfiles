@@ -156,16 +156,12 @@ module AgentHooks
             "--git-common-dir"
           ]
         )
-      repository = File.basename(File.dirname(result.output))
+      under = "#{env.fetch("HOME")}/Code/worktrees/"
+      under +=
+        "#{File.basename(File.dirname(result.output))}/" if result.success
       roots = nil
       StateFile.update(env) do |state|
-        roots =
-          Presence.roots(
-            state,
-            repository: repository,
-            home: env.fetch("HOME"),
-            at: timestamp
-          )
+        roots = Presence.roots(state, under: under, at: timestamp)
       end
       roots
     end

@@ -249,9 +249,10 @@ the event's `cwd`. A session is a target under these rules:
   window drops sessions that crashed without a `SessionEnd` event.
 - The worktree directory still exists.
 
-Targets are listed most recently active first. When some belong to the
-repository of the event's `cwd`, only those are listed, because a Ghostty split
-starts in the main checkout the agent started from. A non-null `root` skips the
+Targets are listed most recently active first. Inside a repository, only that
+repository's worktrees are listed, because a Ghostty split starts in the main
+checkout the agent started from. Outside any repository, every target is
+listed. A non-null `root` skips the
 session lookup and targets that directory's repository root, which opens
 checkouts no session works in, such as `dotfiles`.
 

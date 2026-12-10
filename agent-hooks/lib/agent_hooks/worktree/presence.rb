@@ -19,21 +19,15 @@ module AgentHooks
         state["presence"]&.delete(session)
       end
 
-      def self.roots(state, repository:, home:, at:)
+      def self.roots(state, under:, at:)
         expire(state, at)
-        active =
-          state
-            .fetch("presence")
-            .values
-            .sort_by { |seen| -seen.fetch("at") }
-            .map { |seen| seen.fetch("root") }
-            .uniq
-            .select { |root| File.directory?(root) }
-        local =
-          active.select do |root|
-            root.start_with?("#{home}/Code/worktrees/#{repository}/")
-          end
-        local.empty? ? active : local
+        state
+          .fetch("presence")
+          .values
+          .sort_by { |seen| -seen.fetch("at") }
+          .map { |seen| seen.fetch("root") }
+          .uniq
+          .select { |root| root.start_with?(under) && File.directory?(root) }
       end
 
       def self.expire(state, at)
