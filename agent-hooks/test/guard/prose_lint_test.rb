@@ -35,6 +35,20 @@ module AgentHooks
       end
     end
 
+    def test_output_lines_that_are_not_alerts_are_ignored
+      reporting = { "draft.md" => [alert(2, "Drop it.")], "note" => ["done"] }
+      with_linter(reporting: reporting) do
+        with_commit_message(MESSAGE) do |path|
+          assert_equal [2, <<~TEXT],
+                         BLOCKED: the change-writing linter rejects this prose:
+                         - message:2 Drop it.
+                         Revise it, then retry.
+                       TEXT
+                       call("git commit -F #{path}", change_writing: true)
+        end
+      end
+    end
+
     def test_clean_prose_is_allowed
       with_linter(reporting: {}) do
         with_commit_message(MESSAGE) do |path|

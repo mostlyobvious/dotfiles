@@ -697,6 +697,8 @@ module AgentHooks
       end
 
       module ProseLint
+        ALERT = /:(?<line>\d+):\d+:[\w.]+:(?<message>.*)\z/
+
         def self.call(context)
           alerts =
             context.program.commands.flat_map do |command|
@@ -714,29 +716,27 @@ module AgentHooks
         end
 
         def self.alerts(path)
-          output, error, =
+          output, error, status =
             if path.end_with?(".md")
               Open3.capture3(LINT, path)
             else
               Open3.capture3(LINT, stdin_data: File.read(path))
             end
           name = File.basename(path)
-          begin
-            JSON
-              .parse(output)
-              .values
-              .flatten
-              .map do |alert|
-                "- #{name}:#{alert.fetch("Line")} #{alert.fetch("Message")}\n"
-              end
-          rescue JSON::ParserError
-            "- #{name}: the linter failed: #{error.chomp}\n"
-          end
+          alerts =
+            output
+              .lines(chomp: true)
+              .filter_map { |line| ALERT.match(line) }
+              .map { |alert| "- #{name}:#{alert[:line]} #{alert[:message]}\n" }
+          return alerts if status.success? || alerts.any?
+
+          "- #{name}: the linter failed: #{error.chomp}\n"
         rescue SystemCallError
           []
         end
 
         private_class_method :alerts
+        private_constant :ALERT
       end
 
       module ColdRead

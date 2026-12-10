@@ -218,7 +218,7 @@ module AgentHooks
     end
 
     def alert(line, message)
-      { "Line" => line, "Message" => message }
+      "#{line}:1:ChangeWriting.Rule:#{message}"
     end
 
     def with_linter(reporting: nil, failing_with: nil)
@@ -226,9 +226,13 @@ module AgentHooks
         record = "#{bin}/record"
         output =
           if failing_with
-            "echo '#{failing_with}' >&2"
+            "echo '#{failing_with}' >&2; exit 2"
           else
-            "printf '%s' '#{JSON.generate(reporting)}'"
+            lines =
+              reporting.flat_map do |file, alerts|
+                alerts.map { |alert| "#{file}:#{alert}\n" }
+              end
+            "printf '%s' '#{lines.join}'; #{lines.empty? ? "" : "exit 1"}"
           end
         File.write(
           "#{bin}/change-writing-lint",
