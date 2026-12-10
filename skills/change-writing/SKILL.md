@@ -8,7 +8,7 @@ compatibility: Requires Vale 3.25 or newer.
 
 ## When Invoked
 
-1. Identify the writing job: artifact, commit message, MR/PR description, technical doc, API reference, guide, changelog, release note, or reviewer summary. For an MR/PR description, read the Primary Rules in `../merge-request/SKILL.md` first; they override this skill.
+1. Identify the writing job: artifact, commit message, MR/PR description, technical doc, API reference, guide, changelog, release note, or reviewer summary. For an MR/PR description, read the Primary Rules in `../merge-request/SKILL.md` first; they override this skill. For API, SDK, user, or admin docs, read `DOC-CHECKLISTS.md`.
 2. Identify the audience: future maintainer, reviewer, operator, API consumer, end user, administrator, or SDK user.
 3. Review the source material and preserve applicable templates and conventions: diff, commits, code, tests, existing docs, issue/MR links, changelogs, incidents, user feedback, and project templates.
 4. Find gaps: missing context, unclear problem statement, unverified claims, absent examples, undocumented risks, inconsistent terminology, or stale docs.
@@ -27,7 +27,7 @@ compatibility: Requires Vale 3.25 or newer.
 - Explain why the change is needed and what outcome it creates.
 - Use progressive disclosure: start with what the reader needs now, then add details.
 - Prefer task-based writing for guides: goal, prerequisites, steps, expected result, troubleshooting.
-- In MR/PR descriptions and technical docs, when prose asks the reader to track one input through two or more paths, replace the comparison with a compact plain-text diagram.
+- In MR/PR descriptions and technical docs, when prose asks the reader to track one input through two or more paths, replace the comparison with a compact plain-text diagram following `DIAGRAMS.md`.
 - Include only implementation details that affect review, operation, migration, API use, or future changes.
 - Call out risks, compatibility behavior, rollout constraints, and follow-ups when they matter.
 - State how the change was verified when the format calls for verification. Never add a verification section or verification bullet to commit messages.
@@ -49,34 +49,6 @@ compatibility: Requires Vale 3.25 or newer.
 - Write only text addressed to the reader. Instructions about the text ("keep it short") and chat wrappers (`Let me know if you'd like me to`, `I've gone ahead and`) stay in the conversation.
 - Put each sentence's subject and verb within its first few words, and rewrite noun stacks such as `retry handling configuration` as a verb phrase.
 
-## Plain-text diagrams
-
-In MR/PR descriptions and technical docs, use a fenced plain-text diagram when a reviewer must compare execution paths, data flows, state transitions, or before/after outcomes.
-
-Use this shape for divergent behaviour:
-
-```text
-                         <shared input>
-                               │
-                ┌──────────────┴──────────────┐
-                ▼                             ▼
-             <path A>                      <path B>
-             <choice>                      <choice>
-                │                             │
-                ▼                             ▼
-          <outcome A>                   <outcome B>
-                └──────────────┬──────────────┘
-                               ▼
-                       <observed problem>
-```
-
-- Replace every placeholder with verified domain values and terms.
-- Label behaviour and outcomes rather than only class or method names.
-- Keep arrows directional, each diagram focused on one question, and every line within 90 columns.
-- Check alignment in a monospace rendering.
-- Let the prose after the diagram explain the fix or decision instead of repeating every label.
-- Prefer plain text when the artifact must remain readable in a terminal, commit message, or copied review; otherwise choose the format that communicates the relationship most clearly.
-
 ## Improving Existing Text
 
 When asked to improve a draft someone else wrote:
@@ -84,29 +56,6 @@ When asked to improve a draft someone else wrote:
 - Make the smallest edit that fixes the problem, and keep the author's vocabulary and tone.
 - Keep quotes, error strings, commands, and the user's own words exactly as written.
 - Return "This needs no changes" when the draft already meets the standards.
-
-## API Documentation Checklist
-
-When writing API or SDK docs, include the relevant subset:
-
-- Purpose and when to use the API.
-- Authentication and authorization requirements.
-- Parameters, types, defaults, constraints, and examples.
-- Request and response examples.
-- Error cases and recovery guidance.
-- Versioning, deprecations, compatibility, and rate limits.
-- Minimal working example before advanced usage.
-
-## User Guide Checklist
-
-When writing user-facing or admin-facing docs, include the relevant subset:
-
-- Goal and prerequisites.
-- Steps in the order the user performs them.
-- Expected result after each major step.
-- Common mistakes and troubleshooting.
-- Safety notes, permissions, rollback, or data impact.
-- Links to deeper reference material.
 
 ## Review Pass
 
