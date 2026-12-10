@@ -28,6 +28,7 @@ module AgentHooks
 
       def self.prompt(facts, text)
         facts["prompt"] = text
+        facts.delete("unpresented")
         facts.delete("blocked")
       end
 
@@ -62,8 +63,9 @@ module AgentHooks
             .each do |command|
               case command.argv
               in ["mr-cold-read", file, *]
-                facts["cold_read"] = facts.fetch("cold_read", []) +
-                  [File.expand_path(file, event["cwd"])]
+                path = File.expand_path(file, event["cwd"])
+                facts["cold_read"] = facts.fetch("cold_read", []) + [path]
+                facts["unpresented"] = facts.fetch("unpresented", []) + [path]
               else
                 nil
               end
@@ -73,6 +75,10 @@ module AgentHooks
 
       def self.cold_read?(facts, file)
         facts.fetch("cold_read", []).include?(file)
+      end
+
+      def self.unpresented?(facts, file)
+        facts.fetch("unpresented", []).include?(file)
       end
 
       def self.approve(facts, command, proactive:)

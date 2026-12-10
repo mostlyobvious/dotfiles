@@ -114,6 +114,17 @@ module AgentHooks
       ]
     end
 
+    def unpresented_blocked(*files)
+      [
+        2,
+        "BLOCKED: the user has not replied since the fresh reader read #{files.join(", ")}. Present the description with the findings you left unapplied, then publish after the user replies.\n"
+      ]
+    end
+
+    def reply(home, session)
+      prompt(home, session, "publish it")
+    end
+
     def merge_request(home, session)
       observe(home, session, "Skill", skill: "merge-request")
     end
@@ -278,6 +289,7 @@ module AgentHooks
             change_writing(session_home, session)
             merge_request(session_home, session)
             cold_read.each { |file| cold_read(session_home, session, file) }
+            reply(session_home, session)
             call(
               command,
               cwd: cwd,

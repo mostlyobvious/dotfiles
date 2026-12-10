@@ -6,6 +6,8 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::ColdRead*"
     cover "AgentHooks::Guard::Facts.observe"
     cover "AgentHooks::Guard::Facts.cold_read?"
+    cover "AgentHooks::Guard::Facts.unpresented?"
+    cover "AgentHooks::Guard::Facts.prompt"
 
     def test_description_no_fresh_reader_has_read_is_blocked
       with_description do |description|
@@ -49,7 +51,7 @@ module AgentHooks
     end
 
     def test_a_read_after_the_latest_edit_is_current
-      published_after(%w[read Edit read skill]) do |result, _|
+      published_after(%w[read Edit read skill reply]) do |result, _|
         assert_equal [0, ""], result
       end
     end
@@ -61,6 +63,7 @@ module AgentHooks
           observe(home, session, "Edit", file_path: "#{description}.bak")
           change_writing(home, session)
           merge_request(home, session)
+          reply(home, session)
 
           assert_equal [0, ""],
                        call(
@@ -83,6 +86,7 @@ module AgentHooks
           )
           change_writing(home, session)
           merge_request(home, session)
+          reply(home, session)
 
           assert_equal [0, ""],
                        call(
@@ -105,6 +109,94 @@ module AgentHooks
           )
           change_writing(home, session)
           merge_request(home, session)
+          publish = -> do
+            call(
+              "mr-describe 42 #{description}",
+              home: home,
+              session_id: session
+            )
+          end
+
+          assert_equal unpresented_blocked(description), publish.call
+          reply(home, session)
+          assert_equal [0, ""], publish.call
+        end
+      end
+    end
+
+    def test_a_read_the_user_has_not_answered_blocks_publishing
+      published_after(%w[skill read]) do |result, description|
+        assert_equal unpresented_blocked(description), result
+      end
+    end
+
+    def test_a_reply_before_the_read_does_not_cover_it
+      published_after(%w[skill reply read]) do |result, description|
+        assert_equal unpresented_blocked(description), result
+      end
+    end
+
+    def test_a_reply_after_the_read_allows_publishing
+      published_after(%w[skill read reply]) do |result, _|
+        assert_equal [0, ""], result
+      end
+    end
+
+    def test_a_read_after_a_reply_and_an_edit_needs_another_reply
+      published_after(%w[read reply Edit read skill]) do |result, description|
+        assert_equal unpresented_blocked(description), result
+      end
+    end
+
+    def test_only_the_description_awaiting_a_reply_is_named
+      with_description do |first|
+        with_description do |second|
+          with_session do |home, session|
+            change_writing(home, session)
+            merge_request(home, session)
+            cold_read(home, session, first)
+            reply(home, session)
+            cold_read(home, session, second)
+
+            assert_equal unpresented_blocked(second),
+                         call(
+                           "mr-describe 42 #{first} && mr-describe 43 #{second}",
+                           home: home,
+                           session_id: session
+                         )
+          end
+        end
+      end
+    end
+
+    def test_every_description_awaiting_a_reply_is_named
+      with_description do |first|
+        with_description do |second|
+          with_session do |home, session|
+            change_writing(home, session)
+            merge_request(home, session)
+            cold_read(home, session, first)
+            cold_read(home, session, second)
+
+            assert_equal unpresented_blocked(first, second),
+                         call(
+                           "mr-describe 42 #{first} && mr-describe 43 #{second}",
+                           home: home,
+                           session_id: session
+                         )
+          end
+        end
+      end
+    end
+
+    def test_an_unanswered_read_of_another_file_does_not_block
+      with_description do |description|
+        with_session do |home, session|
+          change_writing(home, session)
+          merge_request(home, session)
+          cold_read(home, session, description)
+          reply(home, session)
+          cold_read(home, session, "#{description}.bak")
 
           assert_equal [0, ""],
                        call(
@@ -226,6 +318,8 @@ module AgentHooks
               cold_read(home, session, description)
             when "skill"
               change_writing(home, session)
+            when "reply"
+              reply(home, session)
             else
               observe(home, session, step, file_path: description)
             end

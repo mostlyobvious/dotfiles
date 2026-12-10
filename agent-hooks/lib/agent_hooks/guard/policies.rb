@@ -745,19 +745,31 @@ module AgentHooks
 
       module ColdRead
         def self.call(context)
-          unread =
+          files =
             context
               .program
               .commands
               .reject { |command| command.git_subcommand }
               .flat_map { |command| Attribution.prose_files(command, context) }
-              .reject { |path| Facts.cold_read?(context.facts, path) }
-          return if unread.empty?
+          unread = files.reject { |path| Facts.cold_read?(context.facts, path) }
+          unless unread.empty?
+            return(
+              Decision.new(
+                status: 2,
+                message:
+                  "BLOCKED: no fresh reader has read #{unread.join(", ")} since its last edit. Run mr-cold-read <file>, apply the cuts and fixes you agree with, and rerun it after any edit. Show the user the findings you left unapplied when you present the description.\n"
+              )
+            )
+          end
+
+          unpresented =
+            files.select { |path| Facts.unpresented?(context.facts, path) }
+          return if unpresented.empty?
 
           Decision.new(
             status: 2,
             message:
-              "BLOCKED: no fresh reader has read #{unread.join(", ")} since its last edit. Run mr-cold-read <file>, apply the cuts and fixes you agree with, and rerun it after any edit. Show the user the findings you left unapplied when you present the description.\n"
+              "BLOCKED: the user has not replied since the fresh reader read #{unpresented.join(", ")}. Present the description with the findings you left unapplied, then publish after the user replies.\n"
           )
         end
       end

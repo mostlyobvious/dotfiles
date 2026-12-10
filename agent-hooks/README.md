@@ -150,7 +150,8 @@ independent while preserving policy order:
    with no session, diff, or tools, which lists what to cut, what points at
    the author's work, and what it could not follow; a completed
    `mr-cold-read` records the file, and a later write or edit of it forgets
-   the read;
+   the read; publishing also waits for a user reply after the read, so a read
+   that runs after approval returns its findings to the user first;
 10. require detached devenv startup from the worktree root;
 11. require Python project commands in managed worktrees to run through
    `devenv shell --` when the repository has `devenv.nix` and the current path
