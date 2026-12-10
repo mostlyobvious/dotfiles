@@ -161,9 +161,10 @@ independent while preserving policy order:
    main-checkout exception;
 13. enforce worktree creation and entry through the session host for the
    session's own repository, and reject branch switching inside linked
-   worktrees; `EnterWorktree` with a `path` under `~/Code/worktrees` is
-   redirected to `name`, because Claude Code accepts `path` only under
-   `.claude/worktrees`; another repository's worktree is created with
+   worktrees; the guard rewrites `EnterWorktree`'s `path` under
+   `~/Code/worktrees` to `name` through `updatedInput`, because Claude Code
+   accepts `path` only under `.claude/worktrees`; another repository's
+   worktree is created with
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
    entered with `cd`; under Claude Code, reject Git aimed at the main checkout
    from one of its linked worktrees, and name `git fetch origin` plus

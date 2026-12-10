@@ -47,7 +47,7 @@ module AgentHooks
               .tap { |result| Facts.block(facts) if result.status == 2 }
           end
         log_block(home, event, decision) if session && decision.status == 2
-        [decision.status, decision.message, nil]
+        [decision.status, decision.message, decision.output]
       end
     end
 

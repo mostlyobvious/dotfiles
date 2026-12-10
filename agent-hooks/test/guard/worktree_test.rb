@@ -444,11 +444,19 @@ module AgentHooks
       with_repositories do |backend, home|
         app = "#{backend}/app"
         FileUtils.mkdir_p(app)
-        target = "#{home}/Code/worktrees/backend/job"
 
         assert_equal [
-                       2,
-                       "BLOCKED: EnterWorktree accepts path only under .claude/worktrees. Call EnterWorktree with {\"name\":\"job\"} to create or reuse #{target}; if it reports \"Already in a worktree session\", call ExitWorktree with {\"action\":\"keep\"} first.\n"
+                       0,
+                       "",
+                       {
+                         "hookSpecificOutput" => {
+                           "hookEventName" => "PreToolUse",
+                           "permissionDecision" => "allow",
+                           "updatedInput" => {
+                             "name" => "job"
+                           }
+                         }
+                       }
                      ],
                      enter_worktree(
                        { path: "../../worktrees/backend/job" },
@@ -464,7 +472,8 @@ module AgentHooks
 
         assert_equal [
                        2,
-                       "BLOCKED: #{target} belongs to renovate, and EnterWorktree enters only this session's repository. Work there with cd #{target}.\n"
+                       "BLOCKED: #{target} belongs to renovate, and EnterWorktree enters only this session's repository. Work there with cd #{target}.\n",
+                       nil
                      ],
                      enter_worktree(
                        { path: "~/Code/worktrees/renovate/job" },
@@ -476,14 +485,14 @@ module AgentHooks
 
     def test_entering_a_worktree_by_name_is_allowed
       with_repositories do |backend, home|
-        assert_equal [0, ""],
+        assert_equal [0, "", nil],
                      enter_worktree({ name: "job" }, cwd: backend, home: home)
       end
     end
 
     def test_entering_a_claude_managed_worktree_by_path_is_allowed
       with_repositories do |backend, home|
-        assert_equal [0, ""],
+        assert_equal [0, "", nil],
                      enter_worktree(
                        { path: "#{backend}/.claude/worktrees/job" },
                        cwd: backend,
@@ -495,12 +504,14 @@ module AgentHooks
     private
 
     def enter_worktree(input, cwd:, home:)
-      call(
-        nil,
-        cwd: cwd,
-        home: home,
-        tool_name: "EnterWorktree",
-        tool_input: input.transform_keys(&:to_s)
+      Guard.run(
+        {
+          "hook_event_name" => "PreToolUse",
+          "tool_name" => "EnterWorktree",
+          "tool_input" => input.transform_keys(&:to_s),
+          "cwd" => cwd
+        },
+        home
       )
     end
   end

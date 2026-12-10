@@ -1,6 +1,7 @@
 module AgentHooks
   module Guard
-    Decision = Struct.new(:status, :message, :policy, keyword_init: true)
+    Decision =
+      Struct.new(:status, :message, :policy, :output, keyword_init: true)
     Context =
       Struct.new(
         :event,
@@ -856,14 +857,29 @@ module AgentHooks
           return unless target.start_with?(root)
 
           repository, worktree = target[root.length, target.length].split("/")
-          session = File.basename(context.repository.main_root)
-          message =
-            if repository == session
-              "BLOCKED: EnterWorktree accepts path only under .claude/worktrees. Call EnterWorktree with {\"name\":\"#{worktree}\"} to create or reuse #{target}; if it reports \"Already in a worktree session\", call ExitWorktree with {\"action\":\"keep\"} first.\n"
-            else
+          if repository == File.basename(context.repository.main_root)
+            return(
+              Decision.new(
+                status: 0,
+                message: "",
+                output: {
+                  "hookSpecificOutput" => {
+                    "hookEventName" => "PreToolUse",
+                    "permissionDecision" => "allow",
+                    "updatedInput" => {
+                      "name" => worktree
+                    }
+                  }
+                }
+              )
+            )
+          end
+
+          Decision.new(
+            status: 2,
+            message:
               "BLOCKED: #{target} belongs to #{repository}, and EnterWorktree enters only this session's repository. Work there with cd #{target}.\n"
-            end
-          Decision.new(status: 2, message: message)
+          )
         end
 
         def self.other_repository_worktree?(context, command)
