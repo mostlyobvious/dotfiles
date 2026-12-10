@@ -76,7 +76,9 @@ builds and activates the packages through Home Manager.
    to `~/.local/state/agent-guard/blocks.jsonl` with the time, session, tool,
    working directory, tool input, reason, and the name of the policy that
    blocked. Claude Code's telemetry records that a hook rejected a call but not
-   why, so this log is the place to rank which policies trip most.
+   why, so this log is the place to rank which policies trip most. The user's
+   next message in that session follows as a `reply` line, which shows whether
+   the user approved, redirected, or overruled the block.
 2. A post-tool event recognizes actions that require a follow-up, such as a Git
    push or an edit to `mr-description.md`, and returns additional context to the
    agent.

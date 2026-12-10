@@ -5,6 +5,9 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard.run"
     cover "AgentHooks::Guard.log_block"
+    cover "AgentHooks::Guard.log"
+    cover "AgentHooks::Guard::Facts.prompt"
+    cover "AgentHooks::Guard::Facts.block"
     cover "AgentHooks::Guard::Policies.evaluate"
     cover "AgentHooks::Guard::Policies.named"
 
@@ -40,6 +43,50 @@ module AgentHooks
         2.times { call("git push --force", home: home, session_id: session) }
 
         assert_equal %w[git git], blocks(home).map { |record| record["policy"] }
+      end
+    end
+
+    def test_the_users_next_message_after_a_block_is_recorded_as_its_reply
+      with_session do |home, session|
+        call("git push --force", home: home, session_id: session)
+        prompt(home, session, "that push is fine, it is my fork")
+        record = blocks(home).last
+
+        assert_in_delta Time.now.to_i, record.delete("at"), 5
+        assert_equal(
+          {
+            "session" => session,
+            "reply" => "that push is fine, it is my fork"
+          },
+          record
+        )
+      end
+    end
+
+    def test_only_the_first_message_after_a_block_is_recorded
+      with_session do |home, session|
+        call("git push --force", home: home, session_id: session)
+        prompt(home, session, "go")
+        prompt(home, session, "now open the MR")
+
+        assert_equal [nil, "go"], blocks(home).map { |record| record["reply"] }
+      end
+    end
+
+    def test_a_message_without_a_block_records_nothing
+      with_session do |home, session|
+        prompt(home, session, "push the branch")
+
+        refute File.exist?(log(home))
+      end
+    end
+
+    def test_a_message_after_an_allowed_command_records_nothing
+      with_session do |home, session|
+        call("git status", home: home, session_id: session)
+        prompt(home, session, "push the branch")
+
+        refute File.exist?(log(home))
       end
     end
 

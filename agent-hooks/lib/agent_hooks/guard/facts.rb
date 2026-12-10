@@ -28,6 +28,11 @@ module AgentHooks
 
       def self.prompt(facts, text)
         facts["prompt"] = text
+        facts.delete("blocked")
+      end
+
+      def self.block(facts)
+        facts["blocked"] = true
       end
 
       def self.observe(facts, event)

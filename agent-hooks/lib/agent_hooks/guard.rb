@@ -17,8 +17,9 @@ module AgentHooks
         Facts.forget(home, session)
         [0, "", nil]
       when "UserPromptSubmit"
-        Facts.update(home, session) do |facts|
-          Facts.prompt(facts, event.fetch("prompt"))
+        prompt = event.fetch("prompt")
+        if Facts.update(home, session) { |facts| Facts.prompt(facts, prompt) }
+          log(home, { "session" => session, "reply" => prompt })
         end
         [0, "", nil]
       when "PostToolUse"
@@ -38,7 +39,9 @@ module AgentHooks
         decision =
           Facts.update(home, session) do |facts|
             context.facts = facts
-            Policies.evaluate(context)
+            Policies
+              .evaluate(context)
+              .tap { |result| Facts.block(facts) if result.status == 2 }
           end
         log_block(home, event, decision) if session && decision.status == 2
         [decision.status, decision.message, nil]
@@ -46,18 +49,23 @@ module AgentHooks
     end
 
     def self.log_block(home, event, decision)
-      record = {
-        "at" => Time.now.tv_sec,
-        "session" => event.fetch("session_id"),
-        "tool" => event["tool_name"],
-        "cwd" => event.fetch("cwd"),
-        "policy" => decision.policy,
-        "input" => event.fetch("tool_input"),
-        "message" => decision.message
-      }
+      log(
+        home,
+        {
+          "session" => event.fetch("session_id"),
+          "tool" => event["tool_name"],
+          "cwd" => event.fetch("cwd"),
+          "policy" => decision.policy,
+          "input" => event.fetch("tool_input"),
+          "message" => decision.message
+        }
+      )
+    end
+
+    def self.log(home, record)
       File.write(
         "#{home}/.local/state/agent-guard/blocks.jsonl",
-        "#{JSON.generate(record)}\n",
+        "#{JSON.generate({ "at" => Time.now.tv_sec }.merge(record))}\n",
         mode: "a"
       )
     end
@@ -86,7 +94,7 @@ module AgentHooks
       }
     end
 
-    private_class_method :log_block, :reminder, :reminder_output
+    private_class_method :log_block, :log, :reminder, :reminder_output
     private_constant :MR_REMINDER, :REVIEW_REMINDER
   end
 end
