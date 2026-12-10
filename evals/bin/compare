@@ -45,13 +45,17 @@ for known_path in sorted(known_dir.glob("*.json")):
             if review["is_error"] or review["exit"] != 0 or not match_path.exists():
                 failures += 1
                 continue
+            match = json.loads(match_path.read_text())
+            matches = match.get("matches")
+            if match.get("is_error") or not isinstance(matches, list):
+                failures += 1
+                continue
             trials += 1
             writes += not review["snapshot_unchanged"]
             fresh.append(tokens(review, "inputTokens", "outputTokens", "cacheCreationInputTokens"))
             cached.append(tokens(review, "cacheReadInputTokens"))
             dollars.append(review["total_cost_usd"])
             seconds.append(review["duration_ms"] / 1000)
-            matches = json.loads(match_path.read_text())["matches"]
             matched_ids = {i for m in matches for i in m["finding_ids"]}
             unmatched.append(sum(f["id"] not in matched_ids for f in review["findings"]))
             for m in matches:
