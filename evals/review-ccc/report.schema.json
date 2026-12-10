@@ -1,0 +1,39 @@
+{
+  "type": "object",
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading": { "enum": ["why", "correctness", "consistency", "cohesion"] },
+          "severity": { "enum": ["important", "nit"] },
+          "location": {
+            "type": "string",
+            "description": "file:line, commit:<sha>, or description"
+          },
+          "claim": { "type": "string" },
+          "expected_behaviour": { "type": "string" },
+          "observed_behaviour": { "type": "string" },
+          "confirming_check": { "type": "string" },
+          "status": { "enum": ["standing", "unverified"] },
+          "reason": {
+            "type": "string",
+            "description": "Required when status is unverified"
+          }
+        },
+        "required": [
+          "heading",
+          "severity",
+          "location",
+          "claim",
+          "expected_behaviour",
+          "observed_behaviour",
+          "confirming_check",
+          "status"
+        ]
+      }
+    }
+  },
+  "required": ["findings"]
+}

@@ -1,0 +1,66 @@
+#!/usr/bin/env fish
+
+if test (count $argv) -ne 4
+    echo "usage: capture-mr <local-repo> <mr-iid> <head-sha> <out-dir>" >&2
+    exit 2
+end
+
+set repo (realpath $argv[1]); or exit 1
+set iid $argv[2]
+set head_prefix $argv[3]
+set out $argv[4]
+
+if test -e $out
+    echo "capture-mr: $out exists" >&2
+    exit 1
+end
+
+cd $repo; or exit 1
+
+set mr_version (glab api projects/:id/merge_requests/$iid/versions | jq -c --arg h "$head_prefix" 'map(select(.head_commit_sha | startswith($h))) | first')
+if test "$mr_version" = null
+    echo "capture-mr: no version of !$iid has head $head_prefix" >&2
+    exit 1
+end
+set head (echo $mr_version | jq -r .head_commit_sha)
+set base (echo $mr_version | jq -r .base_commit_sha)
+
+# Merged-result pipelines run on a merge commit whose second parent is the head.
+set pipeline
+for candidate in (glab api projects/:id/merge_requests/$iid/pipelines | jq -r '.[] | "\(.id) \(.sha)"')
+    set id_sha (string split ' ' $candidate)
+    if test $id_sha[2] = $head
+        or glab api projects/:id/repository/commits/$id_sha[2] | jq -e --arg h "$head" '.parent_ids | index($h)' >/dev/null
+        set pipeline $id_sha[1]
+        break
+    end
+end
+
+set work (mktemp -d)
+git clone --quiet --no-checkout $repo $work/repo; or exit 1
+for sha in $head $base
+    git -C $work/repo cat-file -e $sha^{commit} 2>/dev/null
+    or git -C $work/repo fetch --quiet (git remote get-url origin) $sha
+    or exit 1
+end
+
+mkdir -p $out/source $out/commits
+git -C $work/repo archive $head | tar -x -C $out/source
+git -C $work/repo diff $base $head >$out/diff.patch
+git -C $work/repo format-patch --quiet -o $out/commits $base..$head
+rm -rf $work
+
+glab mr view $iid -F json | jq -r '"# " + .title + "\n\n" + .description' >$out/description.md
+
+if test -n "$pipeline"
+    set jobs (glab api --paginate "projects/:id/pipelines/$pipeline/jobs?per_page=100" | jq -cs 'add')
+    echo $jobs | jq 'map({name, stage, status}) | sort_by(.stage, .name)' >$out/pipeline.json
+    mkdir -p $out/failed-job-logs
+    for job in (echo $jobs | jq -r '.[] | select(.status == "failed") | "\(.id) \(.name)"')
+        set id_name (string split -m1 ' ' $job)
+        glab api projects/:id/jobs/$id_name[1]/trace >$out/failed-job-logs/(string replace -ra '[^A-Za-z0-9._-]' _ $id_name[2]).log
+    end
+end
+
+jq -n --arg project (glab repo view -F json | jq -r .path_with_namespace) --arg iid "$iid" --arg head "$head" --arg base "$base" --arg pipeline "$pipeline" \
+    '{project: $project, iid: ($iid | tonumber), source_sha: $head, merge_base_sha: $base, pipeline: (if $pipeline == "" then null else ($pipeline | tonumber) end), captured_at: (now | todate)}' >$out/manifest.json

@@ -1,0 +1,36 @@
+#!/usr/bin/env fish
+
+if test (count $argv) -ne 4
+    echo "usage: match <known-findings.json> <review.json> <model> <out.json>" >&2
+    exit 2
+end
+
+set known $argv[1]
+set review $argv[2]
+set model $argv[3]
+set out $argv[4]
+
+set schema '{"type":"object","properties":{"matches":{"type":"array","items":{"type":"object","properties":{"known_id":{"type":"string"},"found":{"type":"boolean"},"finding_ids":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"}},"required":["known_id","found","finding_ids","reason"]}}},"required":["matches"]}'
+
+set prompt "Decide, for each known finding below, whether the review report contains it. A known finding is found when at least one reported finding meets its match_when rule. Judge by what the reported finding claims and cites, not by its severity or heading. Return one entry per known finding, with the ids of every reported finding that matches it and a one-line reason.
+
+Known findings:
+"(cat $known | string collect)"
+
+Review report findings:
+"(jq '.findings | map({id, location, claim, observed_behaviour, confirming_check})' $review | string collect)
+
+set raw (mktemp)
+pushd (mktemp -d)
+claude -p --model $model --tools "" --strict-mcp-config --no-session-persistence \
+    --output-format json --json-schema $schema $prompt >$raw
+popd
+
+jq --arg review (path basename $review) --arg model $model \
+    '{review: $review, model: $model, is_error, matches: .structured_output.matches}' $raw >$out
+or begin
+    cp $raw $out.raw
+    echo "match: could not parse claude output, kept $out.raw" >&2
+    exit 1
+end
+rm $raw

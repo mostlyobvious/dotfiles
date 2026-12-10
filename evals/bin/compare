@@ -1,0 +1,84 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["scipy", "statsmodels"]
+# ///
+import json
+import statistics
+import sys
+from pathlib import Path
+
+from scipy.stats import fisher_exact
+from statsmodels.stats.multitest import multipletests
+from statsmodels.stats.proportion import proportion_confint
+
+if len(sys.argv) < 4:
+    sys.exit("usage: compare <runs-dir> <known-dir> <baseline> <strategy>...")
+
+runs, known_dir, strategies = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+baseline = strategies[0]
+
+
+def tokens(review, *fields):
+    return sum(usage[field] for usage in (review.get("model_usage") or {}).values() for field in fields)
+
+
+def spread(values, form="{:,.0f}"):
+    if not values:
+        return "-"
+    return f"{form.format(statistics.median(values))} [{form.format(min(values))}–{form.format(max(values))}]"
+
+
+found = {}
+for known_path in sorted(known_dir.glob("*.json")):
+    snapshot = known_path.stem
+    known = json.loads(known_path.read_text())
+    for strategy in strategies:
+        reviews = sorted((runs / strategy / snapshot).glob("trial-*[0-9].json"))
+        if not reviews:
+            continue
+        hits = {k["id"]: 0 for k in known if k["severity"] == "important"}
+        trials, failures, fresh, cached, dollars, seconds, unmatched, writes = 0, 0, [], [], [], [], [], 0
+        for review_path in reviews:
+            review = json.loads(review_path.read_text())
+            match_path = review_path.with_suffix(".match.json")
+            if review["is_error"] or review["exit"] != 0 or not match_path.exists():
+                failures += 1
+                continue
+            trials += 1
+            writes += not review["snapshot_unchanged"]
+            fresh.append(tokens(review, "inputTokens", "outputTokens", "cacheCreationInputTokens"))
+            cached.append(tokens(review, "cacheReadInputTokens"))
+            dollars.append(review["total_cost_usd"])
+            seconds.append(review["duration_ms"] / 1000)
+            matches = json.loads(match_path.read_text())["matches"]
+            matched_ids = {i for m in matches for i in m["finding_ids"]}
+            unmatched.append(sum(f["id"] not in matched_ids for f in review["findings"]))
+            for m in matches:
+                if m["known_id"] in hits and m["found"]:
+                    hits[m["known_id"]] += 1
+        found[(snapshot, strategy)] = (hits, trials)
+        passed = trials > 0 and all(h >= trials - 1 for h in hits.values())
+        print(f"\n{snapshot} / {strategy}: {trials} trials, {failures} infrastructure failures, "
+              f"{writes} runs changed the snapshot, {'PASS' if passed else 'FAIL'}")
+        print(f"  fresh tokens {spread(fresh)}; cache reads {spread(cached)}; list USD {spread(dollars, '{:.2f}')}")
+        print(f"  seconds {spread(seconds)}; findings outside the known list {spread(unmatched)}")
+        for known_id, h in hits.items():
+            low, high = proportion_confint(h, trials, method="wilson") if trials else (0, 0)
+            print(f"  {known_id}: {h}/{trials} found (Wilson 95% {low:.2f}–{high:.2f})")
+
+comparisons = []
+for (snapshot, strategy), (hits, trials) in found.items():
+    if strategy == baseline or (snapshot, baseline) not in found:
+        continue
+    base_hits, base_trials = found[(snapshot, baseline)]
+    for known_id, h in hits.items():
+        b = base_hits[known_id]
+        _, p = fisher_exact([[h, trials - h], [b, base_trials - b]])
+        comparisons.append((snapshot, strategy, known_id, h, trials, b, base_trials, p))
+
+if comparisons:
+    adjusted = multipletests([c[-1] for c in comparisons], method="holm")[1]
+    print(f"\nAgainst {baseline}, Fisher's exact test with Holm correction:")
+    for (snapshot, strategy, known_id, h, n, b, bn, p), q in zip(comparisons, adjusted):
+        print(f"  {snapshot} {known_id}: {strategy} {h}/{n} vs {b}/{bn}, p={p:.3f}, Holm p={q:.3f}")
