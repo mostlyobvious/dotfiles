@@ -1,3 +1,4 @@
+require "digest"
 require "fileutils"
 require "json"
 require "open3"

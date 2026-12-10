@@ -11,5 +11,6 @@ export function worktreeEventForToolResult({ tool, isError, command, cwd, sessio
 	return {
 		hook_event_name: "Heartbeat",
 		session_id: sessionId,
+		cwd,
 	};
 }

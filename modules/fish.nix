@@ -4,6 +4,9 @@
   ...
 }:
 
+let
+  agentWorktree = pkgs.callPackage ../packages/agent-worktree.nix { };
+in
 {
   programs.fish = {
     enable = true;
@@ -176,6 +179,47 @@
               git -C "$main_root" branch -d "$branch"; or true
           end
       end
+    '';
+
+    functions.ae = ''
+      if test (count $argv) -gt 1
+          echo "Usage: ae [directory]" >&2
+          return 2
+      end
+
+      set -l targets (
+          jq --null-input --compact-output --arg cwd (pwd) \
+              '{hook_event_name: "ReviewTargets", cwd: $cwd, root: $ARGS.positional[0]}' \
+              --args (path resolve -- $argv) \
+              | ${lib.getExe agentWorktree}
+      ); or return
+
+      if test (count $targets) -eq 0
+          echo "No active agent worktree; pass a directory" >&2
+          return 1
+      end
+
+      set -l target $targets[1]
+      if test (count $targets) -gt 1
+          set target (printf "%s\n" $targets | fzf --no-sort --delimiter \t --with-nth 2); or return
+      end
+
+      set -l fields (string split \t -- $target)
+      set -l socket $fields[1]
+      if nvim --server $socket --remote-expr 1 >/dev/null 2>&1
+          nvim --server $socket --remote-ui
+          return
+      end
+
+      rm -f $socket
+      mkdir -p (path dirname $socket)
+      cd $fields[2]; or return
+
+      if functions --query _devenv_hook
+          _devenv_hook
+      end
+
+      nvim --listen $socket .
     '';
 
     functions.wtd = ''

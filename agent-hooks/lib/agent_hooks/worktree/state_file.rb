@@ -45,7 +45,7 @@ module AgentHooks
         { "roots" => roots }
       end
 
-      private_class_method :state_home, :load, :normalize
+      private_class_method :load, :normalize
     end
     private_constant :StateFile
   end

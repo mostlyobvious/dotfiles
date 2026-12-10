@@ -33,6 +33,22 @@ test("failed Bash results only refresh existing ownership", () => {
 		{
 			hook_event_name: "Heartbeat",
 			session_id: "pi-42",
+			cwd: "/worktree",
+		},
+	);
+});
+
+test("other tool results report where the session works", () => {
+	assert.deepEqual(
+		worktreeEventForToolResult({
+			tool: "other",
+			cwd: "/worktree",
+			sessionId: "pi-42",
+		}),
+		{
+			hook_event_name: "Heartbeat",
+			session_id: "pi-42",
+			cwd: "/worktree",
 		},
 	);
 });

@@ -25,6 +25,7 @@
       keybind = [
         "global:ctrl+backquote=toggle_quick_terminal"
         "global:ctrl+§=toggle_quick_terminal"
+        "super+shift+e=text:ae\\n"
       ];
     };
   };

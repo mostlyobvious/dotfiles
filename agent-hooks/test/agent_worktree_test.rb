@@ -49,4 +49,26 @@ class AgentWorktreeTest < Minitest::Test
     assert_equal 0, finished[:status]
     assert_equal ["#{root} down"], devenv_log
   end
+
+  def test_native_review_targets_follow_the_session_lifecycle
+    root = managed_root
+    target = { hook_event_name: "ReviewTargets", cwd: @tmp, root: nil }
+
+    run_worktree_process(
+      hook_event_name: "UserPromptSubmit",
+      session_id: "one",
+      cwd: "#{root}/app"
+    )
+    active = run_worktree_process(target, "GIT_COMMON_STATUS" => "1")
+    run_worktree_process(hook_event_name: "SessionEnd", session_id: "one")
+    ended = run_worktree_process(target, "GIT_COMMON_STATUS" => "1")
+
+    socket =
+      "#{@state}/agent-nvim/#{Digest::SHA256.hexdigest(root)[0, 16]}.sock"
+    assert_equal(
+      { status: 0, stdout: "#{socket}\t#{root}\n", stderr: "" },
+      active
+    )
+    assert_equal({ status: 0, stdout: "", stderr: "" }, ended)
+  end
 end

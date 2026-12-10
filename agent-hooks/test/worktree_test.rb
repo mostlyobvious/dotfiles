@@ -10,6 +10,7 @@ module AgentHooks
     cover "AgentHooks::Worktree*"
 
     WEEK = 7 * 24 * 60 * 60
+    FOUR_HOURS = 4 * 60 * 60
 
     def setup
       setup_worktree_harness
@@ -640,7 +641,271 @@ module AgentHooks
       refute File.exist?(state_file)
     end
 
+    def test_claude_session_in_a_managed_worktree_is_a_review_target
+      root = managed_root
+      lifecycle("UserPromptSubmit", "claude", cwd: root, at: 1)
+
+      assert_equal [root], review_roots(at: 2)
+    end
+
+    def test_pi_session_in_a_managed_worktree_is_a_review_target
+      root = managed_root
+      heartbeat("pi-42", cwd: root, at: 1)
+
+      assert_equal [root], review_roots(at: 2)
+    end
+
+    def test_tool_use_below_the_worktree_root_targets_the_root
+      root = managed_root
+      post("one", "#{root}/app/models", "git status", at: 1)
+
+      assert_equal [root], review_roots(at: 2)
+    end
+
+    def test_review_target_names_the_socket_derived_from_its_root
+      root = managed_root
+      heartbeat("one", cwd: root, at: 1)
+
+      result = review_targets(at: 2)
+
+      socket =
+        "#{@state}/agent-nvim/#{Digest::SHA256.hexdigest(root)[0, 16]}.sock"
+      assert_equal(
+        { status: 0, stdout: "#{socket}\t#{root}\n", stderr: "" },
+        result
+      )
+    end
+
+    def test_review_targets_list_the_most_recently_active_worktree_first
+      older = managed_root("older")
+      newer = managed_root("newer")
+      heartbeat("one", cwd: older, at: 1)
+      heartbeat("two", cwd: newer, at: 2)
+
+      assert_equal [newer, older], review_roots(at: 3)
+    end
+
+    def test_no_session_means_no_review_target
+      assert_equal({ status: 0, stdout: "", stderr: "" }, review_targets)
+    end
+
+    def test_sessions_sharing_a_worktree_make_one_review_target
+      root = managed_root
+      heartbeat("one", cwd: root, at: 1)
+      heartbeat("two", cwd: root, at: 2)
+
+      assert_equal [root], review_roots(at: 3)
+    end
+
+    def test_session_in_a_main_checkout_is_not_a_review_target
+      FileUtils.mkdir_p("#{@home}/Code/worktrees/backend")
+      heartbeat("one", cwd: "#{@home}/Code/backend", at: 1)
+      heartbeat("two", cwd: "#{@home}/Code/worktrees/backend", at: 1)
+
+      assert_empty review_roots(at: 2)
+    end
+
+    def test_subagent_worktree_leaves_the_session_in_its_own_worktree
+      root = managed_root
+      subagent = managed_root("agent-a274b7be4175da566")
+      heartbeat("one", cwd: root, at: 1)
+
+      heartbeat("one", cwd: subagent, at: 2)
+
+      assert_equal [root], review_roots(at: 3)
+    end
+
+    def test_worktree_named_like_a_subagent_prefix_is_a_review_target
+      root = managed_root("agent-a274b7be4175da566-notes")
+      heartbeat("one", cwd: root, at: 1)
+
+      assert_equal [root], review_roots(at: 2)
+    end
+
+    def test_session_that_moved_targets_its_latest_worktree
+      first = managed_root("first")
+      second = managed_root("second")
+      heartbeat("one", cwd: first, at: 1)
+
+      heartbeat("one", cwd: second, at: 2)
+
+      assert_equal [second], review_roots(at: 3)
+    end
+
+    def test_ended_session_is_not_a_review_target
+      heartbeat("one", cwd: managed_root, at: 1)
+
+      finish("one", at: 2)
+
+      assert_empty review_roots(at: 3)
+    end
+
+    def test_session_ended_after_tool_use_is_not_a_review_target
+      post("one", managed_root, "git status", at: 1)
+
+      finish("one", at: 2)
+
+      assert_empty review_roots(at: 3)
+    end
+
+    def test_session_idle_for_four_hours_is_still_a_review_target
+      root = managed_root
+      heartbeat("one", cwd: root, at: 1)
+
+      assert_equal [root], review_roots(at: 1 + FOUR_HOURS)
+    end
+
+    def test_session_idle_past_four_hours_is_not_a_review_target
+      heartbeat("one", cwd: managed_root, at: 1)
+
+      assert_empty review_roots(at: 2 + FOUR_HOURS)
+    end
+
+    def test_activity_outside_the_worktree_keeps_the_session_a_review_target
+      root = managed_root
+      heartbeat("one", cwd: root, at: 1)
+
+      heartbeat("one", cwd: "#{@home}/Code/dotfiles", at: 1 + FOUR_HOURS)
+
+      assert_equal [root], review_roots(at: 2 + FOUR_HOURS)
+    end
+
+    def test_activity_forgets_sessions_idle_past_four_hours
+      heartbeat("idle", cwd: managed_root("idle"), at: 1)
+      heartbeat("recent", cwd: managed_root("recent"), at: 2)
+
+      heartbeat("active", at: 2 + FOUR_HOURS)
+
+      assert_equal ["recent"],
+                   JSON.parse(File.read(state_file)).fetch("presence").keys
+    end
+
+    def test_removed_worktree_is_not_a_review_target
+      root = managed_root
+      heartbeat("one", cwd: root, at: 1)
+
+      FileUtils.rm_rf(root)
+
+      assert_empty review_roots(at: 2)
+    end
+
+    def test_worktrees_of_the_current_repository_are_preferred
+      backend = managed_root("feature")
+      frontend = "#{@home}/Code/worktrees/frontend/feature"
+      FileUtils.mkdir_p(frontend)
+      heartbeat("one", cwd: backend, at: 1)
+      heartbeat("two", cwd: frontend, at: 2)
+
+      roots =
+        review_roots(
+          at: 3,
+          extra: {
+            "GIT_COMMON_DIR" => "#{@home}/Code/backend/.git"
+          }
+        )
+
+      assert_equal [backend], roots
+      assert_includes git_log,
+                      "-C #{@tmp} rev-parse --path-format=absolute --git-common-dir"
+    end
+
+    def test_other_repositories_are_offered_when_the_current_one_has_no_target
+      backend = managed_root("feature")
+      heartbeat("one", cwd: backend, at: 1)
+
+      roots =
+        review_roots(
+          at: 2,
+          extra: {
+            "GIT_COMMON_DIR" => "#{@home}/Code/frontend/.git"
+          }
+        )
+
+      assert_equal [backend], roots
+    end
+
+    def test_every_target_is_offered_outside_a_repository
+      backend = managed_root("feature")
+      heartbeat("one", cwd: backend, at: 1)
+
+      assert_equal [backend],
+                   review_roots(at: 2, extra: { "GIT_COMMON_STATUS" => "1" })
+    end
+
+    def test_explicit_directory_targets_its_repository_root
+      checkout = "#{@home}/Code/dotfiles"
+      FileUtils.mkdir_p("#{checkout}/modules")
+
+      result =
+        review_targets(
+          root: "#{checkout}/modules",
+          extra: {
+            "GIT_ROOT" => checkout
+          }
+        )
+
+      socket =
+        "#{@state}/agent-nvim/#{Digest::SHA256.hexdigest(checkout)[0, 16]}.sock"
+      assert_equal "#{socket}\t#{checkout}\n", result[:stdout]
+      assert_includes git_log,
+                      "-C #{checkout}/modules rev-parse --show-toplevel"
+    end
+
+    def test_explicit_directory_outside_a_repository_targets_itself
+      directory = "#{@home}/notes"
+      FileUtils.mkdir_p(directory)
+
+      roots =
+        review_roots(
+          root: directory,
+          extra: {
+            "GIT_ROOT" => "not a repository",
+            "GIT_ROOT_STATUS" => "128"
+          }
+        )
+
+      assert_equal [directory], roots
+    end
+
+    def test_explicit_directory_wins_over_active_sessions
+      heartbeat("one", cwd: managed_root, at: 1)
+      checkout = "#{@home}/Code/dotfiles"
+      FileUtils.mkdir_p(checkout)
+
+      roots = review_roots(root: checkout, extra: { "GIT_ROOT" => checkout })
+
+      assert_equal [checkout], roots
+    end
+
+    def test_missing_explicit_directory_is_rejected
+      result = review_targets(root: "#{@home}/missing")
+
+      assert_equal(
+        {
+          status: 1,
+          stdout: "",
+          stderr: "No directory at #{@home}/missing.\n"
+        },
+        result
+      )
+    end
+
     private
+
+    def review_targets(root: nil, at: Time.now.to_i, extra: {})
+      run_worktree_source(
+        { hook_event_name: "ReviewTargets", cwd: @tmp, root: root },
+        { "GIT_COMMON_DIR" => "#{@tmp}/.git" }.merge(extra),
+        now: Time.at(at)
+      )
+    end
+
+    def review_roots(**options)
+      review_targets(**options)
+        .fetch(:stdout)
+        .lines(chomp: true)
+        .map { |line| line.split("\t").last }
+    end
 
     def existing_path_error(main, destination)
       {
@@ -681,17 +946,17 @@ module AgentHooks
       )
     end
 
-    def heartbeat(session, at: Time.now.to_i, extra: {})
+    def heartbeat(session, cwd: nil, at: Time.now.to_i, extra: {})
       run_worktree_source(
-        { hook_event_name: "Heartbeat", session_id: session },
+        { hook_event_name: "Heartbeat", session_id: session, cwd: cwd }.compact,
         extra,
         now: Time.at(at)
       )
     end
 
-    def lifecycle(name, session, at: Time.now.to_i)
+    def lifecycle(name, session, cwd: nil, at: Time.now.to_i)
       run_worktree_source(
-        { hook_event_name: name, session_id: session },
+        { hook_event_name: name, session_id: session, cwd: cwd }.compact,
         now: Time.at(at)
       )
     end

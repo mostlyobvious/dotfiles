@@ -5,8 +5,9 @@ Code and pi. It builds two native executables:
 
 - [`agent-guard`](bin/agent-guard) inspects shell commands before execution and
   adds reminders after selected tool calls.
-- [`agent-worktree`](bin/agent-worktree) creates linked worktrees and stops
-  worktree-local devenv services after the last agent session releases them.
+- [`agent-worktree`](bin/agent-worktree) creates linked worktrees, stops
+  worktree-local devenv services after the last agent session releases them,
+  and lists the worktrees where agent sessions currently work.
 
 The agent integrations translate host events into JSON. The Ruby code owns the
 behaviour, so Claude Code and pi apply the same rules.
@@ -29,7 +30,8 @@ Claude Code hooks                         pi extension
 Both executables read one JSON event from standard input. Blocking messages and
 operational errors go to standard error and name the safe next command or host
 tool when one exists. `agent-guard` can also return a JSON reminder on standard
-output; `agent-worktree` returns a created worktree path on standard output.
+output; `agent-worktree` returns a created worktree path or the review targets
+on standard output.
 
 ## Dotfiles integration
 
@@ -184,8 +186,10 @@ events and coordinates focused internal modules:
   `devenv up` commands and stops services with `devenv down`.
 - [`LeaseDecider`](lib/agent_hooks/worktree/lease_decider.rb) decides ownership
   transitions without reading files or running commands.
+- [`Presence`](lib/agent_hooks/worktree/presence.rb) records the managed
+  worktree each session works in and lists the active ones.
 - [`StateFile`](lib/agent_hooks/worktree/state_file.rb) serializes access to
-  persisted ownership state.
+  persisted ownership and presence state.
 - [`CommandRunner`](lib/agent_hooks/worktree/command_runner.rb) provides one
   boundary for Git and devenv subprocesses.
 
@@ -217,6 +221,46 @@ Updates take an exclusive file lock and replace the JSON file atomically. A
 failed `devenv down` leaves the root in state with no owners, allowing the next
 event to retry cleanup. The loader also migrates the earlier session-oriented
 state shape.
+
+### Review targets
+
+The `ae` Fish function in [`modules/fish.nix`](../modules/fish.nix) opens
+Neovim in the worktree an agent works in. Ghostty types `ae` into the focused
+shell on `Cmd+Shift+E`. `ae` sends a `ReviewTargets` event and receives one
+line per target: the Neovim socket path, a tab, and the worktree root.
+
+```text
+{"hook_event_name": "ReviewTargets", "cwd": "/Users/me/Code/backend", "root": null}
+        │
+        ▼
+~/.local/state/agent-nvim/9a4ef0fefdd059ad.sock<TAB>/Users/me/Code/worktrees/backend/feature
+```
+
+Every prompt, tool result, and heartbeat records the session's worktree from
+the event's `cwd`. A session is a target under these rules:
+
+- Its `cwd` was last seen under `~/Code/worktrees/<repository>/<name>`. Main
+  checkouts record nothing, and later activity elsewhere keeps the recorded
+  worktree.
+- The worktree name differs from Claude Code's subagent pattern, `agent-a`
+  followed by 16 hexadecimal digits. Subagent events carry the parent's session
+  identifier, so recording them would move the parent out of its own worktree.
+- The session sent an event within the last four hours and has not ended. The
+  window drops sessions that crashed without a `SessionEnd` event.
+- The worktree directory still exists.
+
+Targets are listed most recently active first. When some belong to the
+repository of the event's `cwd`, only those are listed, because a Ghostty split
+starts in the main checkout the agent started from. A non-null `root` skips the
+session lookup and targets that directory's repository root, which opens
+checkouts no session works in, such as `dotfiles`.
+
+The socket name is the first 16 hexadecimal digits of the root's SHA-256, kept
+short because macOS limits socket paths to 104 bytes. `ae` attaches a second
+Neovim UI when the socket responds and otherwise starts Neovim there after
+activating the worktree's devenv environment.
+
+### Worktree creation
 
 Worktree creation follows these rules:
 

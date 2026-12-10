@@ -1,7 +1,9 @@
+require "digest"
 require "agent_hooks/worktree/command_runner"
 require "agent_hooks/worktree/creator"
 require "agent_hooks/worktree/devenv"
 require "agent_hooks/worktree/lease_decider"
+require "agent_hooks/worktree/presence"
 require "agent_hooks/worktree/state_file"
 
 module AgentHooks
@@ -17,6 +19,8 @@ module AgentHooks
         heartbeat(event, env, err, now)
       when "SessionEnd"
         finish(event, env, err)
+      when "ReviewTargets"
+        review_targets(event, env, out, err, now)
       else
         0
       end
@@ -27,6 +31,13 @@ module AgentHooks
       return 0 unless session
 
       StateFile.update(env) do |state|
+        Presence.record(
+          state,
+          session: session,
+          cwd: event["cwd"],
+          home: env.fetch("HOME"),
+          at: timestamp
+        )
         LeaseDecider.apply(
           state,
           type: :record_activity,
@@ -59,6 +70,13 @@ module AgentHooks
       return 0 unless session
 
       StateFile.update(env) do |state|
+        Presence.record(
+          state,
+          session: session,
+          cwd: event["cwd"],
+          home: env.fetch("HOME"),
+          at: timestamp
+        )
         LeaseDecider.apply(
           state,
           type: :record_activity,
@@ -80,6 +98,7 @@ module AgentHooks
 
       StateFile.update(env) do |state|
         LeaseDecider.apply(state, type: :end_session, session: session)
+        Presence.release(state, session)
         reconcile(state, err)
       end
     end
@@ -94,7 +113,70 @@ module AgentHooks
         end
     end
 
-    private_class_method :observe, :heartbeat, :finish, :reconcile
+    def self.review_targets(event, env, out, err, timestamp)
+      directory = event.fetch("root")
+      roots =
+        if directory
+          explicit_root(directory, err)
+        else
+          active_roots(event, env, timestamp)
+        end
+      return 1 unless roots
+
+      sockets = File.join(StateFile.state_home(env), "agent-nvim")
+      roots.each do |root|
+        name = Digest::SHA256.hexdigest(root)[0, 16]
+        out.puts("#{sockets}/#{name}.sock\t#{root}")
+      end
+      0
+    end
+
+    def self.explicit_root(directory, err)
+      unless File.directory?(directory)
+        err.puts("No directory at #{directory}.")
+        return
+      end
+
+      result =
+        CommandRunner.run(
+          ["git", "-C", directory, "rev-parse", "--show-toplevel"]
+        )
+      [result.success ? result.output.chomp : directory]
+    end
+
+    def self.active_roots(event, env, timestamp)
+      result =
+        CommandRunner.run(
+          [
+            "git",
+            "-C",
+            event.fetch("cwd"),
+            "rev-parse",
+            "--path-format=absolute",
+            "--git-common-dir"
+          ]
+        )
+      repository = File.basename(File.dirname(result.output))
+      roots = nil
+      StateFile.update(env) do |state|
+        roots =
+          Presence.roots(
+            state,
+            repository: repository,
+            home: env.fetch("HOME"),
+            at: timestamp
+          )
+      end
+      roots
+    end
+
+    private_class_method :observe,
+                         :heartbeat,
+                         :finish,
+                         :reconcile,
+                         :review_targets,
+                         :explicit_root,
+                         :active_roots
     private_constant :STALE_AFTER
   end
 end

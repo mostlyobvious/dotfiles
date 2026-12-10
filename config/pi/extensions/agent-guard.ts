@@ -97,10 +97,11 @@ export default function (pi: ExtensionAPI) {
 		},
 	});
 
-	pi.on("before_agent_start", (event) => {
+	pi.on("before_agent_start", (event, ctx) => {
 		run("agent-worktree", {
 			hook_event_name: "Heartbeat",
 			session_id: sessionId,
+			cwd: ctx.cwd,
 		});
 		run("agent-guard", {
 			hook_event_name: "UserPromptSubmit",
@@ -150,7 +151,7 @@ export default function (pi: ExtensionAPI) {
 				sessionId,
 			}));
 		} else {
-			run("agent-worktree", worktreeEventForToolResult({ tool: "other", sessionId }));
+			run("agent-worktree", worktreeEventForToolResult({ tool: "other", cwd: ctx.cwd, sessionId }));
 			if (isWriteToolResult(event)) {
 				toolName = "Write";
 				toolInput = { file_path: resolve(ctx.cwd, event.input.path) };
