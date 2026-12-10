@@ -215,11 +215,11 @@ in
       mkdir -p (path dirname $socket)
       cd $fields[2]; or return
 
-      if functions --query _devenv_hook
-          _devenv_hook
+      if test -f devenv.nix
+          devenv shell -- nvim --listen $socket .
+      else
+          nvim --listen $socket .
       end
-
-      nvim --listen $socket .
     '';
 
     functions.wtd = ''

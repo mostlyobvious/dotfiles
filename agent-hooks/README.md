@@ -257,8 +257,9 @@ checkouts no session works in, such as `dotfiles`.
 
 The socket name is the first 16 hexadecimal digits of the root's SHA-256, kept
 short because macOS limits socket paths to 104 bytes. `ae` attaches a second
-Neovim UI when the socket responds and otherwise starts Neovim there after
-activating the worktree's devenv environment.
+Neovim UI when the socket responds. Otherwise it starts Neovim there, through
+`devenv shell --` when the worktree has a `devenv.nix`, so language servers
+come from the worktree's environment.
 
 ### Worktree creation
 
