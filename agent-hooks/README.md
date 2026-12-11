@@ -134,8 +134,7 @@ cannot know the arguments those policies would check. A command that only
 reads accepts substitutions after its literal name and subcommand: Git's
 `diff`, `log`, `show`, `status`, `merge-base`, `rev-parse`, `rev-list`,
 `ls-files`, `ls-tree`, `cat-file`, `describe`, `blame` and `shortlog`,
-and `glab` and `gh` `view`, `diff` and `list`. A substitution inside a script
-is reported after the Git policies, so their more specific advice comes first.
+and `glab` and `gh` `view`, `diff` and `list`.
 
 [`guard/policies.rb`](lib/agent_hooks/guard/policies.rb) keeps each rule
 independent while preserving policy order:
@@ -147,9 +146,18 @@ independent while preserving policy order:
    commands that discard local work remain blocked; the exact blocked command
    passes after the user's next message is `go`, and a `go` given before the
    first attempt unlocks one hard reset or one push to a protected branch;
-3. require GitLab MR creation through a script that passes the description with `--description-file` and disables squash;
+3. reject substitutions fed to inspected commands inside a script, after the
+   Git rules so their more specific advice comes first;
 4. reject in-place shell edits;
-5. require the change-writing skill before commits, MR/PR publication,
+5. require detached devenv startup from the worktree root, once per session
+   and worktree until `devenv down`;
+6. require Python project commands in managed worktrees to run through
+   `devenv shell --` when the repository has `devenv.nix` and the current path
+   belongs to a `pyproject.toml` or `uv.lock` project;
+7. require `uv run` in a main checkout to use both `--no-sync` and `--locked`,
+   including commands wrapped by `devenv`, while preserving the dotfiles
+   main-checkout exception;
+8. require the change-writing skill before commits, MR/PR publication,
    Artifact publication, and Linear prose publication; an MR description
    file (`mr-describe`'s argument, or any `*desc*.md` for other MR commands)
    written or edited after the skill's last use blocks until the skill is
@@ -157,26 +165,20 @@ independent while preserving policy order:
    commit with `--no-edit`, `--fixup`, or `-C`/`--reuse-message` keeps an
    existing or Git-written message and needs neither the skill nor a
    message file;
-6. require commit message files and validate their format;
-7. reject Claude or Anthropic credit (co-author trailers, "Generated with
+9. require GitLab MR creation through a script that passes the description
+   with `--description-file` and disables squash;
+10. require commit message files and validate their format;
+11. reject Claude or Anthropic credit (co-author trailers, "Generated with
    Claude Code") in a commit command, in a commit message file (`-F`, `--file`, or a combined flag such as `-aF`), in the
    file given to `mr-describe` or `--description-file`, and in such files
    named by an MR script;
-8. pass those same files through the change-writing linter, Markdown files by
+12. pass those same files through the change-writing linter, Markdown files by
    path so description-only rules apply and other files as a draft; any alert
    blocks; the description-only rules include a length budget of 300 words
    of prose, 12 list items, 5 sections, and 40 words per list item;
-9. require a current cold read of every MR description file a non-Git command
+13. require a current cold read of every MR description file a non-Git command
    publishes, and a user reply after that read (see [Cold read](#cold-read));
-10. require detached devenv startup from the worktree root, once per session
-   and worktree until `devenv down`;
-11. require Python project commands in managed worktrees to run through
-   `devenv shell --` when the repository has `devenv.nix` and the current path
-   belongs to a `pyproject.toml` or `uv.lock` project;
-12. require `uv run` in a main checkout to use both `--no-sync` and `--locked`,
-   including commands wrapped by `devenv`, while preserving the dotfiles
-   main-checkout exception;
-13. enforce worktree creation and entry through the session host for the
+14. enforce worktree creation and entry through the session host for the
    session's own repository, and reject branch switching inside linked
    worktrees; the guard rewrites `EnterWorktree`'s `path` under
    `~/Code/worktrees` to `name` through `updatedInput`, because Claude Code
