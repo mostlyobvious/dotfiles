@@ -63,11 +63,21 @@ module AgentHooks
               in ["mr-cold-read", file, *]
                 path = File.expand_path(file, event["cwd"])
                 facts["unpresented"] = facts.fetch("unpresented", []) + [path]
+              in ["devenv", "up", *]
+                facts["devenv"] = devenv_roots(facts) |
+                  [File.realpath(event.fetch("cwd"))]
+              in ["devenv", "down", *]
+                facts["devenv"] = devenv_roots(facts) -
+                  [File.realpath(event.fetch("cwd"))]
               else
                 nil
               end
             end
         end
+      end
+
+      def self.devenv_roots(facts)
+        facts.fetch("devenv", [])
       end
 
       def self.unpresented?(facts, file)

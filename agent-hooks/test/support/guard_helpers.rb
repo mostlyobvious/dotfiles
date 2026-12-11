@@ -31,6 +31,8 @@ module AgentHooks
     DEVENV_DETACH_MESSAGE =
       "BLOCKED: start worktree services with devenv up -d.\n"
     DEVENV_ROOT_MESSAGE = "BLOCKED: run devenv up -d from the worktree root.\n"
+    DEVENV_RUNNING_MESSAGE =
+      "BLOCKED: this session already started devenv services in this worktree, and they run until the session ends. Run the next command without devenv up -d. If a service stopped, run devenv down, then devenv up -d.\n"
     PYTHON_DEVENV_MESSAGE =
       "BLOCKED: run Python project commands through devenv shell -- so they use this worktree's environment.\n"
     MAIN_CHECKOUT_UV_MESSAGE =

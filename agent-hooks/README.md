@@ -153,7 +153,8 @@ independent while preserving policy order:
    of prose, 12 list items, 5 sections, and 40 words per list item;
 9. require a current cold read of every MR description file a non-Git command
    publishes, and a user reply after that read (see [Cold read](#cold-read));
-10. require detached devenv startup from the worktree root;
+10. require detached devenv startup from the worktree root, once per session
+   and worktree until `devenv down`;
 11. require Python project commands in managed worktrees to run through
    `devenv shell --` when the repository has `devenv.nix` and the current path
    belongs to a `pyproject.toml` or `uv.lock` project;

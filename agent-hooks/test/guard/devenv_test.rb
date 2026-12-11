@@ -4,6 +4,8 @@ module AgentHooks
   class DevenvPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Devenv*"
+    cover "AgentHooks::Guard::Facts.observe"
+    cover "AgentHooks::Guard::Facts.devenv_roots"
 
     def test_worktree_devenv_starts_detached
       with_worktree do |root, home|
@@ -45,6 +47,96 @@ module AgentHooks
         File.symlink(actual, root)
 
         assert_equal [0, ""], call("devenv up -d", cwd: root, home: home)
+      end
+    end
+
+    def test_second_devenv_start_in_a_session_worktree_is_blocked
+      with_session_worktree do |root, home, session|
+        ran(home, session, root, "devenv up -d >/dev/null 2>&1")
+
+        assert_equal [2, DEVENV_RUNNING_MESSAGE],
+                     call(
+                       "devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_starting_another_worktree_keeps_the_first_started
+      with_session_worktree do |root, home, session|
+        other = "#{home}/Code/worktrees/backend/other"
+        git("init", "--quiet", "--initial-branch=other", other)
+        ran(home, session, root, "devenv up -d")
+        ran(home, session, other, "devenv up -d")
+
+        assert_equal [2, DEVENV_RUNNING_MESSAGE],
+                     call(
+                       "devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_devenv_start_after_devenv_down_is_allowed
+      with_session_worktree do |root, home, session|
+        ran(home, session, root, "devenv up -d")
+        ran(home, session, root, "devenv down")
+
+        assert_equal [0, ""],
+                     call(
+                       "devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_restart_in_one_command_is_allowed
+      with_session_worktree do |root, home, session|
+        ran(home, session, root, "devenv up -d")
+
+        assert_equal [0, ""],
+                     call(
+                       "devenv down && devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_another_session_starts_its_own_devenv
+      with_session_worktree do |root, home, session|
+        ran(home, session, root, "devenv up -d")
+
+        assert_equal [0, ""],
+                     call(
+                       "devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: "other"
+                     )
+      end
+    end
+
+    def test_devenv_start_in_another_worktree_is_allowed
+      with_session_worktree do |root, home, session|
+        other = "#{home}/Code/worktrees/backend/other"
+        git("init", "--quiet", "--initial-branch=other", other)
+        ran(home, session, root, "devenv up -d")
+
+        assert_equal [0, ""],
+                     call(
+                       "devenv up -d",
+                       cwd: other,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -409,6 +501,25 @@ module AgentHooks
     end
 
     private
+
+    def with_session_worktree
+      with_worktree { |root, home| yield root, home, "session" }
+    end
+
+    def ran(home, session, cwd, command)
+      Guard.run(
+        {
+          "hook_event_name" => "PostToolUse",
+          "session_id" => session,
+          "tool_name" => "Bash",
+          "tool_input" => {
+            "command" => command
+          },
+          "cwd" => cwd
+        },
+        home
+      )
+    end
 
     def with_python_main_checkout
       with_repository("project", branch: "main") do |root, home|

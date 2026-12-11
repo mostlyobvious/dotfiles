@@ -38,6 +38,8 @@ module AgentHooks
         "BLOCKED: start worktree services with devenv up -d.\n"
       DEVENV_ROOT_MESSAGE =
         "BLOCKED: run devenv up -d from the worktree root.\n"
+      DEVENV_RUNNING_MESSAGE =
+        "BLOCKED: this session already started devenv services in this worktree, and they run until the session ends. Run the next command without devenv up -d. If a service stopped, run devenv down, then devenv up -d.\n"
       PYTHON_DEVENV_MESSAGE =
         "BLOCKED: run Python project commands through devenv shell -- so they use this worktree's environment.\n"
       MAIN_CHECKOUT_UV_MESSAGE =
@@ -406,8 +408,12 @@ module AgentHooks
             return Decision.new(status: 2, message: PYTHON_DEVENV_MESSAGE)
           end
 
+          started =
+            Facts.devenv_roots(context.facts).include?(context.repository.root)
           context.program.commands.each do |command|
             next unless command.executable == "devenv"
+
+            started = false if command.arguments.first == "down"
             next unless command.arguments.first == "up"
 
             unless command.arguments.include?("-d")
@@ -415,6 +421,9 @@ module AgentHooks
             end
             unless context.repository.root == File.realpath(context.cwd)
               return Decision.new(status: 2, message: DEVENV_ROOT_MESSAGE)
+            end
+            if started
+              return Decision.new(status: 2, message: DEVENV_RUNNING_MESSAGE)
             end
           end
           nil
@@ -950,6 +959,7 @@ module AgentHooks
                        :MR_SQUASH_MESSAGE,
                        :DEVENV_DETACH_MESSAGE,
                        :DEVENV_ROOT_MESSAGE,
+                       :DEVENV_RUNNING_MESSAGE,
                        :PYTHON_DEVENV_MESSAGE,
                        :PYTHON_PROJECT_EXECUTABLES,
                        :MAIN_CHECKOUT_REASON,
