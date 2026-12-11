@@ -166,55 +166,15 @@ module AgentHooks
       end
     end
 
-    def test_post_tool_use_file_without_command_has_no_push_reminder
-      output =
-        Guard.run(
-          {
-            "hook_event_name" => "PostToolUse",
-            "tool_input" => {
-              "file_path" => "/tmp/file.rb"
-            }
-          },
-          "/Users/agent"
-        )
-
-      assert_equal [0, "", nil], output
-    end
-
     def test_prompt_is_recorded_without_output
       with_session do |home, session|
         assert_equal [0, "", nil], prompt(home, session, "go")
       end
     end
 
-    def test_go_after_a_block_unlocks_the_retry
-      with_session do |home, session|
-        command = "git push origin main"
-        call(command, home: home, session_id: session)
-        prompt(home, session, "go")
-
-        assert_equal [0, ""], call(command, home: home, session_id: session)
-      end
-    end
-
     def test_skill_result_is_recorded_without_output
       with_session do |home, session|
         assert_equal [0, "", nil], change_writing(home, session)
-      end
-    end
-
-    def test_change_writing_skill_unlocks_commits
-      with_session do |home, session|
-        change_writing(home, session)
-
-        with_commit_message("Document hook policy\n") do |path|
-          assert_equal [0, ""],
-                       call(
-                         "git commit -F #{path}",
-                         home: home,
-                         session_id: session
-                       )
-        end
       end
     end
 

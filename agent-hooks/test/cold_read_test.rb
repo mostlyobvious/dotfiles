@@ -275,11 +275,11 @@ module AgentHooks
       end
     end
 
-    def test_a_malformed_report_does_not_count
-      BROKEN_REPORTS.each do |example, report|
+    BROKEN_REPORTS.each do |example, report|
+      define_method("test_#{example.tr(" ", "_")}_does_not_count_as_a_read") do
         read(response(report)) do |result, home, description|
-          assert_equal unusable, result, example
-          refute ColdRead.read?(home, description), example
+          assert_equal unusable, result
+          refute ColdRead.read?(home, description)
         end
       end
     end

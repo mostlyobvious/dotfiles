@@ -82,14 +82,16 @@ module AgentHooks
       assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
     end
 
-    def test_deleting_a_remote_branch_needs_go
-      [
-        "git push origin --delete feature",
-        "git push -d origin feature",
-        "git push origin :feature",
-        "git push --mirror origin",
-        "git push --prune origin"
-      ].each do |command|
+    {
+      "delete option" => "git push origin --delete feature",
+      "short delete option" => "git push -d origin feature",
+      "empty source" => "git push origin :feature",
+      "mirror" => "git push --mirror origin",
+      "prune" => "git push --prune origin"
+    }.each do |name, command|
+      define_method(
+        "test_deleting_a_remote_branch_by_#{name.tr(" ", "_")}_needs_go"
+      ) do
         assert_equal needs_go(command, "deletes remote branches."),
                      call(command)
       end
@@ -111,15 +113,20 @@ module AgentHooks
       assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
     end
 
-    def test_force_push_inside_a_script_is_blocked
-      Dir.mktmpdir do |directory|
-        File.write("#{directory}/push.sh", "git push --force origin feature\n")
+    {
+      "run directly" => "./push.sh",
+      "run by bash with an argument" => "bash push.sh feature",
+      "run by sh with an option" => "sh -e ./push.sh"
+    }.each do |name, command|
+      define_method(
+        "test_force_push_inside_a_script_#{name.tr(" ", "_")}_is_blocked"
+      ) do
+        Dir.mktmpdir do |directory|
+          File.write(
+            "#{directory}/push.sh",
+            "git push --force origin feature\n"
+          )
 
-        [
-          "./push.sh",
-          "bash push.sh feature",
-          "sh -e ./push.sh"
-        ].each do |command|
           assert_equal policy_blocked(command, FORCE_PUSH_REASON),
                        call(command, cwd: directory)
         end
