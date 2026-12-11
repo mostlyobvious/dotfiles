@@ -94,12 +94,6 @@ function hasQuotaUsage(window: CodexRateWindow | undefined): window is CodexRate
 	return !!window && typeof window.used_percent === "number" && Number.isFinite(window.used_percent);
 }
 
-function isSessionWindow(window: CodexRateWindow | undefined): window is CodexRateWindow {
-	if (!hasQuotaUsage(window)) return false;
-	const seconds = windowSeconds(window);
-	return !seconds || seconds <= 24 * 60 * 60;
-}
-
 function windowRole(window: CodexRateWindow): "session" | "weekly" | "unknown" {
 	const minutes = windowSeconds(window);
 	if (!minutes) return "session";
