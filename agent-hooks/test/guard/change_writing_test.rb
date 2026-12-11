@@ -10,6 +10,8 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.description_edited?"
     cover "AgentHooks::Guard::ShellCommand*"
     cover "AgentHooks::Guard::Policies.written_commit?"
+    cover "AgentHooks::Guard::Policies.description_files"
+    cover "AgentHooks::Guard::Facts.description?"
     cover "AgentHooks::Guard::Facts.change_writing"
     cover "AgentHooks::Guard.change_writing_skill"
     cover "AgentHooks::Guard.run"
@@ -244,6 +246,21 @@ module AgentHooks
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/notes.md",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_named_description_file_counts_for_merge_request_creation
+      with_session do |home, session|
+        change_writing(home, session)
+        merge_request(home, session)
+        observe(home, session, "Edit", file_path: "/tmp/notes.md")
+
+        assert_equal [2, CHANGE_WRITING_MESSAGE],
+                     call(
+                       "glab mr create --description-file /tmp/notes.md",
                        home: home,
                        session_id: session
                      )

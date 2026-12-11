@@ -96,13 +96,13 @@ class AgentGuardPolicyTest < Minitest::Test
         nil,
         hook_event_name: "PostToolUse",
         tool_input: {
-          file_path: "/tmp/mr-description.md"
+          file_path: "/tmp/pr-desc.md"
         }
       )
     output = JSON.parse(result[:stdout])
 
     assert_equal 0, result[:status]
-    assert_equal "Run the change-writing Review Pass on mr-description.md, then mr-cold-read on it, before presenting it for approval.",
+    assert_equal "Run the change-writing Review Pass on /tmp/pr-desc.md, then mr-cold-read on it, before presenting it for approval.",
                  output.fetch("hookSpecificOutput").fetch("additionalContext")
   end
 

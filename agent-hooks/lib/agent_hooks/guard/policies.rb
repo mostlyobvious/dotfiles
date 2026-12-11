@@ -88,6 +88,25 @@ module AgentHooks
         )
       end
 
+      def self.description_files(command, cwd)
+        arguments = command.arguments
+        files =
+          arguments.each_with_index.filter_map do |argument, index|
+            if argument == "--description-file"
+              arguments.at(index + 1)
+            elsif argument.start_with?("--description-file=")
+              argument.delete_prefix("--description-file=")
+            end
+          end
+        case command.argv
+        in ["mr-describe", _, description, *]
+          files << description
+        else
+          nil
+        end
+        files.map { |file| File.expand_path(file, cwd) }
+      end
+
       def self.written_commit?(command)
         command.git_subcommand == "commit" &&
           command.git_arguments.none? do |argument|
@@ -547,7 +566,9 @@ module AgentHooks
                      publishes &&
                        Facts.description_edited?(
                          context.facts,
-                         description(context)
+                         context.program.commands.flat_map do |command|
+                           Policies.description_files(command, context.cwd)
+                         end
                        )
                    )
             return Decision.new(status: 2, message: CHANGE_WRITING_MESSAGE)
@@ -555,15 +576,6 @@ module AgentHooks
           if publishes && !Facts.merge_request?(context.facts)
             Decision.new(status: 2, message: MERGE_REQUEST_SKILL_MESSAGE)
           end
-        end
-
-        def self.description(context)
-          command =
-            context.program.commands.find do |candidate|
-              candidate.executable == "mr-describe"
-            end
-          path = command&.arguments&.at(1)
-          File.expand_path(path, context.cwd) if path
         end
 
         def self.linear_publication?(event)
@@ -574,7 +586,7 @@ module AgentHooks
               .any? { |key| LINEAR_PROSE_KEYS.include?(key) }
         end
 
-        private_class_method :description, :linear_publication?
+        private_class_method :linear_publication?
       end
 
       module MergeRequest
@@ -694,34 +706,13 @@ module AgentHooks
         end
 
         def self.prose_files(command, context)
-          files = description_files(command)
-          case command.argv
-          in ["mr-describe", _, description, *]
-            files << description
-          else
-            nil
-          end
+          files = Policies.description_files(command, context.cwd)
           if command.git_subcommand == "commit"
             message = Commit.message_path(command.git_arguments)
-            files << message if message
+            files << File.expand_path(message, context.cwd) if message
           end
-          files
-            .map { |file| File.expand_path(file, context.cwd) }
-            .select { |path| File.file?(path) }
+          files.select { |path| File.file?(path) }
         end
-
-        def self.description_files(command)
-          arguments = command.arguments
-          arguments.each_with_index.filter_map do |argument, index|
-            if argument == "--description-file"
-              arguments.at(index + 1)
-            elsif argument.start_with?("--description-file=")
-              argument.delete_prefix("--description-file=")
-            end
-          end
-        end
-
-        private_class_method :description_files
       end
 
       module ProseLint

@@ -91,7 +91,8 @@ builds and activates the packages through Home Manager.
    ships the block lines, but not the replies, to ClickHouse as
    `agent_guard.block` events.
 2. A post-tool event recognizes actions that require a follow-up, such as a Git
-   push or an edit to `mr-description.md`, and returns additional context to the
+   push or an edit to a Markdown file whose name contains `desc`, and returns
+   additional context to the
    agent. A use of the commit or merge-request skill returns the text of
    `~/.claude/skills/change-writing/SKILL.md` instead and counts as a use of
    change-writing, so agents skip a separate Skill call that they often
@@ -159,7 +160,8 @@ independent while preserving policy order:
    main-checkout exception;
 8. require the change-writing skill before commits, MR/PR publication,
    Artifact publication, and Linear prose publication; an MR description
-   file (`mr-describe`'s argument, or any `*desc*.md` for other MR commands)
+   file (`mr-describe`'s argument or `--description-file`, or any `*desc*.md`
+   when the command names no file)
    written or edited after the skill's last use blocks until the skill is
    used again; MR/PR publication also requires the merge-request skill; a
    commit with `--no-edit`, `--fixup`, or `-C`/`--reuse-message` keeps an

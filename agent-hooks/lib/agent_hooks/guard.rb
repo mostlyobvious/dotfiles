@@ -8,8 +8,6 @@ module AgentHooks
   module Guard
     MR_REMINDER =
       "If the pushed branch has an open MR, compare its description with the new diff and propose an update when they disagree (merge-request skill)."
-    REVIEW_REMINDER =
-      "Run the change-writing Review Pass on mr-description.md, then mr-cold-read on it, before presenting it for approval."
     CHANGE_WRITING_LOADED =
       "The change-writing skill below loads with this skill and counts as invoked; apply it. Base directory for this skill: "
 
@@ -89,8 +87,10 @@ module AgentHooks
       end
 
       path = event.fetch("tool_input")["file_path"]
-      if path && File.basename(path) == "mr-description.md"
-        reminder_output(REVIEW_REMINDER)
+      if path && Facts.description?(path)
+        reminder_output(
+          "Run the change-writing Review Pass on #{path}, then mr-cold-read on it, before presenting it for approval."
+        )
       end
     end
 
@@ -122,6 +122,6 @@ module AgentHooks
                          :reminder,
                          :change_writing_skill,
                          :reminder_output
-    private_constant :MR_REMINDER, :REVIEW_REMINDER, :CHANGE_WRITING_LOADED
+    private_constant :MR_REMINDER, :CHANGE_WRITING_LOADED
   end
 end

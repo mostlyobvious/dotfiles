@@ -18,8 +18,6 @@ module AgentHooks
       "BLOCKED: MR/PR descriptions require the merge-request skill first: invoke it with the Skill tool (pi: read its SKILL.md).\n"
     MR_REMINDER =
       "If the pushed branch has an open MR, compare its description with the new diff and propose an update when they disagree (merge-request skill)."
-    REVIEW_REMINDER =
-      "Run the change-writing Review Pass on mr-description.md, then mr-cold-read on it, before presenting it for approval."
     WORKTREE_MESSAGE =
       "BLOCKED: call EnterWorktree with {\"name\":\"<worktree name>\"} instead of git worktree add so every command starts in the worktree. For another repository's worktree, run git -C <repository> worktree add ~/Code/worktrees/<repository name>/<name>.\n"
     COMMIT_FILE_MESSAGE =

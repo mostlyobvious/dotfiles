@@ -110,12 +110,16 @@ module AgentHooks
         facts["merge_request"] == true
       end
 
-      def self.description_edited?(facts, file)
+      def self.description?(path)
+        DESCRIPTION.match?(File.basename(path))
+      end
+
+      def self.description_edited?(facts, files)
         edits = facts.fetch("edits", [])
-        if file
-          edits.include?(file)
+        if files.empty?
+          edits.any? { |path| description?(path) }
         else
-          edits.any? { |path| DESCRIPTION.match?(File.basename(path)) }
+          edits.intersect?(files)
         end
       end
 

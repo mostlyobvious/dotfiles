@@ -88,7 +88,29 @@ module AgentHooks
           "/Users/agent"
         )
 
-      assert_equal [0, "", reminder(REVIEW_REMINDER)], output
+      assert_equal [
+                     0,
+                     "",
+                     reminder(
+                       "Run the change-writing Review Pass on /tmp/mr-description.md, then mr-cold-read on it, before presenting it for approval."
+                     )
+                   ],
+                   output
+    end
+
+    def test_other_file_write_has_no_reminder
+      output =
+        Guard.run(
+          {
+            "hook_event_name" => "PostToolUse",
+            "tool_input" => {
+              "file_path" => "/tmp/notes.md"
+            }
+          },
+          "/Users/agent"
+        )
+
+      assert_equal [0, "", nil], output
     end
 
     def test_other_post_tool_use_has_no_reminder
