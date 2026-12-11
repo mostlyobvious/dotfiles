@@ -165,6 +165,7 @@ export default function (pi: ExtensionAPI) {
 				return;
 			}
 		}
+		if (event.isError) return;
 
 		const result = run("agent-guard", {
 			hook_event_name: "PostToolUse",

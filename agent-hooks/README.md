@@ -63,7 +63,7 @@ For pi, [`modules/pi.nix`](../modules/pi.nix) adds both executables to pi's
 `~/.pi/agent/extensions`. Pi loads
 [`agent-guard.ts`](../config/pi/extensions/agent-guard.ts), which translates pi
 events into the same JSON the Claude Code hooks send: the prompt, Bash and
-Linear MCP calls, Bash, Write and Edit results, a read of the change-writing,
+Linear MCP calls, successful Bash, Write and Edit results, a read of the change-writing,
 merge-request, or commit skill as a Skill result, and session end. It invokes the
 appropriate executable by name and injects guard reminders into tool results.
 Its `enter_worktree` tool creates or reuses the managed worktree, then forks
