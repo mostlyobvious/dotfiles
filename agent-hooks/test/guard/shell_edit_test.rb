@@ -28,6 +28,15 @@ module AgentHooks
       assert_equal shell_edit_blocked(command), call(command)
     end
 
+    {
+      "quiet" => "sed -ni '' 's/old/new/p' file",
+      "extended" => "sed -Ei.bak 's/(old)/new/' file"
+    }.each do |name, command|
+      define_method("test_sed_#{name}_in_place_flags_are_blocked") do
+        assert_equal shell_edit_blocked(command), call(command)
+      end
+    end
+
     def test_sed_in_place_inside_a_script_is_blocked
       Dir.mktmpdir do |directory|
         File.write("#{directory}/edit.sh", "sed -i '' s/old/new/ file\n")

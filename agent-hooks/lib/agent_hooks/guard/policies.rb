@@ -394,7 +394,7 @@ module AgentHooks
                 command.arguments.any? do |argument|
                   argument == "--in-place" ||
                     argument.start_with?("--in-place=") ||
-                    argument.start_with?("-i")
+                    argument.match?(/\A-[A-Za-z]*i/)
                 end
               when "perl"
                 command.arguments.any? do |argument|
