@@ -16,12 +16,14 @@ account. This flake owns machine orchestration and pins every input in
 - `config/`: raw dotfiles delivered by the modules.
 - `skills/`: agent skills installed for Claude Code and pi.
 - `agent-hooks/` and `packages/`: the Ruby source and Nix packages for the
-  `agent-guard` and `agent-worktree` hooks.
+  `agent-guard` and `agent-worktree` hooks and the `mr-cold-read` command.
+- `evals/`: synthetic cases and scripts that measure how agent skills perform.
 
 Outputs mirror the tree: `darwinConfigurations.<host>` and
 `homeConfigurations."<host>-<user>"`. `make check` builds each of them and
-also runs nixfmt, deadnix, the agent-hooks tests, and the `change-writing`
-Vale checks.
+also runs nixfmt, deadnix, the agent-hooks tests, the `change-writing` Vale
+checks, and a check that keeps private material out of the merge-request
+writing evals.
 
 ## Apply
 
@@ -106,6 +108,16 @@ version is installed, stopping any running container services first. The
 package requires macOS 26 or later. Each account's launch agent starts
 the container service from the package path at login. See
 [Apple's releases](https://github.com/apple/container/releases).
+
+### Agent telemetry stays local
+
+Claude Code sends OpenTelemetry metrics, logs, and traces to a collector on
+`127.0.0.1`, which `modules/claude-telemetry.nix` runs as a launch agent. The
+collector writes them to the `otel` database of a local ClickHouse and keeps
+them for 30 days. It also reads two guard logs from
+`~/.local/state/agent-guard/` and stores them as `agent_guard.block` and
+`agent_guard.cold_read` events. It drops the user replies that `blocks.jsonl`
+also records, so prompt text stays out of ClickHouse.
 
 ### Theme
 

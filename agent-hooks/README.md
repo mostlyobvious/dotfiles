@@ -1,7 +1,7 @@
 # Agent hooks
 
 `agent-hooks` provides the shared policy and worktree lifecycle used by Claude
-Code and pi. It builds two native executables:
+Code and pi. It builds three native executables:
 
 - [`agent-guard`](bin/agent-guard) inspects shell commands before execution and
   adds reminders after selected tool calls.
@@ -9,6 +9,8 @@ Code and pi. It builds two native executables:
   worktree-local devenv services after the last agent session releases them,
   lists the worktrees where agent sessions currently work, and tells a Neovim
   opened on such a worktree what its agent is doing.
+- [`mr-cold-read`](bin/mr-cold-read) has a model read an MR description with
+  no other context and records the read the guard requires before publishing.
 
 The agent integrations translate host events into JSON. The Ruby code owns the
 behaviour, so Claude Code and pi apply the same rules.
@@ -41,8 +43,9 @@ imports both [`modules/claude.nix`](../modules/claude.nix) and
 [`modules/pi.nix`](../modules/pi.nix), so every Darwin home profile installs the
 hooks.
 
-For Claude Code, [`modules/claude.nix`](../modules/claude.nix) builds both Nix
+For Claude Code, [`modules/claude.nix`](../modules/claude.nix) builds the hook
 packages and links their executables to stable paths under `~/.claude/hooks/`.
+It also adds `mr-cold-read` to the home profile, so both agents run it by name.
 [`config/claude/settings.json`](../config/claude/settings.json) registers those
 paths for shell, Artifact, EnterWorktree, and Linear pre-tool checks, for
 prompt, post-tool (Bash, Write, Edit, Skill), worktree creation, activity,
@@ -66,8 +69,9 @@ appropriate executable by name and injects guard reminders into tool results.
 Its `enter_worktree` tool creates or reuses the managed worktree, then forks
 the current pi session there so later commands start in the worktree.
 
-[`packages/agent-guard.nix`](../packages/agent-guard.nix) and
-[`packages/agent-worktree.nix`](../packages/agent-worktree.nix) compile the Ruby
+[`packages/agent-guard.nix`](../packages/agent-guard.nix),
+[`packages/agent-worktree.nix`](../packages/agent-worktree.nix), and
+[`packages/mr-cold-read.nix`](../packages/mr-cold-read.nix) compile the Ruby
 entry points with Spinel and install standalone executables. `make switch`
 builds and activates the packages through Home Manager.
 
@@ -98,8 +102,8 @@ builds and activates the packages through Home Manager.
 need to know about the session, recorded at the moment it happens rather than
 reconstructed from a transcript: the latest prompt, the last command blocked
 pending `go`, whether the change-writing and merge-request skills have been
-used, the files written or edited since, and the description files a fresh
-reader has read since their last edit. Facts live at
+used, the files written or edited since, and the description files read by
+`mr-cold-read` that the user has not yet answered. Facts live at
 `~/.local/state/agent-guard/<session>.json`, updated under an exclusive lock
 and replaced atomically, and are deleted when the session ends. An event
 without a session id runs against empty facts, so it blocks whatever needs an
@@ -147,19 +151,8 @@ independent while preserving policy order:
    path so description-only rules apply and other files as a draft; any alert
    blocks; the description-only rules include a length budget of 300 words
    of prose, 12 list items, 5 sections, and 40 words per list item;
-9. require a cold read of every MR description file a non-Git command
-   publishes: `mr-cold-read <file>` hands the description alone to a model
-   with no session, diff, or tools, which lists what to cut, what points at
-   the author's work, what it could not follow, and prose it had to simulate,
-   then replays one concrete input through the old and new behaviour; when the
-   model returns a complete report, `mr-cold-read` saves a copy of the text it
-   read under `~/.local/state/agent-guard/cold-read`, and the read counts only
-   while the description still matches that copy; findings never block; every
-   read appends its outcome, duration, session, and finding counts, but no
-   quoted text, to `~/.local/state/agent-guard/cold-reads.jsonl`, which the
-   collector ships as `agent_guard.cold_read` events;
-   publishing also waits for a user reply after the read, so a read
-   that runs after approval returns its findings to the user first;
+9. require a current cold read of every MR description file a non-Git command
+   publishes, and a user reply after that read (see [Cold read](#cold-read));
 10. require detached devenv startup from the worktree root;
 11. require Python project commands in managed worktrees to run through
    `devenv shell --` when the repository has `devenv.nix` and the current path
@@ -186,6 +179,39 @@ inspection.
 
 The explicit dispatch in `Policies.evaluate` is intentional. Spinel must see
 calls to the nested policy modules when it compiles the native executable.
+
+### Cold read
+
+[`AgentHooks::ColdRead`](lib/agent_hooks/cold_read.rb) gives an MR description
+to Sonnet with no session, diff, tools, or settings. The model reports what to
+cut, what points at the author's work, what it could not follow, and prose it
+had to simulate, then replays one concrete input through the old and new
+behaviour. The report must match a JSON schema; findings never block.
+
+```text
+mr-cold-read mr-description.md ──► Sonnet sees the description only
+        │
+        ├── valid report ──► print report, save copy, append cold-reads.jsonl
+        ├── failure ───────► exit 1, append cold-reads.jsonl, no copy
+        │
+        ▼
+mr-describe 42 mr-description.md
+        │
+        ▼
+agent-guard: file equals copy and user replied since the read?
+        ├── yes ──► publish
+        └── no ───► block
+```
+
+The copy lives at `~/.local/state/agent-guard/cold-read/<real path>`. Comparing
+the file with it catches every later edit, including shell edits the guard
+cannot see as Edit or Write calls. The reply requirement means a read that runs
+after approval returns its findings to the user first.
+
+Each read appends its outcome (`ok`, `reader_failed`, or `invalid_report`),
+duration, session, and finding counts, but no quoted text, to
+`~/.local/state/agent-guard/cold-reads.jsonl`. The local collector ships those
+lines to ClickHouse as `agent_guard.cold_read` events.
 
 ## Worktree flow
 
@@ -370,9 +396,10 @@ matters directly and permit both concurrency and eventual cleanup.
 
 The source remains ordinary Ruby for readable unit tests. Nix compiles each
 entry point with Spinel so installed hooks do not depend on a user Ruby runtime.
-The flake check runs the unit suite under CRuby, exercises both compiled
-executables, checks Syntax Tree formatting, and runs Mutant against both public
-modules.
+The flake check runs the unit suite under CRuby, builds all three executables,
+runs the process-level tests against the compiled `agent-guard` and
+`agent-worktree`, and checks Syntax Tree formatting. Mutation testing runs
+separately through `make mutant`.
 
 ## Changing the hooks
 
