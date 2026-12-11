@@ -62,6 +62,8 @@ module AgentHooks
       def self.evaluate(context)
         decision = named("unsupported-shell", UnsupportedShell.call(context))
         decision ||= named("git", Git.call(context))
+        decision ||=
+          named("unsupported-shell", UnsupportedShell.script(context))
         decision ||= named("shell-edit", ShellEdit.call(context))
         decision ||= named("devenv", Devenv.call(context))
         decision ||= named("change-writing", ChangeWriting.call(context))
@@ -87,22 +89,26 @@ module AgentHooks
       end
 
       def self.script_commands(context, command)
+        script_program(context, command)&.commands || []
+      end
+
+      def self.script_program(context, command)
         script =
           if command.shell?
             command.arguments.find { |argument| !argument.start_with?("-") }
           else
             command.executable
           end
-        return [] unless script&.end_with?(".sh")
+        return unless script&.end_with?(".sh")
 
         path =
           File.expand_path(
             script.sub(%r{\A~/}, "#{context.home}/"),
             context.cwd
           )
-        return [] unless File.file?(path)
+        return unless File.file?(path)
 
-        ShellCommand.parse(File.read(path)).commands
+        ShellCommand.parse(File.read(path))
       end
 
       def self.written_commit?(command)
@@ -151,15 +157,32 @@ module AgentHooks
 
       module UnsupportedShell
         def self.call(context)
-          error = context.program.error
+          decision(context.program.error)
+        end
+
+        def self.script(context)
+          decision(
+            context
+              .program
+              .commands
+              .filter_map do |command|
+                Policies.script_program(context, command)&.error
+              end
+              .first
+          )
+        end
+
+        def self.decision(error)
           return unless error
 
           Decision.new(
             status: 2,
             message:
-              "BLOCKED: agent-guard cannot inspect this command: #{error}. Fix the syntax, or put it in a reviewed .sh file and run that file.\n"
+              "BLOCKED: agent-guard cannot inspect this command: #{error}. Fix the syntax, or run the substituted command first and write its result into this command literally.\n"
           )
         end
+
+        private_class_method :decision
       end
 
       module Git

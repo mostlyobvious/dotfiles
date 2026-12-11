@@ -5,6 +5,7 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::UnsupportedShell*"
     cover "AgentHooks::Guard::ShellCommand*"
+    cover "AgentHooks::Guard::Policies.script_program"
 
     def test_environment_assignment_is_allowed
       assert_equal [0, ""], call("FOO=bar")
@@ -41,7 +42,16 @@ module AgentHooks
       "quotes inside a substitution" => "stree write $(find lib -name '*.rb')",
       "comment after the command" => "git status # $(reboot)",
       "loop that only reads" => "for f in a b; do printf $f; done",
-      "variable executable" => "$EDITOR file"
+      "variable executable" => "$EDITOR file",
+      "git diff of a merge base" =>
+        "git diff --shortstat $(git merge-base origin/main HEAD)",
+      "git log in another directory" =>
+        "git -C ~/Code/dotfiles log -1 --format=%B $(git rev-parse HEAD)",
+      "environment-prefixed git read" => "env REF=$(pwd) git status",
+      "glab MR view" => "glab mr view 318 -R $(git remote get-url origin)",
+      "gh PR diff" => "gh pr diff $(git branch --show-current)",
+      "devenv shell formatter check" =>
+        "devenv shell -- bin/stree check $(git diff --name-only)"
     }.each do |name, command|
       define_method("test_#{name.tr(" -", "__")}_is_allowed") do
         assert_equal [0, ""], call(command)
@@ -74,8 +84,48 @@ module AgentHooks
         "publish.sh takes a value from a substitution"
       ],
       "environment-prefixed git" => [
-        "env REF=$(pwd) git status",
+        "env REF=$(pwd) git push",
         "git takes a value from a substitution"
+      ],
+      "substituted git subcommand" => [
+        "git $(printf log) -1",
+        "git takes a value from a substitution"
+      ],
+      "substituted git directory" => [
+        "git -C $(pwd) log -1",
+        "git takes a value from a substitution"
+      ],
+      "git grep, which can run a pager" => [
+        "git grep -n $(printf pattern)",
+        "git takes a value from a substitution"
+      ],
+      "glab MR creation" => [
+        "glab mr create --title $(cat title)",
+        "glab takes a value from a substitution"
+      ],
+      "substituted glab action" => [
+        "glab mr $(printf view) 318",
+        "glab takes a value from a substitution"
+      ],
+      "gh PR edit" => [
+        "gh pr edit 42 --body $(cat body)",
+        "gh takes a value from a substitution"
+      ],
+      "devenv start" => [
+        "devenv up $(printf -- -d)",
+        "devenv takes a value from a substitution"
+      ],
+      "git inside devenv shell" => [
+        "devenv shell -- git push origin $(git branch --show-current)",
+        "devenv takes a value from a substitution"
+      ],
+      "script inside devenv shell" => [
+        "devenv shell -- ./publish.sh $(pwd)",
+        "devenv takes a value from a substitution"
+      ],
+      "substituted command inside devenv shell" => [
+        "devenv shell -- $(which rspec)",
+        "devenv takes a value from a substitution"
       ],
       "unterminated substitution" => [
         "printf $(date",
@@ -135,6 +185,32 @@ module AgentHooks
                      "is a force push. Use --force-with-lease after an amend or rebase on a feature branch."
                    ),
                    call(command)
+    end
+
+    def test_script_with_a_substituted_push_cannot_be_inspected
+      Dir.mktmpdir do |directory|
+        File.write(
+          "#{directory}/push.sh",
+          "git push origin $(git branch --show-current)\n"
+        )
+
+        assert_equal [
+                       2,
+                       cannot_inspect("git takes a value from a substitution")
+                     ],
+                     call("printf ready && sh push.sh", cwd: directory)
+      end
+    end
+
+    def test_script_with_a_substituted_read_is_allowed
+      Dir.mktmpdir do |directory|
+        File.write(
+          "#{directory}/stat.sh",
+          "git diff --shortstat $(git merge-base origin/main HEAD)\n"
+        )
+
+        assert_equal [0, ""], call("sh stat.sh", cwd: directory)
+      end
     end
 
     def test_loop_body_is_inspected

@@ -223,7 +223,7 @@ module AgentHooks
     end
 
     def cannot_inspect(reason)
-      "BLOCKED: agent-guard cannot inspect this command: #{reason}. Fix the syntax, or put it in a reviewed .sh file and run that file.\n"
+      "BLOCKED: agent-guard cannot inspect this command: #{reason}. Fix the syntax, or run the substituted command first and write its result into this command literally.\n"
     end
 
     def policy_blocked(command, reason)

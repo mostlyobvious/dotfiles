@@ -102,6 +102,15 @@ module AgentHooks
       assert_equal %w[unsupported-shell], policies_after("git push $(x)")
     end
 
+    def test_uninspectable_script_is_recorded
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/push.sh", "git push origin $(x)\n")
+
+        assert_equal %w[unsupported-shell],
+                     policies_after("sh #{directory}/push.sh")
+      end
+    end
+
     def test_a_git_rule_is_recorded
       assert_equal %w[git], policies_after("git push --force")
     end

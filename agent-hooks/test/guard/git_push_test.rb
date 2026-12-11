@@ -9,6 +9,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.chattermill_main?"
     cover "AgentHooks::Guard::GitRepository.branch"
     cover "AgentHooks::Guard::Policies.script_commands"
+    cover "AgentHooks::Guard::Policies.script_program"
 
     def test_plain_force_push_is_blocked
       command = "git push --force origin feature"

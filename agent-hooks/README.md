@@ -124,9 +124,13 @@ given to `bash`, `sh`, or `zsh` with `-c` is parsed as more commands. A command
 is rejected when shfmt cannot parse it, when its name comes from a
 substitution, or when a substitution feeds `git`, `glab`, `gh`, `mr-describe`,
 `sed`, `perl`, `devenv`, `cd`, a shell, or a `.sh` script, because the guard
-cannot know the arguments those policies would check. A reviewed script is the
-escape hatch for substitutions; Git, merge-request, and prose rules still apply
-to the commands written in it.
+cannot know the arguments those policies would check. A command that only
+reads accepts substitutions after its literal name and subcommand: Git's
+`diff`, `log`, `show`, `status`, `merge-base`, `rev-parse`, `rev-list`,
+`ls-files`, `ls-tree`, `cat-file`, `describe`, `blame` and `shortlog`;
+`glab` and `gh` `view`, `diff` and `list`; and `devenv shell --` followed by
+a command the guard does not inspect. A `.sh` script run by the command gets
+the same substitution check as the command itself.
 
 [`guard/policies.rb`](lib/agent_hooks/guard/policies.rb) keeps each rule
 independent while preserving policy order:

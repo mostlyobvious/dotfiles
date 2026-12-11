@@ -5,6 +5,7 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::MergeRequest*"
     cover "AgentHooks::Guard::Policies.script_commands"
+    cover "AgentHooks::Guard::Policies.script_program"
 
     def test_gitlab_merge_request_creation_runs_from_a_script
       assert_equal [2, MR_SCRIPT_MESSAGE],

@@ -8,6 +8,25 @@ module AgentHooks
       SHELLS = %w[bash sh zsh].freeze
       INSPECTED =
         (%w[cd devenv gh git glab mr-describe perl sed] + SHELLS).freeze
+      READ_ONLY = {
+        "git" => %w[
+          blame
+          cat-file
+          describe
+          diff
+          log
+          ls-files
+          ls-tree
+          merge-base
+          rev-list
+          rev-parse
+          shortlog
+          show
+          status
+        ],
+        "glab" => %w[view diff list],
+        "gh" => %w[view diff list]
+      }.freeze
       STATIC = %w[Lit SglQuoted DblQuoted ParamExp].freeze
       MARKER = "$(...)"
 
@@ -62,6 +81,24 @@ module AgentHooks
           def inspected?
             name = executable.to_s
             name.end_with?(".sh") || INSPECTED.include?(File.basename(name))
+          end
+
+          def reads_only?
+            literal =
+              lambda { |count| command_entries.take(count).none?(&:last) }
+            case [File.basename(executable.to_s), *arguments]
+            in ["git", *]
+              subcommand = git_parts.first
+              literal.call(argv.length - git_parts.length + 1) &&
+                READ_ONLY.fetch("git").include?(subcommand)
+            in ["glab" | "gh" => tool, _, action, *]
+              literal.call(3) && READ_ONLY.fetch(tool).include?(action)
+            in ["devenv", "shell", "--", inner, *]
+              literal.call(4) && !INSPECTED.include?(File.basename(inner)) &&
+                !inner.end_with?(".sh")
+            else
+              false
+            end
           end
 
           def shell?
@@ -194,7 +231,7 @@ module AgentHooks
         if command.dynamic_executable?
           return "the command name comes from a substitution"
         end
-        return unless command.inspected?
+        return if !command.inspected? || command.reads_only?
 
         "#{File.basename(command.executable)} takes a value from a substitution"
       end
