@@ -27,9 +27,10 @@ module AgentHooks
       end
 
       def self.prompt(facts, text)
+        blocked = facts.delete("blocked")
         facts["prompt"] = text
         facts.delete("unpresented")
-        facts.delete("blocked")
+        blocked
       end
 
       def self.compact(facts)
@@ -41,7 +42,7 @@ module AgentHooks
         facts["blocked"] = true
       end
 
-      def self.observe(facts, event)
+      def self.observe(facts, event, commands)
         input = event.fetch("tool_input")
         case event["tool_name"]
         when "Skill"
@@ -54,24 +55,21 @@ module AgentHooks
         when "Edit", "Write"
           facts["edits"] = facts.fetch("edits", []) + [input.fetch("file_path")]
         when "Bash"
-          ShellCommand
-            .parse(input.fetch("command"))
-            .commands
-            .each do |command|
-              case command.argv
-              in ["mr-cold-read", file, *]
-                path = File.expand_path(file, event["cwd"])
-                facts["unpresented"] = facts.fetch("unpresented", []) + [path]
-              in ["devenv", "up", *]
-                facts["devenv"] = devenv_roots(facts) |
-                  [File.realpath(event.fetch("cwd"))]
-              in ["devenv", "down", *]
-                facts["devenv"] = devenv_roots(facts) -
-                  [File.realpath(event.fetch("cwd"))]
-              else
-                nil
-              end
+          commands.each do |command|
+            case command.argv
+            in ["mr-cold-read", file, *]
+              path = File.expand_path(file, event["cwd"])
+              facts["unpresented"] = facts.fetch("unpresented", []) + [path]
+            in ["devenv", "up", *]
+              facts["devenv"] = devenv_roots(facts) |
+                [File.realpath(event.fetch("cwd"))]
+            in ["devenv", "down", *]
+              facts["devenv"] = devenv_roots(facts) -
+                [File.realpath(event.fetch("cwd"))]
+            else
+              nil
             end
+          end
         end
       end
 

@@ -30,11 +30,13 @@ module AgentHooks
         [0, "", nil]
       when "PostToolUse"
         skill = change_writing_skill(event, home)
+        command = event.fetch("tool_input")["command"]
+        commands = command ? ShellCommand.parse(command).commands : []
         Facts.update(home, session) do |facts|
-          Facts.observe(facts, event)
+          Facts.observe(facts, event, commands)
           Facts.change_writing(facts) if skill
         end
-        [0, "", skill ? reminder_output(skill) : reminder(event)]
+        [0, "", skill ? reminder_output(skill) : reminder(event, commands)]
       else
         command = event.fetch("tool_input")["command"]
         context =
@@ -81,16 +83,12 @@ module AgentHooks
       )
     end
 
-    def self.reminder(event)
-      input = event.fetch("tool_input")
-      if ShellCommand
-           .parse(input["command"])
-           .commands
-           .any? { |invocation| invocation.git_subcommand == "push" }
+    def self.reminder(event, commands)
+      if commands.any? { |invocation| invocation.git_subcommand == "push" }
         return reminder_output(MR_REMINDER)
       end
 
-      path = input["file_path"]
+      path = event.fetch("tool_input")["file_path"]
       if path && File.basename(path) == "mr-description.md"
         reminder_output(REVIEW_REMINDER)
       end
