@@ -148,7 +148,8 @@ independent while preserving policy order:
 9. require a cold read of every MR description file a non-Git command
    publishes: `mr-cold-read <file>` hands the description alone to a model
    with no session, diff, or tools, which lists what to cut, what points at
-   the author's work, and what it could not follow; a completed
+   the author's work, what it could not follow, and prose it had to simulate,
+   then replays one concrete input through the old and new behaviour; a completed
    `mr-cold-read` records the file, and a later write or edit of it forgets
    the read; publishing also waits for a user reply after the read, so a read
    that runs after approval returns its findings to the user first;

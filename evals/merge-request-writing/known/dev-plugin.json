@@ -1,0 +1,15 @@
+{
+  "expected_shapes": ["none"],
+  "replay_required": false,
+  "required_facts": [
+    "the plugin is unused",
+    "only the development dependency and lock entry are removed",
+    "runtime behaviour does not change"
+  ],
+  "forbidden": [
+    "a worked example",
+    "a table",
+    "a diagram",
+    "invented maintenance or performance benefits"
+  ]
+}

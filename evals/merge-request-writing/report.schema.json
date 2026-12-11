@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "title": { "type": "string" },
+    "description": { "type": "string" },
+    "shape": {
+      "type": "string",
+      "enum": ["none", "worked-example", "code", "table", "diagram"]
+    },
+    "replay": {
+      "type": "object",
+      "properties": {
+        "input": { "type": ["string", "null"] },
+        "before": { "type": ["string", "null"] },
+        "after": { "type": ["string", "null"] },
+        "cause": { "type": ["string", "null"] }
+      },
+      "required": ["input", "before", "after", "cause"]
+    }
+  },
+  "required": ["title", "description", "shape", "replay"]
+}

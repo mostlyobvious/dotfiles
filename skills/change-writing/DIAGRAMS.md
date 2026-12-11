@@ -1,6 +1,10 @@
 # Plain-text diagrams
 
-In MR/PR descriptions and technical docs, use a fenced plain-text diagram when a reviewer must compare execution paths, data flows, state transitions, or before/after outcomes.
+In MR/PR descriptions and technical docs, choose the compact representation that lets a reviewer understand the comparison in one pass:
+
+- Use a worked code or data example when one input and its output explain the change.
+- Use a table when the same measures apply to each alternative.
+- Use a fenced plain-text diagram for execution paths, data flows, state transitions, or multi-step before/after outcomes.
 
 Use this shape for divergent behaviour:
 

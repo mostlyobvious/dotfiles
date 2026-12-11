@@ -18,7 +18,7 @@ compatibility: Requires Vale 3.25 or newer.
 
 - Open with one brief statement of the result, problem, or decision.
 - Use compact bullets for distinct facts; use paragraphs only when the reasoning needs a narrative.
-- For a behaviour change, show a concrete before/after example before the detailed explanation.
+- When caller-visible behaviour is not obvious from the diff, use a worked example before the detailed explanation.
 - Add detail only when the audience needs it for the next decision or action.
 
 ## Writing Standards
@@ -27,7 +27,7 @@ compatibility: Requires Vale 3.25 or newer.
 - Explain why the change is needed and what outcome it creates.
 - Use progressive disclosure: start with what the reader needs now, then add details.
 - Prefer task-based writing for guides: goal, prerequisites, steps, expected result, troubleshooting.
-- In MR/PR descriptions and technical docs, when prose asks the reader to track one input through two or more paths, replace the comparison with a compact plain-text diagram following `DIAGRAMS.md`.
+- In MR/PR descriptions and technical docs, when a reader must compare values, calculations, paths, states, or before/after outcomes, replace prose they would have to simulate with a compact example, table, or plain-text diagram following `DIAGRAMS.md`.
 - Include only implementation details that affect review, operation, migration, API use, or future changes.
 - Call out risks, compatibility behavior, rollout constraints, and follow-ups when they matter.
 - State how the change was verified when the format calls for verification. Never add a verification section or verification bullet to commit messages.
@@ -63,4 +63,4 @@ Run this on the finished draft before presenting it, and revise every hit:
 
 1. Resolve `scripts/lint` from this skill's directory and run it on the finished artifact. Pass Markdown file paths as arguments; pipe extensionless files or chat-only text through standard input. Fix every alert in authored prose, preserve required quoted text exactly, then rerun Vale until no authored-prose alerts remain.
 2. Search the whole text, headings, titles, and list items included, for groups of three and one-line closers.
-3. Re-read the finished text against Default Shape and Writing Standards. Confirm every claim against the source, preserve project terms, and include only what the reader needs for the next action.
+3. Re-read the finished text against Default Shape and Writing Standards. Confirm every claim against the source, preserve project terms, and include only what the reader needs for the next action. For a comparison-heavy behaviour change, continue only when a reader can name one concrete input, its result before, its result after, and the cause without mentally executing the prose.

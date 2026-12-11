@@ -1,0 +1,15 @@
+{
+  "expected_shapes": ["code"],
+  "replay_required": true,
+  "required_facts": [
+    "the command changes from a shell string to an argument list",
+    "values reach the command unchanged",
+    "the executable and flags stay the same",
+    "labels with spaces and apostrophes are covered"
+  ],
+  "forbidden": [
+    "a process diagram",
+    "claims of command injection",
+    "invented shell implementations"
+  ]
+}

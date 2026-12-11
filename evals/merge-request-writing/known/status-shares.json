@@ -1,0 +1,15 @@
+{
+  "expected_shapes": ["worked-example", "table", "diagram"],
+  "replay_required": true,
+  "required_facts": [
+    "three jobs produce 33.33%, 33.33%, and 66.67% before",
+    "the two completed jobs produce 50%, 50%, and 100% after",
+    "the denominator changes from all jobs to returned completed-status buckets",
+    "the display-limit caveat remains"
+  ],
+  "forbidden": [
+    "implementation classes or methods",
+    "invented verification",
+    "claims that every run changes"
+  ]
+}

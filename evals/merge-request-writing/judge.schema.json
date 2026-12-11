@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "passes": { "type": "boolean" },
+    "facts_supported": { "type": "boolean" },
+    "why_first": { "type": "boolean" },
+    "shape_appropriate": { "type": "boolean" },
+    "replay_complete": { "type": "boolean" },
+    "problem_change_separate": { "type": "boolean" },
+    "reason": { "type": "string" }
+  },
+  "required": [
+    "passes",
+    "facts_supported",
+    "why_first",
+    "shape_appropriate",
+    "replay_complete",
+    "problem_change_separate",
+    "reason"
+  ]
+}

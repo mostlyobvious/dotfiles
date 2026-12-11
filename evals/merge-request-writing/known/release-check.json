@@ -1,0 +1,15 @@
+{
+  "expected_shapes": ["diagram"],
+  "replay_required": true,
+  "required_facts": [
+    "the old path is build, publish, deploy",
+    "the new check sits between build and publish",
+    "failure stops publication",
+    "a passing release continues through the existing steps"
+  ],
+  "forbidden": [
+    "invented timings",
+    "invented rollout details",
+    "claims that the check is new"
+  ]
+}

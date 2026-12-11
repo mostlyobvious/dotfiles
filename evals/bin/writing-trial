@@ -1,0 +1,36 @@
+#!/usr/bin/env fish
+
+if test (count $argv) -ne 3
+    echo "usage: writing-trial <case-dir> <model> <out.json>" >&2
+    exit 2
+end
+
+set case_dir (realpath $argv[1]); or exit 1
+set model $argv[2]
+set out $argv[3]
+set root (realpath (path dirname (status filename))/../..); or exit 1
+set task $root/evals/merge-request-writing/task.md
+set schema $root/evals/merge-request-writing/report.schema.json
+set merge_skill $root/skills/merge-request/SKILL.md
+set writing_skill $root/skills/change-writing/SKILL.md
+set diagrams $root/skills/change-writing/DIAGRAMS.md
+
+set prompt (cat $task | string collect)"\n\n# Merge-request rules\n\n"(cat $merge_skill | string collect)"\n\n# Change-writing rules\n\n"(cat $writing_skill | string collect)"\n\n# Representation guidance\n\n"(cat $diagrams | string collect)
+
+set raw (mktemp)
+pushd $case_dir
+claude -p --model $model --tools Read --strict-mcp-config --no-session-persistence \
+    --output-format json --json-schema (cat $schema | string collect) \
+    $prompt >$raw
+set claude_status $status
+popd
+
+jq --arg case (path basename $case_dir) --arg model $model --argjson exit $claude_status \
+    '{case: $case, model: $model, exit: $exit, is_error, duration_ms, total_cost_usd, model_usage: .modelUsage, result: .structured_output}' \
+    $raw >$out
+or begin
+    cp $raw $out.raw
+    echo "writing-trial: could not parse Claude output, kept $out.raw" >&2
+    exit 1
+end
+rm $raw

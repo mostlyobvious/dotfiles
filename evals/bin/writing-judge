@@ -1,0 +1,41 @@
+#!/usr/bin/env fish
+
+if test (count $argv) -ne 4
+    echo "usage: writing-judge <case-dir> <trial.json> <model> <out.json>" >&2
+    exit 2
+end
+
+set case_dir (realpath $argv[1]); or exit 1
+set trial (realpath $argv[2]); or exit 1
+set model $argv[3]
+set out $argv[4]
+set root (realpath (path dirname (status filename))/../..); or exit 1
+set name (path basename $case_dir)
+set known $root/evals/merge-request-writing/known/$name.json
+set judge $root/evals/merge-request-writing/judge.md
+set schema $root/evals/merge-request-writing/judge.schema.json
+
+if not test -f $known
+    echo "writing-judge: no expectations for $name" >&2
+    exit 1
+end
+
+set prompt (cat $judge | string collect)"\n\nSource:\n"(cat $case_dir/input.md | string collect)"\n\nExpectations:\n"(cat $known | string collect)"\n\nGenerated result:\n"(jq .result $trial | string collect)
+
+set raw (mktemp)
+pushd (mktemp -d)
+claude -p --model $model --tools "" --strict-mcp-config --no-session-persistence \
+    --output-format json --json-schema (cat $schema | string collect) \
+    $prompt >$raw
+set claude_status $status
+popd
+
+jq --arg case $name --arg trial (path basename $trial) --arg model $model --argjson exit $claude_status \
+    '{case: $case, trial: $trial, model: $model, exit: $exit, is_error, judgment: .structured_output}' \
+    $raw >$out
+or begin
+    cp $raw $out.raw
+    echo "writing-judge: could not parse Claude output, kept $out.raw" >&2
+    exit 1
+end
+rm $raw

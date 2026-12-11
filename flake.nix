@@ -221,6 +221,21 @@
                 fi
                 touch $out
               '';
+
+          merge-request-writing =
+            pkgs.runCommand "merge-request-writing-check"
+              {
+                nativeBuildInputs = [
+                  pkgs.fish
+                  pkgs.jq
+                  pkgs.ripgrep
+                ];
+              }
+              ''
+                export HOME=$TMPDIR/home
+                fish ${./evals/merge-request-writing/check} ${./.}
+                touch $out
+              '';
         }
         // lib.optionalAttrs (system == "aarch64-darwin") (
           darwinChecks

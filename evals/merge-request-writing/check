@@ -1,0 +1,30 @@
+#!/usr/bin/env fish
+
+if test (count $argv) -eq 1
+    set root (realpath $argv[1]); or exit 1
+else
+    set root (realpath (path dirname (status filename))/../..); or exit 1
+end
+set suite $root/evals/merge-request-writing
+
+for file in $suite/*.json $suite/known/*.json
+    jq empty $file; or exit 1
+end
+
+if rg -n -i 'chattermill|gitlab\.com|linear\.app|claude\.ai|/Users/|merge_requests/[0-9]|![0-9]{2,}' $suite/cases $suite/cold-read $suite/known $suite/README.md $suite/task.md $suite/judge.md
+    echo "merge-request-writing: private or identifying material found" >&2
+    exit 1
+end
+
+for case_dir in $suite/cases/*
+    test -s $case_dir/input.md; or begin
+        echo "merge-request-writing: missing input for "(path basename $case_dir) >&2
+        exit 1
+    end
+    test -s $suite/known/(path basename $case_dir).json; or begin
+        echo "merge-request-writing: missing expectations for "(path basename $case_dir) >&2
+        exit 1
+    end
+end
+
+fish -n $root/evals/bin/writing-trial $root/evals/bin/writing-judge
