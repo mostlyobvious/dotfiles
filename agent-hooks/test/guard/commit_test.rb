@@ -175,6 +175,15 @@ module AgentHooks
       end
     end
 
+    def test_inline_commit_message_inside_a_script_needs_a_file
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/commit.sh", "git commit -m 'fixed stuff.'\n")
+
+        assert_equal [2, COMMIT_FILE_MESSAGE],
+                     call("sh commit.sh", cwd: directory, change_writing: true)
+      end
+    end
+
     def test_fixup_commit_keeps_its_message
       assert_equal [0, ""], call("git commit --fixup HEAD")
     end

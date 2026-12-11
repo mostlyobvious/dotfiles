@@ -4,8 +4,7 @@ module AgentHooks
   class AttributionPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Attribution*"
-    cover "AgentHooks::Guard::Policies.script_commands"
-    cover "AgentHooks::Guard::Policies.script_program"
+    cover "AgentHooks::Guard::ShellCommand*"
 
     TRAILER = "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
     FOOTER = "Generated with [Claude Code](https://claude.com/claude-code)"
@@ -112,6 +111,18 @@ module AgentHooks
     def test_git_grep_for_a_fixed_string_that_names_a_crediting_file_is_allowed
       with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
         assert_equal [0, ""], call("git grep -F #{path}")
+      end
+    end
+
+    def test_credit_in_a_commit_written_by_a_script_is_blocked
+      Dir.mktmpdir do |directory|
+        File.write(
+          "#{directory}/commit.sh",
+          "git commit --no-edit -m '#{TRAILER}'\n"
+        )
+
+        assert_equal [2, ATTRIBUTION_MESSAGE],
+                     call("sh commit.sh", cwd: directory)
       end
     end
 

@@ -8,8 +8,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.change_writing?"
     cover "AgentHooks::Guard::Facts.merge_request?"
     cover "AgentHooks::Guard::Facts.description_edited?"
-    cover "AgentHooks::Guard::Policies.script_commands"
-    cover "AgentHooks::Guard::Policies.script_program"
+    cover "AgentHooks::Guard::ShellCommand*"
     cover "AgentHooks::Guard::Policies.written_commit?"
     cover "AgentHooks::Guard::Facts.change_writing"
     cover "AgentHooks::Guard.change_writing_skill"
@@ -692,6 +691,15 @@ module AgentHooks
         _, _, output = observe(home, session, "Task", skill: "commit")
 
         assert_nil output
+      end
+    end
+
+    def test_commit_inside_a_script_requires_change_writing
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/commit.sh", "git commit -F message\n")
+
+        assert_equal [2, CHANGE_WRITING_MESSAGE],
+                     call("./commit.sh", cwd: directory)
       end
     end
 

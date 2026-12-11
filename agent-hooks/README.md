@@ -119,18 +119,23 @@ chains and pipelines, loops and conditionals, subshells, functions, heredocs,
 and inside `$(...)`, backtick and `<(...)` substitutions, which are inspected
 as commands of their own. Words keep quoting resolved, `$var` as a literal
 `$var`, and a substitution as the marker `$(...)`. `env`, leading variable
-assignments, and `git -C` are normalized away for policy checks. The string
-given to `bash`, `sh`, or `zsh` with `-c` is parsed as more commands. A command
+assignments, and `git -C` are normalized away for policy checks, and a guarded
+tool called by path, such as `/usr/bin/git`, counts as the tool itself.
+`command`, `exec`, `nohup`, `devenv shell` and `devenv exec` are unwrapped to
+the command they run. The string given to `bash`, `sh`, or `zsh` with `-c` is
+parsed as more commands, and so is a `.sh` script the command runs, found
+relative to the working directory and read once even when scripts call each
+other. Every policy sees a script's commands; only the worktree rules, which
+track where the session itself runs, look at the typed command alone. A command
 is rejected when shfmt cannot parse it, when its name comes from a
 substitution, or when a substitution feeds `git`, `glab`, `gh`, `mr-describe`,
 `sed`, `perl`, `devenv`, `cd`, a shell, or a `.sh` script, because the guard
 cannot know the arguments those policies would check. A command that only
 reads accepts substitutions after its literal name and subcommand: Git's
 `diff`, `log`, `show`, `status`, `merge-base`, `rev-parse`, `rev-list`,
-`ls-files`, `ls-tree`, `cat-file`, `describe`, `blame` and `shortlog`;
-`glab` and `gh` `view`, `diff` and `list`; and `devenv shell --` followed by
-a command the guard does not inspect. A `.sh` script run by the command gets
-the same substitution check as the command itself.
+`ls-files`, `ls-tree`, `cat-file`, `describe`, `blame` and `shortlog`,
+and `glab` and `gh` `view`, `diff` and `list`. A substitution inside a script
+is reported after the Git policies, so their more specific advice comes first.
 
 [`guard/policies.rb`](lib/agent_hooks/guard/policies.rb) keeps each rule
 independent while preserving policy order:

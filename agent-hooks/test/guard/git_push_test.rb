@@ -8,8 +8,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.protected_branch"
     cover "AgentHooks::Guard::Policies::Git.chattermill_main?"
     cover "AgentHooks::Guard::GitRepository.branch"
-    cover "AgentHooks::Guard::Policies.script_commands"
-    cover "AgentHooks::Guard::Policies.script_program"
+    cover "AgentHooks::Guard::ShellCommand*"
 
     def test_plain_force_push_is_blocked
       command = "git push --force origin feature"
@@ -309,6 +308,37 @@ module AgentHooks
                        )
         end
       end
+    end
+
+    {
+      "devenv shell" => "devenv shell -- git push --force origin feature",
+      "devenv shell without a separator" =>
+        "devenv shell git push --force origin feature",
+      "command" => "command git push --force origin feature",
+      "exec" => "exec git push --force origin feature",
+      "nohup" => "nohup git push --force origin feature",
+      "two wrappers" => "nohup command git push --force origin feature",
+      "an absolute path" => "/usr/bin/git push --force origin feature"
+    }.each do |name, command|
+      define_method(
+        "test_force_push_through_#{name.tr(" ", "_")}_is_blocked"
+      ) do
+        assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
+      end
+    end
+
+    def test_force_push_in_a_script_run_by_another_script_is_blocked
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/release.sh", "sh push.sh\n")
+        File.write("#{directory}/push.sh", "git push --force origin feature\n")
+
+        assert_equal policy_blocked("sh release.sh", FORCE_PUSH_REASON),
+                     call("sh release.sh", cwd: directory)
+      end
+    end
+
+    def test_command_lookup_is_not_a_git_call
+      assert_equal [0, ""], call("command -v git")
     end
 
     def test_push_to_master_ref_is_blocked

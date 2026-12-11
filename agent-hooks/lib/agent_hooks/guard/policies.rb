@@ -88,29 +88,6 @@ module AgentHooks
         )
       end
 
-      def self.script_commands(context, command)
-        script_program(context, command)&.commands || []
-      end
-
-      def self.script_program(context, command)
-        script =
-          if command.shell?
-            command.arguments.find { |argument| !argument.start_with?("-") }
-          else
-            command.executable
-          end
-        return unless script&.end_with?(".sh")
-
-        path =
-          File.expand_path(
-            script.sub(%r{\A~/}, "#{context.home}/"),
-            context.cwd
-          )
-        return unless File.file?(path)
-
-        ShellCommand.parse(File.read(path))
-      end
-
       def self.written_commit?(command)
         command.git_subcommand == "commit" &&
           command.git_arguments.none? do |argument|
@@ -161,15 +138,7 @@ module AgentHooks
         end
 
         def self.script(context)
-          decision(
-            context
-              .program
-              .commands
-              .filter_map do |command|
-                Policies.script_program(context, command)&.error
-              end
-              .first
-          )
+          decision(context.program.script_error)
         end
 
         def self.decision(error)
@@ -195,31 +164,25 @@ module AgentHooks
         ].freeze
 
         def self.call(context)
-          context
-            .program
-            .commands
-            .flat_map do |command|
-              [command] + Policies.script_commands(context, command)
-            end
-            .each do |command|
-              decision = worktree_decision(context, command)
-              return decision if decision
+          context.program.commands.each do |command|
+            decision = worktree_decision(context, command)
+            return decision if decision
 
-              decision = description_decision(context, command)
-              return decision if decision
+            decision = description_decision(context, command)
+            return decision if decision
 
-              decision = branch_switch_decision(context, command)
-              return decision if decision
+            decision = branch_switch_decision(context, command)
+            return decision if decision
 
-              decision = commit_decision(context, command)
-              return decision if decision
+            decision = commit_decision(context, command)
+            return decision if decision
 
-              decision = push_decision(context, command)
-              return decision if decision
+            decision = push_decision(context, command)
+            return decision if decision
 
-              decision = discard_decision(context, command)
-              return decision if decision
-            end
+            decision = discard_decision(context, command)
+            return decision if decision
+          end
           nil
         end
 
@@ -529,22 +492,13 @@ module AgentHooks
         def self.uv_run_arguments(command)
           executable = File.basename(command.executable.to_s)
           if executable == "uv" && command.arguments.first == "run"
-            return command.arguments
+            command.arguments
           end
-          return unless executable == "devenv"
-          unless command
-                   .arguments
-                   .each_cons(2)
-                   .any? { |nested, subcommand|
-                     File.basename(nested) == "uv" && subcommand == "run"
-                   }
-            return
-          end
-
-          command.arguments
         end
 
         def self.python_project_command?(command)
+          return false if command.wrapper == "devenv"
+
           executable = File.basename(command.executable.to_s)
           return !command.arguments.first.eql?("tool") if executable == "uv"
 
@@ -579,11 +533,7 @@ module AgentHooks
             context.event["tool_name"] == "Artifact" &&
               context.event.fetch("tool_input").fetch("action", "publish") ==
                 "publish"
-          publishes =
-            context.program.commands.any? do |command|
-              merge_request.call(command) ||
-                Policies.script_commands(context, command).any?(&merge_request)
-            end
+          publishes = context.program.commands.any?(&merge_request)
           commit =
             context.program.commands.any? do |command|
               Policies.written_commit?(command)
@@ -629,22 +579,16 @@ module AgentHooks
 
       module MergeRequest
         def self.call(context)
-          if context.program.commands.any? { |command| create?(command) }
+          creates =
+            context.program.commands.select { |command| create?(command) }
+          if creates.any? { |command| !command.script }
             return Decision.new(status: 2, message: MR_SCRIPT_MESSAGE)
           end
-
-          context.program.commands.each do |command|
-            creates =
-              Policies
-                .script_commands(context, command)
-                .select { |inner| create?(inner) }
-            if creates.any? { |inner|
-                 !inner.arguments.include?("--squash-before-merge=false")
-               }
-              return Decision.new(status: 2, message: MR_SQUASH_MESSAGE)
-            end
+          if creates.any? { |command|
+               !command.arguments.include?("--squash-before-merge=false")
+             }
+            Decision.new(status: 2, message: MR_SQUASH_MESSAGE)
           end
-          nil
         end
 
         def self.create?(command)
@@ -737,7 +681,11 @@ module AgentHooks
             context.program.commands.flat_map do |command|
               contents =
                 prose_files(command, context).map { |path| File.read(path) }
-              contents << context.command if command.git_subcommand == "commit"
+              if command.git_subcommand == "commit"
+                contents << (
+                  command.script ? File.read(command.script) : context.command
+                )
+              end
               contents
             end
           if texts.any? { |text| ATTRIBUTION.match?(text) }
@@ -757,9 +705,6 @@ module AgentHooks
             message = Commit.message_path(command.git_arguments)
             files << message if message
           end
-          Policies
-            .script_commands(context, command)
-            .each { |inner| files.concat(description_files(inner)) }
           files
             .map { |file| File.expand_path(file, context.cwd) }
             .select { |path| File.file?(path) }
@@ -860,7 +805,8 @@ module AgentHooks
         def self.call(context)
           return enter(context) if context.event["tool_name"] == "EnterWorktree"
 
-          if context.program.commands.any? { |command|
+          typed = context.program.commands.reject(&:script)
+          if typed.any? { |command|
                command.git_subcommand == "worktree" &&
                  command.git_arguments.first == "add" &&
                  !other_repository_worktree?(context, command)
@@ -875,7 +821,7 @@ module AgentHooks
 
           unless context.event.key?("host")
             directory = context.cwd
-            context.program.commands.each do |command|
+            typed.each do |command|
               if command.executable == "cd"
                 directory =
                   expand(
@@ -897,7 +843,7 @@ module AgentHooks
             end
           end
 
-          context.program.commands.each do |command|
+          typed.each do |command|
             next unless command.executable == "cd"
 
             path = command.arguments.first

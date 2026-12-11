@@ -5,7 +5,6 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::UnsupportedShell*"
     cover "AgentHooks::Guard::ShellCommand*"
-    cover "AgentHooks::Guard::Policies.script_program"
 
     def test_environment_assignment_is_allowed
       assert_equal [0, ""], call("FOO=bar")
@@ -117,15 +116,19 @@ module AgentHooks
       ],
       "git inside devenv shell" => [
         "devenv shell -- git push origin $(git branch --show-current)",
-        "devenv takes a value from a substitution"
+        "git takes a value from a substitution"
       ],
       "script inside devenv shell" => [
         "devenv shell -- ./publish.sh $(pwd)",
-        "devenv takes a value from a substitution"
+        "publish.sh takes a value from a substitution"
       ],
       "substituted command inside devenv shell" => [
         "devenv shell -- $(which rspec)",
-        "devenv takes a value from a substitution"
+        "the command name comes from a substitution"
+      ],
+      "git called through command" => [
+        "command git push origin $(git branch --show-current)",
+        "git takes a value from a substitution"
       ],
       "unterminated substitution" => [
         "printf $(date",
@@ -193,12 +196,37 @@ module AgentHooks
           "#{directory}/push.sh",
           "git push origin $(git branch --show-current)\n"
         )
+        File.write("#{directory}/check.sh", "make check\n")
 
         assert_equal [
                        2,
                        cannot_inspect("git takes a value from a substitution")
                      ],
-                     call("printf ready && sh push.sh", cwd: directory)
+                     call("sh check.sh && sh push.sh", cwd: directory)
+      end
+    end
+
+    def test_script_in_home_run_by_another_script_is_inspected
+      Dir.mktmpdir do |home|
+        File.write("#{home}/release.sh", "sh ~/push.sh\n")
+        File.write(
+          "#{home}/push.sh",
+          "git push origin $(git branch --show-current)\n"
+        )
+
+        assert_equal [
+                       2,
+                       cannot_inspect("git takes a value from a substitution")
+                     ],
+                     call("sh release.sh", cwd: home, home: home)
+      end
+    end
+
+    def test_script_that_runs_itself_is_read_once
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/loop.sh", "sh loop.sh\n")
+
+        assert_equal [0, ""], call("sh loop.sh", cwd: directory)
       end
     end
 

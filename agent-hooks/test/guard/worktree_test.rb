@@ -189,6 +189,17 @@ module AgentHooks
       end
     end
 
+    def test_a_script_that_enters_a_worktree_leaves_the_session_in_place
+      with_repositories do |backend, home|
+        File.write(
+          "#{backend}/build.sh",
+          "cd ~/Code/worktrees/backend/feature && make\n"
+        )
+
+        assert_equal [0, ""], call("sh build.sh", cwd: backend, home: home)
+      end
+    end
+
     def test_current_worktree_does_not_hide_a_later_worktree_transition
       with_backend_worktree do |feature, home|
         assert_equal create_worktree(feature, "other"),

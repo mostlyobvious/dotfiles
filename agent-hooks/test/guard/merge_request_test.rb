@@ -4,8 +4,7 @@ module AgentHooks
   class MergeRequestPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::MergeRequest*"
-    cover "AgentHooks::Guard::Policies.script_commands"
-    cover "AgentHooks::Guard::Policies.script_program"
+    cover "AgentHooks::Guard::ShellCommand*"
 
     def test_gitlab_merge_request_creation_runs_from_a_script
       assert_equal [2, MR_SCRIPT_MESSAGE],
@@ -29,6 +28,18 @@ module AgentHooks
         File.write(
           "#{directory}/publish.sh",
           "glab mr create --squash-before-merge=false\n"
+        )
+
+        assert_equal [0, ""],
+                     call("./publish.sh", cwd: directory, change_writing: true)
+      end
+    end
+
+    def test_gitlab_merge_request_created_through_a_shell_inside_a_script_is_allowed
+      Dir.mktmpdir do |directory|
+        File.write(
+          "#{directory}/publish.sh",
+          "bash -c 'glab mr create --squash-before-merge=false'\n"
         )
 
         assert_equal [0, ""],

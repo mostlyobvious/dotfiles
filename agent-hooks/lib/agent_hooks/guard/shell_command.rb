@@ -30,13 +30,40 @@ module AgentHooks
       STATIC = %w[Lit SglQuoted DblQuoted ParamExp].freeze
       MARKER = "$(...)"
 
-      Program = Struct.new(:commands, :error, keyword_init: true)
+      Program = Struct.new(:commands, :error, :script_error, keyword_init: true)
       Invocation =
-        Struct.new(:words, :dynamic, keyword_init: true) do
+        Struct.new(:words, :dynamic, :script, :wrapper, keyword_init: true) do
           ASSIGNMENT = /\A[A-Za-z_][A-Za-z0-9_]*=/
 
           def argv
-            command_entries.map(&:first)
+            words = command_entries.map(&:first)
+            name = File.basename(words.first.to_s)
+            words[0] = name if INSPECTED.include?(name)
+            words
+          end
+
+          def wrapped
+            start =
+              case argv.take(3)
+              in ["command" | "exec" | "nohup", *]
+                1
+              in ["devenv", "shell" | "exec", "--"]
+                3
+              in ["devenv", "shell" | "exec", *]
+                2
+              else
+                nil
+              end
+            return unless start
+
+            inner = command_entries.drop(start)
+            return if inner.empty? || inner.first.first.start_with?("-")
+
+            Invocation.new(
+              words: inner.map(&:first),
+              dynamic: inner.map(&:last),
+              wrapper: executable
+            )
           end
 
           def executable
@@ -93,9 +120,6 @@ module AgentHooks
                 READ_ONLY.fetch("git").include?(subcommand)
             in ["glab" | "gh" => tool, _, action, *]
               literal.call(3) && READ_ONLY.fetch(tool).include?(action)
-            in ["devenv", "shell", "--", inner, *]
-              literal.call(4) && !INSPECTED.include?(File.basename(inner)) &&
-                !inner.end_with?(".sh")
             else
               false
             end
@@ -132,7 +156,14 @@ module AgentHooks
           end
         end
 
-      def self.parse(source)
+      def self.parse(source, cwd: nil, home: nil)
+        program = parse_source(source, nil)
+        return program unless cwd
+
+        with_scripts(program, cwd, home, [])
+      end
+
+      def self.parse_source(source, script)
         output, error, status =
           Open3.capture3(SHFMT, "--to-json", stdin_data: source)
         unless status.success?
@@ -144,7 +175,7 @@ module AgentHooks
           )
         end
 
-        program(JSON.parse(output))
+        program(JSON.parse(output), script)
       rescue SystemCallError => error
         Program.new(
           commands: [],
@@ -152,14 +183,19 @@ module AgentHooks
         )
       end
 
-      def self.program(tree)
+      def self.program(tree, script)
         commands = []
         collect(tree, commands)
-        inline =
-          commands.filter_map do |command|
-            source = command.inline_source
-            parse(source) if source
+        commands =
+          commands.map do |command|
+            inner = innermost(command)
+            inner.script = script
+            inner
           end
+        inline =
+          commands
+            .filter_map(&:inline_source)
+            .map { |source| parse_source(source, script) }
         Program.new(
           commands: commands + inline.flat_map(&:commands),
           error:
@@ -168,6 +204,43 @@ module AgentHooks
                 inline.filter_map(&:error)
             ).first
         )
+      end
+
+      def self.innermost(command)
+        inner = command.wrapped
+        inner ? innermost(inner) : command
+      end
+
+      def self.with_scripts(program, cwd, home, seen)
+        scripts =
+          program.commands.filter_map do |command|
+            path = script_path(command, cwd, home)
+            next if path.nil? || seen.include?(path)
+
+            seen << path
+            with_scripts(parse_source(File.read(path), path), cwd, home, seen)
+          end
+        Program.new(
+          commands: program.commands + scripts.flat_map(&:commands),
+          error: program.error,
+          script_error:
+            scripts
+              .filter_map { |inner| inner.error || inner.script_error }
+              .first
+        )
+      end
+
+      def self.script_path(command, cwd, home)
+        script =
+          if command.shell?
+            command.arguments.find { |argument| !argument.start_with?("-") }
+          else
+            command.executable
+          end
+        return unless script&.end_with?(".sh")
+
+        path = File.expand_path(script.sub(%r{\A~/}, "#{home}/"), cwd)
+        path if File.file?(path)
       end
 
       def self.collect(node, commands)
@@ -236,7 +309,11 @@ module AgentHooks
         "#{File.basename(command.executable)} takes a value from a substitution"
       end
 
-      private_class_method :collect,
+      private_class_method :parse_source,
+                           :innermost,
+                           :with_scripts,
+                           :script_path,
+                           :collect,
                            :invocation,
                            :assignment,
                            :text,

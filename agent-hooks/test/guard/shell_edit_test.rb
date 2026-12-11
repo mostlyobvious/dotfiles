@@ -28,6 +28,15 @@ module AgentHooks
       assert_equal shell_edit_blocked(command), call(command)
     end
 
+    def test_sed_in_place_inside_a_script_is_blocked
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/edit.sh", "sed -i '' s/old/new/ file\n")
+
+        assert_equal shell_edit_blocked("sh edit.sh"),
+                     call("sh edit.sh", cwd: directory)
+      end
+    end
+
     def test_perl_in_place_option_is_blocked
       command = "perl -pi -e 's/old/new/' file"
 

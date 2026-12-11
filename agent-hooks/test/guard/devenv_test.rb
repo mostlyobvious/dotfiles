@@ -385,6 +385,13 @@ module AgentHooks
       end
     end
 
+    def test_python_tool_run_through_command_is_blocked
+      with_python_worktree do |root, home|
+        assert_equal [2, PYTHON_DEVENV_MESSAGE],
+                     call("command pytest", cwd: root, home: home)
+      end
+    end
+
     def test_python3_is_blocked
       with_python_worktree do |root, home|
         assert_equal [2, PYTHON_DEVENV_MESSAGE],

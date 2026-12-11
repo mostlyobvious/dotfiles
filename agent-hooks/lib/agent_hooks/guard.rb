@@ -44,7 +44,8 @@ module AgentHooks
             command: command,
             cwd: event.fetch("cwd"),
             repository: GitRepository.current(event.fetch("cwd")),
-            program: ShellCommand.parse(command)
+            program:
+              ShellCommand.parse(command, cwd: event.fetch("cwd"), home: home)
           )
         decision =
           Facts.update(home, session) do |facts|

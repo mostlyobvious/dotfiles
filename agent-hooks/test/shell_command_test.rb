@@ -56,17 +56,19 @@ module AgentHooks
     end
 
     def test_a_part_the_guard_does_not_read_counts_as_a_substitution
-      tree = {
-        "Type" => "CallExpr",
-        "Args" => [
-          { "Parts" => [{ "Type" => "Lit", "Value" => "git" }] },
-          { "Parts" => [{ "Type" => "ExtGlob", "Op" => "+(" }] }
-        ]
-      }
-      program = ShellCommand.program(tree)
+      program = parse("git +(a)")
 
       assert_equal %w[git $(...)], program.commands.first.words
       assert_equal "git takes a value from a substitution", program.error
+    end
+
+    def test_a_script_is_read_only_when_the_working_directory_is_known
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/push.sh", "git push\n")
+
+        assert_equal [["sh", "#{directory}/push.sh"]],
+                     parse("sh #{directory}/push.sh").commands.map(&:words)
+      end
     end
 
     def test_empty_source_has_no_commands
@@ -103,19 +105,6 @@ module AgentHooks
     def test_a_later_shell_c_string_with_a_substitution_is_rejected
       assert_equal "git takes a value from a substitution",
                    parse(%q{bash -c true; sh -c 'git push "$(x)"'}).error
-    end
-
-    def test_a_program_without_shell_c_strings_needs_no_further_parsing
-      tree = {
-        "Type" => "CallExpr",
-        "Args" => [{ "Parts" => [{ "Type" => "Lit", "Value" => "true" }] }]
-      }
-      path = ENV.fetch("PATH")
-      ENV["PATH"] = ""
-
-      assert_nil ShellCommand.program(tree).error
-    ensure
-      ENV["PATH"] = path
     end
 
     def test_a_substitution_given_to_a_shell_is_rejected
