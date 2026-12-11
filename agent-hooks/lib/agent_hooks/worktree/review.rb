@@ -11,6 +11,7 @@ module AgentHooks
         return unless File.exist?(socket)
 
         spawn(
+          env,
           "nvim",
           "--server",
           socket,

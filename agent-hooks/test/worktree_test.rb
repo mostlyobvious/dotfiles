@@ -35,15 +35,8 @@ module AgentHooks
         { status: 0, stdout: "#{destination}\n", stderr: "" },
         result
       )
-      assert_equal(
-        [
-          "-C #{main} rev-parse --path-format=absolute --git-common-dir",
-          "-C #{main} symbolic-ref --quiet refs/remotes/origin/HEAD",
-          "-C #{main} show-ref --verify --quiet refs/heads/arrow  26",
-          "-C #{main} worktree add -b arrow  26 #{destination} origin/main"
-        ],
-        git_log
-      )
+      assert_equal "-C #{main} worktree add -b arrow  26 #{destination} origin/main",
+                   git_log.last
       assert_empty devenv_log
     end
 

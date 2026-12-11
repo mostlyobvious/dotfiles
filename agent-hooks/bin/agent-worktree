@@ -6,7 +6,7 @@ require "agent_hooks/worktree"
 event = JSON.parse($stdin.read)
 exit AgentHooks::Worktree.run(
        event,
-       env: ENV,
+       env: ENV.to_h,
        out: $stdout,
        err: $stderr,
        now: Time.now.to_i

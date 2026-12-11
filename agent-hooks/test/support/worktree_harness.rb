@@ -58,17 +58,15 @@ module WorktreeHarness
     stderr = StringIO.new
     status = nil
 
-    with_environment(environment) do
-      Dir.chdir(@tmp) do
-        status =
-          AgentHooks::Worktree.run(
-            stringify(event),
-            env: environment,
-            out: stdout,
-            err: stderr,
-            now: now.to_i
-          )
-      end
+    Dir.chdir(@tmp) do
+      status =
+        AgentHooks::Worktree.run(
+          stringify(event),
+          env: environment,
+          out: stdout,
+          err: stderr,
+          now: now.to_i
+        )
     end
 
     { status: status, stdout: stdout.string, stderr: stderr.string }
@@ -149,17 +147,14 @@ module WorktreeHarness
               "command" => "devenv up"
             }
           }
-          status = nil
-          with_environment(environment) do
-            status =
-              AgentHooks::Worktree.run(
-                event,
-                out: StringIO.new,
-                err: StringIO.new,
-                env: environment,
-                now: at
-              )
-          end
+          status =
+            AgentHooks::Worktree.run(
+              event,
+              out: StringIO.new,
+              err: StringIO.new,
+              env: environment,
+              now: at
+            )
           exit! status
         end
       end
@@ -174,14 +169,6 @@ module WorktreeHarness
 
   def stringify(value)
     JSON.parse(JSON.generate(value))
-  end
-
-  def with_environment(environment)
-    previous = environment.to_h { |key, _value| [key, ENV[key]] }
-    environment.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    previous.each { |key, value| value ? ENV[key] = value : ENV.delete(key) }
   end
 
   def self.write_fake_commands

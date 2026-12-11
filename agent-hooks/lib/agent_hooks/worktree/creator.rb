@@ -24,7 +24,8 @@ module AgentHooks
               "rev-parse",
               "--path-format=absolute",
               "--git-common-dir"
-            ]
+            ],
+            env
           )
         unless common_dir
           return(
@@ -58,7 +59,8 @@ module AgentHooks
                 "rev-parse",
                 "--path-format=absolute",
                 "--git-common-dir"
-              ]
+              ],
+              env
             )
           if existing_common_dir&.chomp == common_dir.chomp
             out.puts(destination)
@@ -82,11 +84,13 @@ module AgentHooks
               "symbolic-ref",
               "--quiet",
               "refs/remotes/origin/HEAD"
-            ]
+            ],
+            env
           )
         unless origin_head
           execute(
             ["git", "-C", main_root, "remote", "set-head", "origin", "--auto"],
+            env,
             err
           )
           origin_head =
@@ -98,7 +102,8 @@ module AgentHooks
                 "symbolic-ref",
                 "--quiet",
                 "refs/remotes/origin/HEAD"
-              ]
+              ],
+              env
             )
         end
         base_ref =
@@ -115,15 +120,16 @@ module AgentHooks
               "--verify",
               "--quiet",
               "refs/heads/#{name}"
-            ]
+            ],
+            env
           ).nil?
         command = ["git", "-C", main_root, "worktree", "add"]
         command += ["-b", name, destination, base_ref] unless branch_exists
         command += [destination, name] if branch_exists
-        return 1 unless execute(command, err)
+        return 1 unless execute(command, env, err)
 
         if File.file?("#{destination}/devenv.nix") &&
-             !execute(%w[devenv allow], err, chdir: destination)
+             !execute(%w[devenv allow], env, err, chdir: destination)
           err.puts(
             "devenv allow failed for #{destination}; run it there before using devenv."
           )
@@ -132,13 +138,13 @@ module AgentHooks
         0
       end
 
-      def self.capture(command)
-        result = CommandRunner.run(command)
+      def self.capture(command, env)
+        result = CommandRunner.run(command, env)
         result.output if result.success
       end
 
-      def self.execute(command, err, chdir: nil)
-        result = CommandRunner.run(command, chdir: chdir)
+      def self.execute(command, env, err, chdir: nil)
+        result = CommandRunner.run(command, env, chdir: chdir)
         err.write(result.output)
         result.success
       end

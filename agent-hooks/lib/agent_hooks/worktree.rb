@@ -55,7 +55,7 @@ module AgentHooks
           before: timestamp - STALE_AFTER
         )
 
-        root = Devenv.started_root(event)
+        root = Devenv.started_root(event, env)
         if root&.start_with?("#{env.fetch("HOME")}/Code/worktrees/")
           LeaseDecider.apply(
             state,
@@ -66,7 +66,7 @@ module AgentHooks
           )
         end
 
-        reconcile(state, err)
+        reconcile(state, env, err)
       end
     end
 
@@ -87,7 +87,7 @@ module AgentHooks
           type: :expire_leases,
           before: timestamp - STALE_AFTER
         )
-        reconcile(state, err)
+        reconcile(state, env, err)
       end
     end
 
@@ -99,7 +99,7 @@ module AgentHooks
         LeaseDecider.apply(state, type: :end_session, session: session)
         seen = Presence.release(state, session: session, at: timestamp)
         Review.notify(env, seen.fetch("root"), seen.fetch("status")) if seen
-        reconcile(state, err)
+        reconcile(state, env, err)
       end
     end
 
@@ -116,11 +116,11 @@ module AgentHooks
       Review.notify(env, seen.fetch("root"), seen.fetch("status")) if seen
     end
 
-    def self.reconcile(state, err)
+    def self.reconcile(state, env, err)
       LeaseDecider
         .unowned_roots(state)
         .each do |root|
-          if Devenv.stop(root, err)
+          if Devenv.stop(root, env, err)
             LeaseDecider.apply(state, type: :remove_root, root: root)
           end
         end
@@ -130,7 +130,7 @@ module AgentHooks
       directory = event.fetch("root")
       targets =
         if directory
-          explicit_root(directory, err)
+          explicit_root(directory, env, err)
         else
           active_targets(event, env, timestamp)
         end
@@ -142,7 +142,7 @@ module AgentHooks
       0
     end
 
-    def self.explicit_root(directory, err)
+    def self.explicit_root(directory, env, err)
       unless File.directory?(directory)
         err.puts("No directory at #{directory}.")
         return
@@ -150,7 +150,8 @@ module AgentHooks
 
       result =
         CommandRunner.run(
-          ["git", "-C", directory, "rev-parse", "--show-toplevel"]
+          ["git", "-C", directory, "rev-parse", "--show-toplevel"],
+          env
         )
       [result.success ? result.output.chomp : directory]
     end
@@ -165,7 +166,8 @@ module AgentHooks
             "rev-parse",
             "--path-format=absolute",
             "--git-common-dir"
-          ]
+          ],
+          env
         )
       under = "#{env.fetch("HOME")}/Code/worktrees/"
       under +=
