@@ -695,17 +695,6 @@ module AgentHooks
       end
     end
 
-    private
-
-    def with_change_writing_skill(text)
-      with_session do |home, session|
-        directory = "#{home}/.claude/skills/change-writing"
-        FileUtils.mkdir_p(directory)
-        File.write("#{directory}/SKILL.md", text)
-        yield home, session
-      end
-    end
-
     def test_no_edit_commit_does_not_require_change_writing
       assert_equal [0, ""], call("git commit --amend --no-edit")
     end
@@ -716,6 +705,17 @@ module AgentHooks
 
     def test_assignment_only_command_does_not_require_change_writing
       assert_equal [0, ""], call("FOO=bar")
+    end
+
+    private
+
+    def with_change_writing_skill(text)
+      with_session do |home, session|
+        directory = "#{home}/.claude/skills/change-writing"
+        FileUtils.mkdir_p(directory)
+        File.write("#{directory}/SKILL.md", text)
+        yield home, session
+      end
     end
   end
 end
