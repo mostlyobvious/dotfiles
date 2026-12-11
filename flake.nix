@@ -33,17 +33,6 @@
 
     chattermill.url = "git+ssh://git@github.com/mostlyobvious/chattermill.git";
 
-    # Agent skill sources — content repos, not flakes. Pinned in flake.lock;
-    # `nix flake update skills-*` to bump. Consumed by modules/skills.nix.
-    skills-mattpocock = {
-      url = "github:mattpocock/skills";
-      flake = false;
-    };
-    skills-mutant = {
-      url = "github:mbj/mutant";
-      flake = false;
-    };
-
     # Private repo carrying purchased, non-redistributable font zips. Fetched
     # over SSH so no token is stored; pinned in flake.lock. Consumed by
     # modules/fonts.nix.

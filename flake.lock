@@ -425,9 +425,7 @@
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "nix-darwin": "nix-darwin",
-        "nixpkgs": "nixpkgs_3",
-        "skills-mattpocock": "skills-mattpocock",
-        "skills-mutant": "skills-mutant"
+        "nixpkgs": "nixpkgs_3"
       }
     },
     "secretspec-nixpkgs": {
@@ -443,38 +441,6 @@
         "owner": "NixOS",
         "repo": "nixpkgs",
         "rev": "31ecbaca1bdefa45dffc409f0250bd8039ea0010",
-        "type": "github"
-      }
-    },
-    "skills-mattpocock": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796634811,
-        "narHash": "sha256-J6b1GA2lqhzyVsIh2eCVZL+2pT1CrxqeJVKpGADTJC4=",
-        "owner": "mattpocock",
-        "repo": "skills",
-        "rev": "3744ea927a04433bce380acf70dcb4e7aa18c217",
-        "type": "github"
-      },
-      "original": {
-        "owner": "mattpocock",
-        "repo": "skills",
-        "type": "github"
-      }
-    },
-    "skills-mutant": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796240825,
-        "narHash": "sha256-3sRTRV69vGPfDe+xSSh4PQFpoR1/u5F8+xbvlXu69Fg=",
-        "owner": "mbj",
-        "repo": "mutant",
-        "rev": "ee9590335c86d1ffed0f35377956ad71ef379084",
-        "type": "github"
-      },
-      "original": {
-        "owner": "mbj",
-        "repo": "mutant",
         "type": "github"
       }
     },
