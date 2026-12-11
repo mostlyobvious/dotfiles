@@ -85,6 +85,7 @@ module AgentHooks
         return 1, "", "mr-cold-read: #{file} is missing or empty\n"
       end
 
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
       text = File.read(file)
       output, _, status =
         Open3.capture3(
@@ -106,6 +107,23 @@ module AgentHooks
           PROMPT,
           stdin_data: text
         )
+      report = parse(output)
+      outcome =
+        if !status.success?
+          "reader_failed"
+        elsif report
+          "ok"
+        else
+          "invalid_report"
+        end
+      record(
+        home,
+        file,
+        outcome,
+        report,
+        Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started
+      )
+
       unless status.success?
         return [
           1,
@@ -114,7 +132,6 @@ module AgentHooks
         ]
       end
 
-      report = parse(output)
       unless report
         return [
           1,
@@ -127,6 +144,32 @@ module AgentHooks
       FileUtils.mkdir_p(File.dirname(copy))
       File.write(copy, text)
       [0, render(report), ""]
+    end
+
+    def self.record(home, file, outcome, report, duration)
+      entry = {
+        "at" => Time.now.tv_sec,
+        "session" => ENV["CLAUDE_CODE_SESSION_ID"],
+        "file" => File.realpath(file),
+        "outcome" => outcome,
+        "duration_ms" => duration
+      }
+      if report
+        LISTS.each { |name| entry[name] = report.fetch(name).length }
+        entry["kept"] = report.fetch("kept")
+        entry["total"] = report.fetch("total")
+        entry["comparison_required"] = report.fetch("comparison_required")
+        entry["replay_empty"] = REPLAY.select do |part|
+          report.fetch("replay").fetch(part).empty?
+        end
+      end
+      directory = "#{home}/.local/state/agent-guard"
+      FileUtils.mkdir_p(directory)
+      File.write(
+        "#{directory}/cold-reads.jsonl",
+        "#{JSON.generate(entry)}\n",
+        mode: "a"
+      )
     end
 
     def self.read?(home, file)

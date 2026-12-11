@@ -83,7 +83,9 @@ builds and activates the packages through Home Manager.
    blocked. Claude Code's telemetry records that a hook rejected a call but not
    why, so this log is the place to rank which policies trip most. The user's
    next message in that session follows as a `reply` line, which shows whether
-   the user approved, redirected, or overruled the block.
+   the user approved, redirected, or overruled the block. The local collector
+   ships the block lines, but not the replies, to ClickHouse as
+   `agent_guard.block` events.
 2. A post-tool event recognizes actions that require a follow-up, such as a Git
    push or an edit to `mr-description.md`, and returns additional context to the
    agent.
@@ -152,7 +154,10 @@ independent while preserving policy order:
    then replays one concrete input through the old and new behaviour; when the
    model returns a complete report, `mr-cold-read` saves a copy of the text it
    read under `~/.local/state/agent-guard/cold-read`, and the read counts only
-   while the description still matches that copy; findings never block;
+   while the description still matches that copy; findings never block; every
+   read appends its outcome, duration, session, and finding counts, but no
+   quoted text, to `~/.local/state/agent-guard/cold-reads.jsonl`, which the
+   collector ships as `agent_guard.cold_read` events;
    publishing also waits for a user reply after the read, so a read
    that runs after approval returns its findings to the user first;
 10. require detached devenv startup from the worktree root;

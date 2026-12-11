@@ -118,8 +118,82 @@ module AgentHooks
     def test_a_description_without_a_comparison_needs_no_replay
       report = REPORT.merge("comparison_required" => false)
 
-      read(response(report)) do |result, _, _|
+      read(response(report)) do |result, home, _|
         assert_includes result[1], "REPLAY: NOT NEEDED\n"
+        assert_equal false, last_record(home).fetch("comparison_required")
+      end
+    end
+
+    def test_a_completed_read_records_how_many_findings_it_made
+      read(response(REPORT)) do |_, home, description|
+        assert_equal(
+          {
+            "session" => "session-1",
+            "file" => description,
+            "outcome" => "ok",
+            "cut" => 1,
+            "history" => 0,
+            "unclear" => 0,
+            "shape" => 1,
+            "kept" => 3,
+            "total" => 4,
+            "comparison_required" => true,
+            "replay_empty" => ["cause"]
+          },
+          last_record(home)
+        )
+      end
+    end
+
+    def test_a_failed_reader_is_recorded_as_failed
+      read("", status: 1) do |_, home, description|
+        assert_equal(
+          {
+            "session" => "session-1",
+            "file" => description,
+            "outcome" => "reader_failed"
+          },
+          last_record(home)
+        )
+      end
+    end
+
+    def test_a_read_outside_claude_code_records_no_session
+      read(response(REPORT)) do |_, home, description|
+        ENV.delete("CLAUDE_CODE_SESSION_ID")
+        ColdRead.run(description, home, claude: CLAUDE)
+
+        assert_nil last_record(home).fetch("session")
+      end
+    end
+
+    def test_a_read_through_a_linked_directory_records_the_real_path
+      read(response(REPORT)) do |_, home, description|
+        link = "#{File.dirname(home)}/link"
+        File.symlink(File.dirname(description), link)
+        ColdRead.run("#{link}/mr-description.md", home, claude: CLAUDE)
+
+        assert_equal description, last_record(home).fetch("file")
+      end
+    end
+
+    def test_a_malformed_report_is_recorded_as_invalid
+      read(response(REPORT.except("replay"))) do |_, home, _|
+        assert_equal "invalid_report", last_record(home).fetch("outcome")
+      end
+    end
+
+    def test_each_read_adds_a_record_with_its_time
+      read(response(REPORT)) do |_, home, description|
+        before = Time.now.tv_sec
+        ColdRead.run(description, home, claude: CLAUDE)
+        lines =
+          File.readlines("#{home}/.local/state/agent-guard/cold-reads.jsonl")
+        record = JSON.parse(lines.last)
+
+        assert_equal 2, lines.length
+        assert_includes before..Time.now.tv_sec, record.fetch("at")
+        assert_includes 0..5000, record.fetch("duration_ms")
       end
     end
 
@@ -223,6 +297,12 @@ module AgentHooks
       ]
     end
 
+    def last_record(home)
+      JSON.parse(
+        File.readlines("#{home}/.local/state/agent-guard/cold-reads.jsonl").last
+      ).except("at", "duration_ms")
+    end
+
     def not_sent(description)
       [1, "", "mr-cold-read: #{description} is missing or empty\n"]
     end
@@ -240,6 +320,7 @@ module AgentHooks
         ENV["CLAUDE_INVOCATION"] = "#{directory}/invocation"
         ENV["CLAUDE_RESPONSE"] = "#{directory}/response"
         ENV["CLAUDE_STATUS"] = status.to_s
+        ENV["CLAUDE_CODE_SESSION_ID"] = "session-1"
 
         result = ColdRead.run(description, "#{directory}/home", claude: CLAUDE)
         yield(
