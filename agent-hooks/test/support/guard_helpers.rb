@@ -261,19 +261,14 @@ module AgentHooks
               end
             "printf '%s' '#{lines.join}'; #{lines.empty? ? "" : "exit 1"}"
           end
+        lint = "#{bin}/change-writing-lint"
         File.write(
-          "#{bin}/change-writing-lint",
+          lint,
           "#!/bin/sh\nprintf 'arguments:%s\\n' \"$*\" > #{record}\n" \
             "[ \"$#\" -eq 0 ] && cat >> #{record}\n#{output}\n"
         )
-        File.chmod(0o755, "#{bin}/change-writing-lint")
-        path = ENV.fetch("PATH")
-        ENV["PATH"] = "#{bin}:#{path}"
-        begin
-          yield record
-        ensure
-          ENV["PATH"] = path
-        end
+        File.chmod(0o755, lint)
+        yield lint, record
       end
     end
 
@@ -290,6 +285,7 @@ module AgentHooks
       home: "/Users/agent",
       change_writing: false,
       cold_read: [],
+      lint: nil,
       **event
     )
       if change_writing
@@ -303,6 +299,7 @@ module AgentHooks
               command,
               cwd: cwd,
               home: session_home,
+              lint: lint,
               session_id: session,
               **event
             )
@@ -319,7 +316,8 @@ module AgentHooks
             },
             "cwd" => cwd
           }.merge(event.transform_keys(&:to_s)),
-          home
+          home,
+          lint: lint
         )
       [status, message]
     end

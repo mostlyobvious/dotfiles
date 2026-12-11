@@ -11,7 +11,7 @@ module AgentHooks
     CHANGE_WRITING_LOADED =
       "The change-writing skill below loads with this skill and counts as invoked; apply it. Base directory for this skill: "
 
-    def self.run(event, home)
+    def self.run(event, home, lint: nil)
       session = event["session_id"]
       case event.fetch("hook_event_name")
       when "SessionEnd"
@@ -45,7 +45,8 @@ module AgentHooks
             cwd: event.fetch("cwd"),
             repository: GitRepository.current(event.fetch("cwd")),
             program:
-              ShellCommand.parse(command, cwd: event.fetch("cwd"), home: home)
+              ShellCommand.parse(command, cwd: event.fetch("cwd"), home: home),
+            lint: lint
           )
         decision =
           Facts.update(home, session) do |facts|

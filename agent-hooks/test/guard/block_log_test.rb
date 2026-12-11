@@ -148,26 +148,28 @@ module AgentHooks
     end
 
     def test_a_linter_alert_is_recorded
-      with_linter(reporting: { "draft.md" => [alert(1, "Drop it.")] }) do
+      with_linter(reporting: { "draft.md" => [alert(1, "Drop it.")] }) do |lint|
         with_commit_message("Fix the importer\n") do |path|
           assert_equal %w[prose-lint],
-                       policies_after("git commit -F #{path}", skills: true)
+                       policies_after(
+                         "git commit -F #{path}",
+                         skills: true,
+                         lint: lint
+                       )
         end
       end
     end
 
     def test_an_unread_description_is_recorded
-      with_linter(reporting: {}) do
-        Dir.mktmpdir do |directory|
-          description = "#{directory}/mr-description.md"
-          File.write(description, "The importer stops at the first bad row.\n")
+      Dir.mktmpdir do |directory|
+        description = "#{directory}/mr-description.md"
+        File.write(description, "The importer stops at the first bad row.\n")
 
-          assert_equal %w[cold-read],
-                       policies_after(
-                         "mr-describe 42 #{description}",
-                         skills: true
-                       )
-        end
+        assert_equal %w[cold-read],
+                     policies_after(
+                       "mr-describe 42 #{description}",
+                       skills: true
+                     )
       end
     end
 
@@ -177,13 +179,13 @@ module AgentHooks
 
     private
 
-    def policies_after(command, skills: false)
+    def policies_after(command, skills: false, **options)
       with_session do |home, session|
         if skills
           change_writing(home, session)
           merge_request(home, session)
         end
-        call(command, home: home, session_id: session)
+        call(command, home: home, session_id: session, **options)
         blocks(home).map { |record| record["policy"] }
       end
     end

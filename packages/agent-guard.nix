@@ -34,8 +34,8 @@ stdenv.mkDerivation {
   postPatch = ''
     substituteInPlace lib/agent_hooks/guard/shell_command.rb \
       --replace-fail 'SHFMT = "shfmt"' 'SHFMT = "${lib.getExe shfmt}"'
-    substituteInPlace lib/agent_hooks/guard/policies.rb \
-      --replace-fail 'LINT = "change-writing-lint"' 'LINT = "${lib.getExe lint}"'
+    substituteInPlace bin/agent-guard \
+      --replace-fail 'lint: "change-writing-lint"' 'lint: "${lib.getExe lint}"'
   '';
 
   buildPhase = ''

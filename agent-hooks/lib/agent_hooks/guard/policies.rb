@@ -11,6 +11,7 @@ module AgentHooks
         :repository,
         :program,
         :facts,
+        :lint,
         keyword_init: true
       )
 
@@ -23,7 +24,6 @@ module AgentHooks
         "BLOCKED: commit messages, MR/PR descriptions, artifacts, and Linear prose require the change-writing skill first: invoke it with the Skill tool (pi: read its SKILL.md). For an MR/PR description, invoke it again after the latest description edit.\n"
       MERGE_REQUEST_SKILL_MESSAGE =
         "BLOCKED: MR/PR descriptions require the merge-request skill first: invoke it with the Skill tool (pi: read its SKILL.md).\n"
-      LINT = "change-writing-lint"
       LINEAR_WRITE = /\Amcp__.*linear__(?:save_|submit_diff_review)/i
       LINEAR_PROSE_KEYS = %w[body content description summary title].freeze
       ATTRIBUTION_MESSAGE =
@@ -719,11 +719,13 @@ module AgentHooks
         ALERT = /:(?<line>\d+):\d+:[\w.]+:(?<message>.*)\z/
 
         def self.call(context)
+          return unless context.lint
+
           alerts =
             context.program.commands.flat_map do |command|
               Attribution
                 .prose_files(command, context)
-                .flat_map { |path| alerts(path) }
+                .flat_map { |path| alerts(path, context.lint) }
             end
           return if alerts.empty?
 
@@ -734,12 +736,12 @@ module AgentHooks
           )
         end
 
-        def self.alerts(path)
+        def self.alerts(path, lint)
           output, error, status =
             if path.end_with?(".md")
-              Open3.capture3(LINT, path)
+              Open3.capture3(lint, path)
             else
-              Open3.capture3(LINT, stdin_data: File.read(path))
+              Open3.capture3(lint, stdin_data: File.read(path))
             end
           name = File.basename(path)
           alerts =
@@ -969,7 +971,6 @@ module AgentHooks
                        :Attribution,
                        :ProseLint,
                        :ColdRead,
-                       :LINT,
                        :Worktree
     end
 
