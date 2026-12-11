@@ -16,7 +16,7 @@ An MR description shares knowledge: it tells a reviewer from outside the work wh
 
 ## Procedure
 
-1. Read `../change-writing/SKILL.md`.
+1. Invoke the change-writing skill (pi: read `../change-writing/SKILL.md`).
 2. Inspect state:
    - `git status`
    - current branch and target branch
@@ -29,7 +29,7 @@ An MR description shares knowledge: it tells a reviewer from outside the work wh
 6. Draft the title and description from the why, the actual commits, and the diff, writing the description to `mr-description.md` in the scratchpad or another directory outside the repository. Put scope, exceptions, and risks after the worked example as compact bullets. Do not rely on the branch name alone.
 7. Preserve project template headings when present, and place the why sentence and problem section before them; otherwise use the format below.
 8. Check the draft against each primary rule, then reconcile the final diff and draft with the user's requested outcomes and exclusions. Run the change-writing Review Pass.
-9. Run `mr-cold-read <file>`. A reader who sees only the description lists what to cut, what points at your work instead of the change, what it could not follow, and prose it had to simulate, then replays one concrete input through the old and new behaviour. Apply every finding you agree with and rerun after each edit; publishing is blocked until the reader has read the current text and the user has replied since that read, so run it before presenting. For a comparison-heavy behaviour change, the step is done when REPLAY names the input, before result, after result, and cause; it writes MISSING for none of them; no SHAPE finding remains that you would act on; and the summary matches the why.
+9. Run `mr-cold-read <file>`. A reader who sees only the description lists what to cut, what points at your work instead of the change, what it could not follow, and prose it had to simulate, then replays one concrete input through the old and new behaviour. Apply every finding you agree with and rerun after each edit; after the last edit, invoke change-writing again. Publishing is blocked until the reader has read the current text and the user has replied since that read, so run it before presenting. For a comparison-heavy behaviour change, the step is done when REPLAY names the input, before result, after result, and cause; it writes MISSING for none of them; no SHAPE finding remains that you would act on; and the summary matches the why.
 10. Present the title, the description, the why quote with its source, and any reader finding you left unapplied, for approval before creating or updating, unless the user explicitly asked to submit without review. For an existing MR, start with `## Description changes` and up to three bullets naming the semantic changes. When wording changed substantially, show only the changed passages under `#### Current wording` and `#### Proposed wording`, indenting each passage as a blockquote; skip unchanged passages and raw unified diffs. Then write the complete description as message text between two `---` rules, outside any code fence, so the user reads the exact destination content rendered.
 11. When opening a GitLab MR, explicitly set squash-on-merge to false and verify it after creation.
 12. After pushing to a branch with an open MR, compare its description against the new diff and propose an update when they disagree.

@@ -5,7 +5,7 @@ description: Create a git commit following project conventions. Use this skill w
 
 # Commit
 
-Before drafting the message, read and apply `../change-writing/SKILL.md`.
+Before drafting the message, invoke the change-writing skill (pi: read `../change-writing/SKILL.md`) and apply it.
 
 ## Format
 
