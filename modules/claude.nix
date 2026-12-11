@@ -21,10 +21,8 @@ let
     ];
     text = builtins.readFile ./claude/mr-describe.sh;
   };
-  mrColdRead = pkgs.writeShellApplication {
-    name = "mr-cold-read";
-    runtimeInputs = [ config.programs.claude-code.package ];
-    text = builtins.readFile ./claude/mr-cold-read.sh;
+  mrColdRead = pkgs.callPackage ../packages/mr-cold-read.nix {
+    claude = config.programs.claude-code.package;
   };
   worktreeMrs = pkgs.writeShellApplication {
     name = "worktree-mrs";

@@ -94,6 +94,7 @@ module AgentHooks
     end
 
     def cold_read(home, session, file, **event)
+      record_read(home, File.expand_path(file, event.fetch(:cwd, Dir.pwd)))
       Guard.run(
         {
           "hook_event_name" => "PostToolUse",
@@ -105,6 +106,14 @@ module AgentHooks
         }.merge(event.transform_keys(&:to_s)),
         home
       )
+    end
+
+    def record_read(home, path)
+      return unless File.file?(path)
+
+      copy = ColdRead.copy(home, path)
+      FileUtils.mkdir_p(File.dirname(copy))
+      FileUtils.cp(path, copy)
     end
 
     def cold_read_blocked(*files)

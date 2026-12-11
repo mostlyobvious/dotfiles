@@ -753,7 +753,10 @@ module AgentHooks
               .commands
               .reject { |command| command.git_subcommand }
               .flat_map { |command| Attribution.prose_files(command, context) }
-          unread = files.reject { |path| Facts.cold_read?(context.facts, path) }
+          unread =
+            files.reject do |path|
+              AgentHooks::ColdRead.read?(context.home, path)
+            end
           unless unread.empty?
             return(
               Decision.new(

@@ -1,0 +1,5 @@
+#!/bin/sh
+for argument; do printf '%s\0' "$argument"; done >"$CLAUDE_INVOCATION"
+cat >>"$CLAUDE_INVOCATION"
+cat "$CLAUDE_RESPONSE"
+exit "$CLAUDE_STATUS"

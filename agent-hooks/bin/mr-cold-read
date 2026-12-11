@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+
+require_relative "../lib/agent_hooks/cold_read"
+
+unless ARGV.length == 1
+  $stderr.write("usage: mr-cold-read <file>\n")
+  exit 64
+end
+
+status, report, message =
+  AgentHooks::ColdRead.run(
+    ARGV.fetch(0),
+    ENV.fetch("HOME"),
+    claude: AgentHooks::ColdRead::CLAUDE
+  )
+$stderr.write(message)
+$stdout.write(report)
+exit status

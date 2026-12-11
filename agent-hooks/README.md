@@ -149,9 +149,11 @@ independent while preserving policy order:
    publishes: `mr-cold-read <file>` hands the description alone to a model
    with no session, diff, or tools, which lists what to cut, what points at
    the author's work, what it could not follow, and prose it had to simulate,
-   then replays one concrete input through the old and new behaviour; a completed
-   `mr-cold-read` records the file, and a later write or edit of it forgets
-   the read; publishing also waits for a user reply after the read, so a read
+   then replays one concrete input through the old and new behaviour; when the
+   model returns a complete report, `mr-cold-read` saves a copy of the text it
+   read under `~/.local/state/agent-guard/cold-read`, and the read counts only
+   while the description still matches that copy; findings never block;
+   publishing also waits for a user reply after the read, so a read
    that runs after approval returns its findings to the user first;
 10. require detached devenv startup from the worktree root;
 11. require Python project commands in managed worktrees to run through

@@ -5,7 +5,6 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::ColdRead*"
     cover "AgentHooks::Guard::Facts.observe"
-    cover "AgentHooks::Guard::Facts.cold_read?"
     cover "AgentHooks::Guard::Facts.unpresented?"
     cover "AgentHooks::Guard::Facts.prompt"
 
@@ -44,9 +43,27 @@ module AgentHooks
       end
     end
 
-    def test_a_rewrite_after_the_read_needs_another_read
-      published_after(%w[read Write skill]) do |result, description|
+    def test_a_shell_edit_after_the_read_needs_another_read
+      published_after(%w[read sed skill]) do |result, description|
         assert_equal cold_read_blocked(description), result
+      end
+    end
+
+    def test_a_read_that_did_not_finish_does_not_count
+      with_description do |description|
+        with_session do |home, session|
+          observe(home, session, "Bash", command: "mr-cold-read #{description}")
+          change_writing(home, session)
+          merge_request(home, session)
+          reply(home, session)
+
+          assert_equal cold_read_blocked(description),
+                       call(
+                         "mr-describe 42 #{description}",
+                         home: home,
+                         session_id: session
+                       )
+        end
       end
     end
 
@@ -78,6 +95,7 @@ module AgentHooks
     def test_a_read_in_a_command_chain_counts
       with_description do |description|
         with_session do |home, session|
+          record_read(home, description)
           observe(
             home,
             session,
@@ -320,7 +338,10 @@ module AgentHooks
               change_writing(home, session)
             when "reply"
               reply(home, session)
+            when "sed"
+              File.write(description, "The importer skips bad rows.\n")
             else
+              File.write(description, "The importer skips bad rows.\n")
               observe(home, session, step, file_path: description)
             end
           end
