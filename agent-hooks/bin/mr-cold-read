@@ -11,7 +11,8 @@ status, report, message =
   AgentHooks::ColdRead.run(
     ARGV.fetch(0),
     ENV.fetch("HOME"),
-    claude: AgentHooks::ColdRead::CLAUDE
+    claude: AgentHooks::ColdRead::CLAUDE,
+    session: ENV["CLAUDE_CODE_SESSION_ID"]
   )
 $stderr.write(message)
 $stdout.write(report)

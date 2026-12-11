@@ -80,14 +80,14 @@ module AgentHooks
         LISTS + %w[kept total comparison_required replay problem change]
     }.freeze
 
-    def self.run(file, home, claude:)
+    def self.run(file, home, claude:, session: nil)
       unless File.file?(file) && !File.zero?(file)
         return 1, "", "mr-cold-read: #{file} is missing or empty\n"
       end
 
       saved = "#{copy(home, file)}.report"
       if read?(home, file) && File.file?(saved)
-        record(home, file, "cached", nil, 0)
+        record(home, file, session, "cached", nil, 0)
         return 0, File.read(saved), ""
       end
 
@@ -125,6 +125,7 @@ module AgentHooks
       record(
         home,
         file,
+        session,
         outcome,
         report,
         Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started
@@ -153,10 +154,10 @@ module AgentHooks
       [0, File.read(saved), ""]
     end
 
-    def self.record(home, file, outcome, report, duration)
+    def self.record(home, file, session, outcome, report, duration)
       entry = {
         "at" => Time.now.tv_sec,
-        "session" => ENV["CLAUDE_CODE_SESSION_ID"],
+        "session" => session,
         "file" => File.realpath(file),
         "outcome" => outcome,
         "duration_ms" => duration

@@ -82,14 +82,24 @@ module AgentHooks
       read(response(REPORT)) do |first, home, description|
         reader_fails
 
-        assert_equal first, ColdRead.run(description, home, claude: CLAUDE)
+        assert_equal first,
+                     ColdRead.run(
+                       description,
+                       home,
+                       claude: CLAUDE,
+                       session: "session-2"
+                     )
         assert_equal(
-          { "outcome" => "cached", "duration_ms" => 0 },
+          {
+            "session" => "session-2",
+            "outcome" => "cached",
+            "duration_ms" => 0
+          },
           JSON.parse(
             File.readlines(
               "#{home}/.local/state/agent-guard/cold-reads.jsonl"
             ).last
-          ).slice("outcome", "duration_ms")
+          ).slice("session", "outcome", "duration_ms")
         )
       end
     end
@@ -194,7 +204,6 @@ module AgentHooks
 
     def test_a_read_outside_claude_code_records_no_session
       read(response(REPORT)) do |_, home, description|
-        ENV.delete("CLAUDE_CODE_SESSION_ID")
         ColdRead.run(description, home, claude: CLAUDE)
 
         assert_nil last_record(home).fetch("session")
@@ -359,9 +368,13 @@ module AgentHooks
         ENV["CLAUDE_INVOCATION"] = "#{directory}/invocation"
         ENV["CLAUDE_RESPONSE"] = "#{directory}/response"
         ENV["CLAUDE_STATUS"] = status.to_s
-        ENV["CLAUDE_CODE_SESSION_ID"] = "session-1"
-
-        result = ColdRead.run(description, "#{directory}/home", claude: CLAUDE)
+        result =
+          ColdRead.run(
+            description,
+            "#{directory}/home",
+            claude: CLAUDE,
+            session: "session-1"
+          )
         yield(
           result,
           "#{directory}/home",

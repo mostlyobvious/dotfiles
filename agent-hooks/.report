@@ -1,0 +1,12 @@
+CUT:
+  "I checked this by running" how the author checked
+HISTORY:
+  (none)
+UNCLEAR:
+  (none)
+SHAPE:
+  "The calculation counts the jobs" a worked example of one run
+KEEP 3 of 4 sentences
+REPLAY: input a file with one bad row; before the import stops; after the import skips the row; cause MISSING
+PROBLEM: One bad row stops an import.
+CHANGE: The importer skips bad rows.
