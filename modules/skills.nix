@@ -51,10 +51,6 @@
         from = "mattpocock";
         path = "engineering/prototype";
       };
-      tdd = {
-        from = "mattpocock";
-        path = "engineering/tdd";
-      };
       improve-codebase-architecture = {
         from = "mattpocock";
         path = "engineering/improve-codebase-architecture";
