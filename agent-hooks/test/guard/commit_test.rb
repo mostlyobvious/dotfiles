@@ -187,6 +187,18 @@ module AgentHooks
       assert_equal [0, ""], call("git commit --fixup=HEAD")
     end
 
+    def test_commit_reusing_a_message_keeps_it
+      assert_equal [0, ""], call("git commit -q -C c4cff6e")
+    end
+
+    def test_commit_reusing_a_message_by_long_option_keeps_it
+      assert_equal [0, ""], call("git commit --reuse-message c4cff6e")
+    end
+
+    def test_commit_reusing_an_attached_message_keeps_it
+      assert_equal [0, ""], call("git commit --reuse-message=c4cff6e")
+    end
+
     private
 
     def unchecked_message(path)
