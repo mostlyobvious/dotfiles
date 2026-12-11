@@ -4,6 +4,7 @@ module AgentHooks
   class CommitPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Commit*"
+    cover "AgentHooks::Guard::Policies.written_commit?"
 
     def test_commit_message_comes_from_a_file
       assert_equal [2, COMMIT_FILE_MESSAGE],
@@ -180,6 +181,10 @@ module AgentHooks
 
     def test_no_edit_commit_keeps_its_message
       assert_equal [0, ""], call("git commit --no-edit")
+    end
+
+    def test_fixup_commit_with_attached_target_keeps_its_message
+      assert_equal [0, ""], call("git commit --fixup=HEAD")
     end
 
     private

@@ -105,6 +105,14 @@ module AgentHooks
         ShellCommand.parse(File.read(path)).commands
       end
 
+      def self.written_commit?(command)
+        command.git_subcommand == "commit" &&
+          command.git_arguments.none? do |argument|
+            argument == "--no-edit" || argument == "--fixup" ||
+              argument.start_with?("--fixup=")
+          end
+      end
+
       def self.worktree_creation_message(context)
         if context.event.key?("host")
           PI_WORKTREE_MESSAGE
@@ -526,10 +534,7 @@ module AgentHooks
             end
           commit =
             context.program.commands.any? do |command|
-              command.git_subcommand == "commit" &&
-                !command.git_arguments.any? do |argument|
-                  argument == "--no-edit" || argument == "--fixup"
-                end
+              Policies.written_commit?(command)
             end
           unless artifact || linear_publication?(context.event) || publishes ||
                    commit
@@ -606,10 +611,7 @@ module AgentHooks
         def self.call(context)
           command =
             context.program.commands.find do |candidate|
-              candidate.git_subcommand == "commit" &&
-                candidate.git_arguments.none? do |argument|
-                  argument == "--fixup" || argument == "--no-edit"
-                end
+              Policies.written_commit?(candidate)
             end
           return unless command
 

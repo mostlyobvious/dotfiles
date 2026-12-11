@@ -141,7 +141,9 @@ independent while preserving policy order:
    Artifact publication, and Linear prose publication; an MR description
    file (`mr-describe`'s argument, or any `*desc*.md` for other MR commands)
    written or edited after the skill's last use blocks until the skill is
-   used again; MR/PR publication also requires the merge-request skill;
+   used again; MR/PR publication also requires the merge-request skill; a
+   commit with `--no-edit`, `--fixup <commit>`, or `--fixup=<commit>` keeps
+   Git's message and needs neither the skill nor a message file;
 6. require commit message files and validate their format;
 7. reject Claude or Anthropic credit (co-author trailers, "Generated with
    Claude Code") in a commit command, in a file passed with `-F`, in the

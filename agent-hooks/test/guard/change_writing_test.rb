@@ -9,6 +9,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.merge_request?"
     cover "AgentHooks::Guard::Facts.description_edited?"
     cover "AgentHooks::Guard::Policies.script_commands"
+    cover "AgentHooks::Guard::Policies.written_commit?"
 
     def test_commit_requires_change_writing
       assert_equal [2, CHANGE_WRITING_MESSAGE],
@@ -602,6 +603,10 @@ module AgentHooks
 
     def test_fixup_commit_does_not_require_change_writing
       assert_equal [0, ""], call("git commit --fixup abc123")
+    end
+
+    def test_fixup_commit_with_attached_target_does_not_require_change_writing
+      assert_equal [0, ""], call("git commit -q --fixup=abc123")
     end
 
     def test_no_edit_commit_does_not_require_change_writing
