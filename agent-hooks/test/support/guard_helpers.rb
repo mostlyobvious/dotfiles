@@ -25,7 +25,7 @@ module AgentHooks
     COMMIT_FILE_MESSAGE =
       "BLOCKED: write commit messages to a file and pass it with git commit -F.\n"
     MR_SCRIPT_MESSAGE =
-      "BLOCKED: open GitLab merge requests through a shell script that reads the approved description from a file.\n"
+      "BLOCKED: open GitLab merge requests through a shell script that passes the approved file with --description-file <file>.\n"
     MR_SQUASH_MESSAGE =
       "BLOCKED: GitLab merge request creation requires --squash-before-merge=false.\n"
     DEVENV_DETACH_MESSAGE =

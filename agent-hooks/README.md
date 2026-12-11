@@ -135,7 +135,7 @@ independent while preserving policy order:
    commands that discard local work remain blocked; the exact blocked command
    passes after the user's next message is `go`, and a `go` given before the
    first attempt unlocks one hard reset or one push to a protected branch;
-3. require GitLab MR creation through a script with squash disabled;
+3. require GitLab MR creation through a script that passes the description with `--description-file` and disables squash;
 4. reject in-place shell edits;
 5. require the change-writing skill before commits, MR/PR publication,
    Artifact publication, and Linear prose publication; an MR description

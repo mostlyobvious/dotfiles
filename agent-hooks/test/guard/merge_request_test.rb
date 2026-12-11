@@ -35,6 +35,25 @@ module AgentHooks
       end
     end
 
+    def test_gitlab_merge_request_script_passes_the_description_file
+      Dir.mktmpdir do |directory|
+        description = "#{directory}/mr-description.md"
+        File.write(description, "Explain why.\n")
+        File.write(
+          "#{directory}/publish.sh",
+          "glab mr create --description-file #{description} --squash-before-merge=false\n"
+        )
+
+        assert_equal [0, ""],
+                     call(
+                       "./publish.sh",
+                       cwd: directory,
+                       change_writing: true,
+                       cold_read: [description]
+                     )
+      end
+    end
+
     def test_gitlab_merge_request_script_after_another_command_is_guarded
       Dir.mktmpdir do |directory|
         File.write("#{directory}/publish.sh", "glab mr create\n")

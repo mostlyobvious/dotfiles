@@ -34,7 +34,7 @@ module AgentHooks
     def test_inline_merge_request_description_is_blocked
       command = "glab mr update 42 --description=ready"
       reason =
-        "passes an MR description inline. Use mr-describe <iid> <file> to update one, or a shell script that reads the file to create one."
+        "passes an MR description inline. Use mr-describe <iid> <file> to update one, or --description-file <file> in the required creation script."
 
       assert_equal policy_blocked(command, reason), call(command)
     end
@@ -42,15 +42,30 @@ module AgentHooks
     def test_short_inline_merge_request_description_is_blocked
       command = "glab mr create -d ready"
       reason =
-        "passes an MR description inline. Use mr-describe <iid> <file> to update one, or a shell script that reads the file to create one."
+        "passes an MR description inline. Use mr-describe <iid> <file> to update one, or --description-file <file> in the required creation script."
 
       assert_equal policy_blocked(command, reason), call(command)
+    end
+
+    def test_creating_script_uses_description_file_instead_of_substitution
+      Dir.mktmpdir do |directory|
+        File.write(
+          "#{directory}/publish.sh",
+          "glab mr create --squash-before-merge=false --description \"$(cat mr-description.md)\"\n"
+        )
+        command = "./publish.sh"
+        reason =
+          "passes an MR description inline. Use mr-describe <iid> <file> to update one, or --description-file <file> in the required creation script."
+
+        assert_equal policy_blocked(command, reason),
+                     call(command, cwd: directory, change_writing: true)
+      end
     end
 
     def test_separate_inline_merge_request_description_is_blocked
       command = "glab mr update 42 --description ready"
       reason =
-        "passes an MR description inline. Use mr-describe <iid> <file> to update one, or a shell script that reads the file to create one."
+        "passes an MR description inline. Use mr-describe <iid> <file> to update one, or --description-file <file> in the required creation script."
 
       assert_equal policy_blocked(command, reason), call(command)
     end
