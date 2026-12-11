@@ -1,17 +1,9 @@
-{ ... }:
+{ config, ... }:
 
+let
+  skills = config.lib.file.mkOutOfStoreSymlink "${config.my.dotfilesDir}/skills";
+in
 {
-  programs.agent-skills = {
-    enable = true;
-
-    sources.local = {
-      path = ../skills;
-      filter.maxDepth = 1;
-    };
-
-    skills.enableAll = [ "local" ];
-
-    targets.claude.enable = true;
-    targets.pi.enable = true;
-  };
+  home.file.".claude/skills".source = skills;
+  home.file.".pi/agent/skills".source = skills;
 }

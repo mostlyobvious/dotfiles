@@ -18,12 +18,6 @@
     # nix.enable = false; this module wires in the Determinate integration.
     determinate.url = "github:DeterminateSystems/determinate";
 
-    # Declarative agent-skill management (discovery, prefixing, both-agent targets).
-    agent-skills = {
-      url = "github:Kyure-A/agent-skills-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     llm-agents = {
       url = "github:numtide/llm-agents.nix";
       inputs.nixpkgs.follows = "nixpkgs";

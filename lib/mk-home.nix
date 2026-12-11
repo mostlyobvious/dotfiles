@@ -22,8 +22,5 @@ home-manager.lib.homeManagerConfiguration {
     username = user;
     inherit inputs;
   };
-  modules = [
-    inputs.agent-skills.homeManagerModules.default
-  ]
-  ++ modules;
+  inherit modules;
 }
