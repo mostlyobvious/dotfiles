@@ -51,11 +51,11 @@
         "secretspec-nixpkgs": "secretspec-nixpkgs"
       },
       "locked": {
-        "lastModified": 1796927711,
-        "narHash": "sha256-+o/4KLa7GxJVneZkq0d1DpCnQjySq3bn6Vg+xNqJ6Ds=",
+        "lastModified": 1797003011,
+        "narHash": "sha256-vski0M8X+XwRzj+rSodLmFv1gEM40gwI0qp2AzX0PQg=",
         "ref": "refs/heads/main",
-        "rev": "cec3519ea228e9296681bf02700df27240e02054",
-        "revCount": 29,
+        "rev": "733368245572a5a0327342a2a163bae0665bece9",
+        "revCount": 30,
         "type": "git",
         "url": "ssh://git@github.com/mostlyobvious/chattermill.git"
       },
