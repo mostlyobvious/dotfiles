@@ -85,6 +85,36 @@ module AgentHooks
       end
     end
 
+    {
+      "long option" => "--file %s",
+      "attached long option" => "--file=%s",
+      "combined short options" => "-aF %s"
+    }.each do |name, option|
+      define_method(
+        "test_trailer_in_a_message_file_given_by_#{name.tr(" ", "_")}_is_blocked"
+      ) do
+        with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
+          assert_equal [2, ATTRIBUTION_MESSAGE],
+                       call(
+                         "git commit #{format(option, path)}",
+                         change_writing: true
+                       )
+        end
+      end
+    end
+
+    def test_grep_with_a_fixed_string_file_that_credits_claude_is_allowed
+      with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
+        assert_equal [0, ""], call("grep -F #{path} notes.txt")
+      end
+    end
+
+    def test_git_grep_for_a_fixed_string_that_names_a_crediting_file_is_allowed
+      with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
+        assert_equal [0, ""], call("git grep -F #{path}")
+      end
+    end
+
     def test_reading_a_file_that_credits_claude_is_allowed
       with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
         assert_equal [0, ""], call("cat #{path}")

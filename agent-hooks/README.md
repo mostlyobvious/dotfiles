@@ -154,7 +154,7 @@ independent while preserving policy order:
    message file;
 6. require commit message files and validate their format;
 7. reject Claude or Anthropic credit (co-author trailers, "Generated with
-   Claude Code") in a commit command, in a file passed with `-F`, in the
+   Claude Code") in a commit command, in a commit message file (`-F`, `--file`, or a combined flag such as `-aF`), in the
    file given to `mr-describe` or `--description-file`, and in such files
    named by an MR script;
 8. pass those same files through the change-writing linter, Markdown files by

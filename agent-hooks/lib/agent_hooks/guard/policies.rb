@@ -699,7 +699,7 @@ module AgentHooks
           problems
         end
 
-        private_class_method :message_path, :problems
+        private_class_method :problems
       end
 
       module Attribution
@@ -724,9 +724,10 @@ module AgentHooks
           else
             nil
           end
-          index = command.arguments.index("-F")
-          message = command.arguments.at(index + 1) if index
-          files << message if message
+          if command.git_subcommand == "commit"
+            message = Commit.message_path(command.git_arguments)
+            files << message if message
+          end
           Policies
             .script_commands(context, command)
             .each { |inner| files.concat(description_files(inner)) }
