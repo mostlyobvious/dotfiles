@@ -39,22 +39,21 @@ module AgentHooks
 
     def test_commit_without_attribution_is_allowed
       with_commit_message("Document hook policy\n\nExplain why.\n") do |path|
-        assert_equal [0, ""],
-                     call("git commit -F #{path}", change_writing: true)
+        assert_equal [0, ""], call("git commit -F #{path}", skills: true)
       end
     end
 
     def test_trailer_inside_the_message_file_is_blocked
       with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
         assert_equal [2, ATTRIBUTION_MESSAGE],
-                     call("git commit -F #{path}", change_writing: true)
+                     call("git commit -F #{path}", skills: true)
       end
     end
 
     def test_footer_inside_the_message_file_is_blocked
       with_commit_message("Document hook policy\n\n#{FOOTER}\n") do |path|
         assert_equal [2, ATTRIBUTION_MESSAGE],
-                     call("git commit -F #{path}", change_writing: true)
+                     call("git commit -F #{path}", skills: true)
       end
     end
 
@@ -66,11 +65,7 @@ module AgentHooks
         )
 
         assert_equal [2, ATTRIBUTION_MESSAGE],
-                     call(
-                       "git commit -F message",
-                       cwd: directory,
-                       change_writing: true
-                     )
+                     call("git commit -F message", cwd: directory, skills: true)
       end
     end
 
@@ -81,7 +76,7 @@ module AgentHooks
     def test_message_file_after_other_options_is_still_read
       with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
         assert_equal [2, ATTRIBUTION_MESSAGE],
-                     call("git commit --quiet -F #{path}", change_writing: true)
+                     call("git commit --quiet -F #{path}", skills: true)
       end
     end
 
@@ -95,10 +90,7 @@ module AgentHooks
       ) do
         with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
           assert_equal [2, ATTRIBUTION_MESSAGE],
-                       call(
-                         "git commit #{format(option, path)}",
-                         change_writing: true
-                       )
+                       call("git commit #{format(option, path)}", skills: true)
         end
       end
     end
@@ -143,7 +135,7 @@ module AgentHooks
         File.write(description, "## Why\n\n#{FOOTER}\n")
 
         assert_equal [2, ATTRIBUTION_MESSAGE],
-                     call("mr-describe 42 #{description}", change_writing: true)
+                     call("mr-describe 42 #{description}", skills: true)
       end
     end
 
@@ -155,7 +147,7 @@ module AgentHooks
         assert_equal [2, ATTRIBUTION_MESSAGE],
                      call(
                        "glab mr update 42 --description-file #{description}",
-                       change_writing: true
+                       skills: true
                      )
       end
     end
@@ -168,17 +160,14 @@ module AgentHooks
         assert_equal [2, ATTRIBUTION_MESSAGE],
                      call(
                        "glab mr update 42 --description-file=#{description}",
-                       change_writing: true
+                       skills: true
                      )
       end
     end
 
     def test_dangling_description_file_option_is_allowed
       assert_equal [0, ""],
-                   call(
-                     "glab mr update 42 --description-file",
-                     change_writing: true
-                   )
+                   call("glab mr update 42 --description-file", skills: true)
     end
 
     def test_description_file_read_by_a_script_is_blocked
@@ -190,7 +179,7 @@ module AgentHooks
         )
 
         assert_equal [2, ATTRIBUTION_MESSAGE],
-                     call("./publish.sh", cwd: directory, change_writing: true)
+                     call("./publish.sh", cwd: directory, skills: true)
       end
     end
 
@@ -202,13 +191,12 @@ module AgentHooks
           "glab mr update 42 --description-file mr-description.md\n"
         )
 
-        assert_equal [0, ""],
-                     call("./publish", cwd: directory, change_writing: true)
+        assert_equal [0, ""], call("./publish", cwd: directory, skills: true)
       end
     end
 
     def test_missing_script_is_allowed
-      assert_equal [0, ""], call("./missing.sh", change_writing: true)
+      assert_equal [0, ""], call("./missing.sh", skills: true)
     end
 
     def test_clean_description_file_is_allowed
@@ -219,15 +207,14 @@ module AgentHooks
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 #{description}",
-                       change_writing: true,
-                       cold_read: [description]
+                       skills: true,
+                       presented: [description]
                      )
       end
     end
 
     def test_missing_description_file_is_allowed
-      assert_equal [0, ""],
-                   call("mr-describe 42 /tmp/missing.md", change_writing: true)
+      assert_equal [0, ""], call("mr-describe 42 /tmp/missing.md", skills: true)
     end
   end
 end

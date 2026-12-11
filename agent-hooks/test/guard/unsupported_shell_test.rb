@@ -248,10 +248,7 @@ module AgentHooks
 
     def test_heredoc_commit_message_still_needs_a_file
       assert_equal [2, COMMIT_FILE_MESSAGE],
-                   call(
-                     "git commit -F - <<'EOF'\nSubject\nEOF\n",
-                     change_writing: true
-                   )
+                   call("git commit -F - <<'EOF'\nSubject\nEOF\n", skills: true)
     end
   end
 end

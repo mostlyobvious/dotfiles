@@ -12,7 +12,7 @@ module AgentHooks
     def test_description_no_fresh_reader_has_read_is_blocked
       with_description do |description|
         assert_equal cold_read_blocked(description),
-                     call("mr-describe 42 #{description}", change_writing: true)
+                     call("mr-describe 42 #{description}", skills: true)
       end
     end
 
@@ -21,8 +21,8 @@ module AgentHooks
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 #{description}",
-                       change_writing: true,
-                       cold_read: [description]
+                       skills: true,
+                       presented: [description]
                      )
       end
     end
@@ -32,8 +32,8 @@ module AgentHooks
         assert_equal cold_read_blocked(description),
                      call(
                        "mr-describe 42 #{description}",
-                       change_writing: true,
-                       cold_read: ["#{description}.bak"]
+                       skills: true,
+                       presented: ["#{description}.bak"]
                      )
       end
     end
@@ -250,7 +250,7 @@ module AgentHooks
           command = "mr-describe 42 #{first} && mr-describe 43 #{second}"
 
           assert_equal cold_read_blocked(first, second),
-                       call(command, change_writing: true)
+                       call(command, skills: true)
         end
       end
     end
@@ -261,7 +261,7 @@ module AgentHooks
           command = "mr-describe 42 #{first} && mr-describe 43 #{second}"
 
           assert_equal cold_read_blocked(second),
-                       call(command, change_writing: true, cold_read: [first])
+                       call(command, skills: true, presented: [first])
         end
       end
     end
@@ -272,11 +272,7 @@ module AgentHooks
           command = "mr-describe 42 #{first} && mr-describe 43 #{second}"
 
           assert_equal [0, ""],
-                       call(
-                         command,
-                         change_writing: true,
-                         cold_read: [first, second]
-                       )
+                       call(command, skills: true, presented: [first, second])
         end
       end
     end
@@ -287,7 +283,7 @@ module AgentHooks
           command = "git commit -F #{message} && mr-describe 42 #{description}"
 
           assert_equal cold_read_blocked(description),
-                       call(command, change_writing: true)
+                       call(command, skills: true)
         end
       end
     end
@@ -300,21 +296,18 @@ module AgentHooks
           "glab mr create --squash-before-merge=false --description-file #{description}\n"
         )
 
-        assert_equal cold_read_blocked(description),
-                     call(script, change_writing: true)
+        assert_equal cold_read_blocked(description), call(script, skills: true)
       end
     end
 
     def test_commit_message_needs_no_read
       with_commit_message("Document hook policy\n") do |path|
-        assert_equal [0, ""],
-                     call("git commit -F #{path}", change_writing: true)
+        assert_equal [0, ""], call("git commit -F #{path}", skills: true)
       end
     end
 
     def test_missing_description_needs_no_read
-      assert_equal [0, ""],
-                   call("mr-describe 42 /tmp/missing.md", change_writing: true)
+      assert_equal [0, ""], call("mr-describe 42 /tmp/missing.md", skills: true)
     end
 
     private

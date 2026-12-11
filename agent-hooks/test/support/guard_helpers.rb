@@ -283,18 +283,18 @@ module AgentHooks
       command,
       cwd: "/tmp/repository",
       home: "/Users/agent",
-      change_writing: false,
-      cold_read: [],
+      skills: false,
+      presented: [],
       lint: nil,
       **event
     )
-      if change_writing
+      if skills
         return(
           with_session do |session_home, session|
             change_writing(session_home, session)
             merge_request(session_home, session)
-            cold_read.each { |file| cold_read(session_home, session, file) }
-            reply(session_home, session)
+            presented.each { |file| cold_read(session_home, session, file) }
+            reply(session_home, session) if presented.any?
             call(
               command,
               cwd: cwd,

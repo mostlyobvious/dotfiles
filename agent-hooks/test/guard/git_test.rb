@@ -58,7 +58,7 @@ module AgentHooks
           "passes an MR description inline. Use mr-describe <iid> <file> to update one, or --description-file <file> in the required creation script."
 
         assert_equal policy_blocked(command, reason),
-                     call(command, cwd: directory, change_writing: true)
+                     call(command, cwd: directory, skills: true)
       end
     end
 

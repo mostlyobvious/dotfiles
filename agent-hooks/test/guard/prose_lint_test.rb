@@ -15,11 +15,7 @@ module AgentHooks
                          - message:3 Drop it.
                          Revise it, then retry.
                        TEXT
-                       call(
-                         "git commit -F #{path}",
-                         change_writing: true,
-                         lint: lint
-                       )
+                       call("git commit -F #{path}", skills: true, lint: lint)
         end
       end
     end
@@ -34,11 +30,7 @@ module AgentHooks
                          - message:4 Second.
                          Revise it, then retry.
                        TEXT
-                       call(
-                         "git commit -F #{path}",
-                         change_writing: true,
-                         lint: lint
-                       )
+                       call("git commit -F #{path}", skills: true, lint: lint)
         end
       end
     end
@@ -52,11 +44,7 @@ module AgentHooks
                          - message:2 Drop it.
                          Revise it, then retry.
                        TEXT
-                       call(
-                         "git commit -F #{path}",
-                         change_writing: true,
-                         lint: lint
-                       )
+                       call("git commit -F #{path}", skills: true, lint: lint)
         end
       end
     end
@@ -65,11 +53,7 @@ module AgentHooks
       with_linter(reporting: {}) do |lint|
         with_commit_message(MESSAGE) do |path|
           assert_equal [0, ""],
-                       call(
-                         "git commit -F #{path}",
-                         change_writing: true,
-                         lint: lint
-                       )
+                       call("git commit -F #{path}", skills: true, lint: lint)
         end
       end
     end
@@ -77,7 +61,7 @@ module AgentHooks
     def test_commit_message_reaches_the_linter_as_a_draft
       with_linter(reporting: {}) do |lint, record|
         with_commit_message(MESSAGE) do |path|
-          call("git commit -F #{path}", change_writing: true, lint: lint)
+          call("git commit -F #{path}", skills: true, lint: lint)
 
           assert_equal "arguments:\n#{MESSAGE}", File.read(record)
         end
@@ -89,11 +73,7 @@ module AgentHooks
         Dir.mktmpdir do |directory|
           description = "#{directory}/mr-description.md"
           File.write(description, "The problem we're solving is that.\n")
-          call(
-            "mr-describe 42 #{description}",
-            change_writing: true,
-            lint: lint
-          )
+          call("mr-describe 42 #{description}", skills: true, lint: lint)
 
           assert_equal "arguments:#{description}\n", File.read(record)
         end
@@ -108,19 +88,14 @@ module AgentHooks
                          - message: the linter failed: vale: unknown style
                          Revise it, then retry.
                        TEXT
-                       call(
-                         "git commit -F #{path}",
-                         change_writing: true,
-                         lint: lint
-                       )
+                       call("git commit -F #{path}", skills: true, lint: lint)
         end
       end
     end
 
     def test_a_guard_run_without_a_linter_allows_the_commit
       with_commit_message(MESSAGE) do |path|
-        assert_equal [0, ""],
-                     call("git commit -F #{path}", change_writing: true)
+        assert_equal [0, ""], call("git commit -F #{path}", skills: true)
       end
     end
 
@@ -129,7 +104,7 @@ module AgentHooks
         assert_equal [0, ""],
                      call(
                        "git commit -F #{path}",
-                       change_writing: true,
+                       skills: true,
                        lint: "/nonexistent/change-writing-lint"
                      )
       end
