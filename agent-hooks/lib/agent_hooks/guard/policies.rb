@@ -604,14 +604,21 @@ module AgentHooks
             end
           return unless command
 
-          path = message_path(command.git_arguments, context.cwd)
-          unless path
+          path = message_path(command.git_arguments)
+          if path.nil? || path == "-"
             return Decision.new(status: 2, message: COMMIT_FILE_MESSAGE)
           end
-          unless File.file?(path)
-            return Decision.new(status: 2, message: COMMIT_FILE_MESSAGE)
+          file = File.expand_path(path, context.cwd)
+          unless File.file?(file)
+            return(
+              Decision.new(
+                status: 2,
+                message:
+                  "BLOCKED: agent-guard checks the commit message before the command runs, so #{path} must already exist at a literal path. Write the message file first, then run git commit -F with that literal path in a separate command.\n"
+              )
+            )
           end
-          problems = problems(File.read(path))
+          problems = problems(File.read(file))
           return if problems.empty?
 
           Decision.new(
@@ -621,10 +628,16 @@ module AgentHooks
           )
         end
 
-        def self.message_path(arguments, cwd)
-          index = arguments.index("-F")
-          path = arguments.at(index + 1) if index
-          File.expand_path(path, cwd) if path
+        def self.message_path(arguments)
+          arguments.each_with_index do |argument, index|
+            if argument.start_with?("--file=")
+              return argument.delete_prefix("--file=")
+            end
+            if argument == "--file" || /\A-[a-zA-Z]*F\z/.match?(argument)
+              return arguments.at(index + 1)
+            end
+          end
+          nil
         end
 
         def self.problems(message)

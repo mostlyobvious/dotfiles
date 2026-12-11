@@ -37,9 +37,41 @@ module AgentHooks
                    call("git commit -F -", change_writing: true)
     end
 
-    def test_commit_message_file_must_exist
-      assert_equal [2, COMMIT_FILE_MESSAGE],
-                   call("git commit -F /missing/message", change_writing: true)
+    def test_commit_message_file_named_by_a_variable_must_be_literal
+      assert_equal [2, unchecked_message("$S/message")],
+                   call(
+                     "S=/tmp; git commit -F $S/message",
+                     change_writing: true
+                   )
+    end
+
+    def test_commit_message_file_written_in_the_same_command_comes_first
+      assert_equal [2, unchecked_message("/missing/message")],
+                   call(
+                     "printf 'Ready\\n' > /missing/message && git commit -F /missing/message",
+                     change_writing: true
+                   )
+    end
+
+    def test_commit_message_flag_can_close_a_group_of_short_options
+      with_commit_message("Document hook policy\n") do |path|
+        assert_equal [0, ""],
+                     call("git commit -qF #{path}", change_writing: true)
+      end
+    end
+
+    def test_commit_message_file_can_use_the_long_option
+      with_commit_message("Document hook policy\n") do |path|
+        assert_equal [0, ""],
+                     call("git commit --file #{path}", change_writing: true)
+      end
+    end
+
+    def test_commit_message_file_can_join_the_long_option
+      with_commit_message("Document hook policy\n") do |path|
+        assert_equal [0, ""],
+                     call("git commit --file=#{path}", change_writing: true)
+      end
     end
 
     def test_commit_message_flag_requires_a_path
@@ -148,6 +180,12 @@ module AgentHooks
 
     def test_no_edit_commit_keeps_its_message
       assert_equal [0, ""], call("git commit --no-edit")
+    end
+
+    private
+
+    def unchecked_message(path)
+      "BLOCKED: agent-guard checks the commit message before the command runs, so #{path} must already exist at a literal path. Write the message file first, then run git commit -F with that literal path in a separate command.\n"
     end
   end
 end
