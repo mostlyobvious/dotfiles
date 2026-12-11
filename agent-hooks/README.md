@@ -63,8 +63,8 @@ For pi, [`modules/pi.nix`](../modules/pi.nix) adds both executables to pi's
 `~/.pi/agent/extensions`. Pi loads
 [`agent-guard.ts`](../config/pi/extensions/agent-guard.ts), which translates pi
 events into the same JSON the Claude Code hooks send: the prompt, Bash and
-Linear MCP calls, Bash, Write and Edit results, a read of the change-writing
-or merge-request skill as a Skill result, and session end. It invokes the
+Linear MCP calls, Bash, Write and Edit results, a read of the change-writing,
+merge-request, or commit skill as a Skill result, and session end. It invokes the
 appropriate executable by name and injects guard reminders into tool results.
 Its `enter_worktree` tool creates or reuses the managed worktree, then forks
 the current pi session there so later commands start in the worktree.
@@ -92,7 +92,10 @@ builds and activates the packages through Home Manager.
    `agent_guard.block` events.
 2. A post-tool event recognizes actions that require a follow-up, such as a Git
    push or an edit to `mr-description.md`, and returns additional context to the
-   agent.
+   agent. A use of the commit or merge-request skill returns the text of
+   `~/.claude/skills/change-writing/SKILL.md` instead and counts as a use of
+   change-writing, so agents skip a separate Skill call that they often
+   forgot before a commit.
 3. Prompt, post-tool, post-compact and session-end events update the session's
    facts. pi sends post-compact after compaction summarizes earlier skill
    reads, so the skills must be read again; Claude Code re-attaches invoked

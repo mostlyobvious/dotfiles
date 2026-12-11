@@ -4,6 +4,7 @@ module AgentHooks
   class WorktreePolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Worktree*"
+    cover "AgentHooks::Guard.run"
     cover "AgentHooks::Guard::Policies.worktree_creation_message"
     cover "AgentHooks::Guard::Policies.worktree_entry_message"
 

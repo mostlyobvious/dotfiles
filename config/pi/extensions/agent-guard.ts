@@ -12,7 +12,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { worktreeEventForToolResult } from "./lib/agent-worktree-events.mjs";
 
-const guardedSkillPath = /(?:^|\/)skills\/(change-writing|merge-request)\/SKILL\.md$/;
+const guardedSkillPath = /(?:^|\/)skills\/(change-writing|merge-request|commit)\/SKILL\.md$/;
 const linearToolName = /^mcp__.*linear__/i;
 
 function run(executable: string, event: Record<string, unknown>) {

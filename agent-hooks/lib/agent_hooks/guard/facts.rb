@@ -47,8 +47,7 @@ module AgentHooks
         when "Skill"
           case input["skill"]
           when "change-writing"
-            facts["change_writing"] = true
-            facts.delete("edits")
+            change_writing(facts)
           when "merge-request"
             facts["merge_request"] = true
           end
@@ -74,6 +73,11 @@ module AgentHooks
               end
             end
         end
+      end
+
+      def self.change_writing(facts)
+        facts["change_writing"] = true
+        facts.delete("edits")
       end
 
       def self.devenv_roots(facts)

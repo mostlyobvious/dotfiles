@@ -16,7 +16,7 @@ An MR description shares knowledge: it tells a reviewer from outside the work wh
 
 ## Procedure
 
-1. Invoke the change-writing skill (pi: read `../change-writing/SKILL.md`).
+1. Apply the change-writing skill, which loads with this one.
 2. Inspect state:
    - `git status`
    - current branch and target branch

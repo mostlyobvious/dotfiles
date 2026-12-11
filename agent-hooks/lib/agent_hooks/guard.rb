@@ -10,6 +10,8 @@ module AgentHooks
       "If the pushed branch has an open MR, compare its description with the new diff and propose an update when they disagree (merge-request skill)."
     REVIEW_REMINDER =
       "Run the change-writing Review Pass on mr-description.md, then mr-cold-read on it, before presenting it for approval."
+    CHANGE_WRITING_LOADED =
+      "The change-writing skill below loads with this skill and counts as invoked; apply it. Base directory for this skill: "
 
     def self.run(event, home)
       session = event["session_id"]
@@ -27,8 +29,12 @@ module AgentHooks
         end
         [0, "", nil]
       when "PostToolUse"
-        Facts.update(home, session) { |facts| Facts.observe(facts, event) }
-        [0, "", reminder(event)]
+        skill = change_writing_skill(event, home)
+        Facts.update(home, session) do |facts|
+          Facts.observe(facts, event)
+          Facts.change_writing(facts) if skill
+        end
+        [0, "", skill ? reminder_output(skill) : reminder(event)]
       else
         command = event.fetch("tool_input")["command"]
         context =
@@ -89,6 +95,20 @@ module AgentHooks
       end
     end
 
+    def self.change_writing_skill(event, home)
+      return unless event["tool_name"] == "Skill"
+      unless %w[commit merge-request].include?(
+               event.fetch("tool_input")["skill"]
+             )
+        return
+      end
+
+      directory = "#{home}/.claude/skills/change-writing"
+      return unless File.file?("#{directory}/SKILL.md")
+
+      "#{CHANGE_WRITING_LOADED}#{directory}\n\n#{File.read("#{directory}/SKILL.md")}"
+    end
+
     def self.reminder_output(message)
       {
         "hookSpecificOutput" => {
@@ -98,7 +118,11 @@ module AgentHooks
       }
     end
 
-    private_class_method :log_block, :log, :reminder, :reminder_output
-    private_constant :MR_REMINDER, :REVIEW_REMINDER
+    private_class_method :log_block,
+                         :log,
+                         :reminder,
+                         :change_writing_skill,
+                         :reminder_output
+    private_constant :MR_REMINDER, :REVIEW_REMINDER, :CHANGE_WRITING_LOADED
   end
 end

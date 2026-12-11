@@ -10,6 +10,9 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.description_edited?"
     cover "AgentHooks::Guard::Policies.script_commands"
     cover "AgentHooks::Guard::Policies.written_commit?"
+    cover "AgentHooks::Guard::Facts.change_writing"
+    cover "AgentHooks::Guard.change_writing_skill"
+    cover "AgentHooks::Guard.run"
 
     def test_commit_requires_change_writing
       assert_equal [2, CHANGE_WRITING_MESSAGE],
@@ -498,7 +501,7 @@ module AgentHooks
 
     def test_other_skills_do_not_count_as_change_writing
       with_session do |home, session|
-        observe(home, session, "Skill", skill: "commit")
+        observe(home, session, "Skill", skill: "tdd")
 
         assert_equal [2, CHANGE_WRITING_MESSAGE],
                      call(
@@ -607,6 +610,99 @@ module AgentHooks
 
     def test_fixup_commit_with_attached_target_does_not_require_change_writing
       assert_equal [0, ""], call("git commit -q --fixup=abc123")
+    end
+
+    def test_commit_skill_delivers_change_writing_with_it
+      with_change_writing_skill("# Change Writing\n") do |home, session|
+        _, _, output = observe(home, session, "Skill", skill: "commit")
+
+        assert_equal reminder(
+                       "The change-writing skill below loads with this skill and counts as invoked; apply it. Base directory for this skill: #{home}/.claude/skills/change-writing\n\n# Change Writing\n"
+                     ),
+                     output
+      end
+    end
+
+    def test_commit_skill_allows_commit
+      with_change_writing_skill("# Change Writing\n") do |home, session|
+        observe(home, session, "Skill", skill: "commit")
+
+        with_commit_message("Document hook policy\n") do |path|
+          assert_equal [0, ""],
+                       call(
+                         "git commit -F #{path}",
+                         home: home,
+                         session_id: session
+                       )
+        end
+      end
+    end
+
+    def test_merge_request_skill_allows_description_update
+      with_change_writing_skill("# Change Writing\n") do |home, session|
+        merge_request(home, session)
+
+        assert_equal [0, ""],
+                     call(
+                       "mr-describe 42 /tmp/mr-description.md",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_merge_request_skill_renews_change_writing_after_a_description_edit
+      with_change_writing_skill("# Change Writing\n") do |home, session|
+        merge_request(home, session)
+        observe(home, session, "Write", file_path: "/tmp/mr-description.md")
+        merge_request(home, session)
+
+        assert_equal [0, ""],
+                     call(
+                       "mr-describe 42 /tmp/mr-description.md",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_commit_skill_without_change_writing_installed_still_requires_it
+      with_session do |home, session|
+        _, _, output = observe(home, session, "Skill", skill: "commit")
+
+        assert_nil output
+        assert_equal [2, CHANGE_WRITING_MESSAGE],
+                     call(
+                       "git commit -F /tmp/message",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_change_writing_skill_returns_no_reminder
+      with_change_writing_skill("# Change Writing\n") do |home, session|
+        assert_equal [0, "", nil], change_writing(home, session)
+      end
+    end
+
+    def test_other_tool_named_commit_does_not_deliver_change_writing
+      with_change_writing_skill("# Change Writing\n") do |home, session|
+        _, _, output = observe(home, session, "Task", skill: "commit")
+
+        assert_nil output
+      end
+    end
+
+    private
+
+    def with_change_writing_skill(text)
+      with_session do |home, session|
+        directory = "#{home}/.claude/skills/change-writing"
+        FileUtils.mkdir_p(directory)
+        File.write("#{directory}/SKILL.md", text)
+        yield home, session
+      end
     end
 
     def test_no_edit_commit_does_not_require_change_writing
