@@ -78,6 +78,40 @@ module AgentHooks
       end
     end
 
+    def test_rereading_an_unchanged_description_returns_the_saved_report
+      read(response(REPORT)) do |first, home, description|
+        reader_fails
+
+        assert_equal first, ColdRead.run(description, home, claude: CLAUDE)
+        assert_equal(
+          { "outcome" => "cached", "duration_ms" => 0 },
+          JSON.parse(
+            File.readlines(
+              "#{home}/.local/state/agent-guard/cold-reads.jsonl"
+            ).last
+          ).slice("outcome", "duration_ms")
+        )
+      end
+    end
+
+    def test_rereading_an_edited_description_asks_the_reader_again
+      read(response(REPORT)) do |_, home, description|
+        File.write(description, "The importer stops at bad rows.\n")
+        reader_fails
+
+        assert_equal 1, ColdRead.run(description, home, claude: CLAUDE).first
+      end
+    end
+
+    def test_a_read_saved_without_its_report_asks_the_reader_again
+      read(response(REPORT)) do |_, home, description|
+        File.delete("#{ColdRead.copy(home, description)}.report")
+        reader_fails
+
+        assert_equal 1, ColdRead.run(description, home, claude: CLAUDE).first
+      end
+    end
+
     def test_a_read_through_a_linked_directory_counts_for_the_real_path
       read(response(REPORT)) do |_, home, description|
         link = "#{File.dirname(home)}/link"
@@ -185,6 +219,7 @@ module AgentHooks
 
     def test_each_read_adds_a_record_with_its_time
       read(response(REPORT)) do |_, home, description|
+        File.write(description, "The importer stops at bad rows.\n")
         before = Time.now.tv_sec
         ColdRead.run(description, home, claude: CLAUDE)
         lines =
@@ -305,6 +340,10 @@ module AgentHooks
 
     def not_sent(description)
       [1, "", "mr-cold-read: #{description} is missing or empty\n"]
+    end
+
+    def reader_fails
+      ENV["CLAUDE_STATUS"] = "1"
     end
 
     def response(report, is_error: false)

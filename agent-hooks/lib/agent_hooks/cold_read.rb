@@ -85,6 +85,12 @@ module AgentHooks
         return 1, "", "mr-cold-read: #{file} is missing or empty\n"
       end
 
+      saved = "#{copy(home, file)}.report"
+      if read?(home, file) && File.file?(saved)
+        record(home, file, "cached", nil, 0)
+        return 0, File.read(saved), ""
+      end
+
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
       text = File.read(file)
       output, _, status =
@@ -143,7 +149,8 @@ module AgentHooks
       copy = copy(home, file)
       FileUtils.mkdir_p(File.dirname(copy))
       File.write(copy, text)
-      [0, render(report), ""]
+      File.write(saved, render(report))
+      [0, File.read(saved), ""]
     end
 
     def self.record(home, file, outcome, report, duration)
