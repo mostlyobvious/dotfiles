@@ -860,7 +860,17 @@ module AgentHooks
           return unless target.start_with?(root)
 
           repository, worktree = target[root.length, target.length].split("/")
-          if repository == File.basename(context.repository.main_root)
+          session = context.repository
+          if repository == File.basename(session.main_root)
+            unless session.root == session.main_root
+              return(
+                Decision.new(
+                  status: 2,
+                  message:
+                    "BLOCKED: this session already runs in the worktree #{context.cwd}, and EnterWorktree takes no path outside .claude/worktrees. Call ExitWorktree with {\"action\":\"keep\"}, then EnterWorktree with {\"name\":\"#{worktree}\"}.\n"
+                )
+              )
+            end
             return(
               Decision.new(
                 status: 0,

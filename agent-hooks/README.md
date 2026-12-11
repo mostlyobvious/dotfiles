@@ -164,7 +164,9 @@ independent while preserving policy order:
    session's own repository, and reject branch switching inside linked
    worktrees; the guard rewrites `EnterWorktree`'s `path` under
    `~/Code/worktrees` to `name` through `updatedInput`, because Claude Code
-   accepts `path` only under `.claude/worktrees`; another repository's
+   accepts `path` only under `.claude/worktrees`; from inside a worktree,
+   where Claude Code accepts `name` only after `ExitWorktree`, the guard
+   blocks that `path` and names both calls; another repository's
    worktree is created with
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
    entered with `cd`; under Claude Code, reject Git aimed at the main checkout

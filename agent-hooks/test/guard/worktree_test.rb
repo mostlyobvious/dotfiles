@@ -466,6 +466,21 @@ module AgentHooks
       end
     end
 
+    def test_switching_worktrees_by_path_leaves_the_current_one_first
+      with_backend_worktree do |feature, home|
+        assert_equal [
+                       2,
+                       "BLOCKED: this session already runs in the worktree #{feature}, and EnterWorktree takes no path outside .claude/worktrees. Call ExitWorktree with {\"action\":\"keep\"}, then EnterWorktree with {\"name\":\"job\"}.\n",
+                       nil
+                     ],
+                     enter_worktree(
+                       { path: "~/Code/worktrees/backend/job" },
+                       cwd: feature,
+                       home: home
+                     )
+      end
+    end
+
     def test_entering_another_repository_worktree_by_path_uses_cd
       with_repositories do |backend, home|
         target = "#{home}/Code/worktrees/renovate/job"
