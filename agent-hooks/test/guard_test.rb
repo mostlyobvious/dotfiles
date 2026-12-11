@@ -232,7 +232,13 @@ module AgentHooks
                          session_id: session
                        )
         end
-        refute_includes File.read(facts_file(home, session)), "merge_request"
+        change_writing(home, session)
+        assert_equal [2, MERGE_REQUEST_SKILL_MESSAGE],
+                     call(
+                       "mr-describe 42 /tmp/mr-description.md",
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 

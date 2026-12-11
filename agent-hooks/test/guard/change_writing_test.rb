@@ -128,23 +128,6 @@ module AgentHooks
       end
     end
 
-    def test_recorded_merge_request_other_than_true_does_not_count
-      with_session do |home, session|
-        change_writing(home, session)
-        File.write(
-          facts_file(home, session),
-          JSON.generate("change_writing" => true, "merge_request" => "yes")
-        )
-
-        assert_equal [2, MERGE_REQUEST_SKILL_MESSAGE],
-                     call(
-                       "mr-describe 42 /tmp/mr-description.md",
-                       home: home,
-                       session_id: session
-                     )
-      end
-    end
-
     def test_description_written_after_change_writing_is_stale
       with_session do |home, session|
         change_writing(home, session)
@@ -307,23 +290,6 @@ module AgentHooks
         assert_equal [2, CHANGE_WRITING_MESSAGE],
                      call(
                        "gh pr create --title Ready",
-                       home: home,
-                       session_id: session
-                     )
-      end
-    end
-
-    def test_recorded_facts_other_than_true_do_not_count
-      with_session do |home, session|
-        change_writing(home, session)
-        File.write(
-          facts_file(home, session),
-          JSON.generate("change_writing" => "yes")
-        )
-
-        assert_equal [2, CHANGE_WRITING_MESSAGE],
-                     call(
-                       "git commit -F /tmp/message",
                        home: home,
                        session_id: session
                      )

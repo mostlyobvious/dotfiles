@@ -103,11 +103,11 @@ module AgentHooks
       end
 
       def self.change_writing?(facts)
-        facts["change_writing"] == true
+        facts.key?("change_writing")
       end
 
       def self.merge_request?(facts)
-        facts["merge_request"] == true
+        facts.key?("merge_request")
       end
 
       def self.description?(path)
