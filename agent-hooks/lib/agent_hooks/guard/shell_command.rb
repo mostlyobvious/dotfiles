@@ -157,6 +157,8 @@ module AgentHooks
         end
 
       def self.parse(source, cwd: nil, home: nil)
+        return Program.new(commands: []) unless source
+
         program = parse_source(source, nil)
         return program unless cwd
 

@@ -71,6 +71,17 @@ module AgentHooks
       end
     end
 
+    def test_a_tool_without_a_command_needs_no_shell_parser
+      path = ENV.fetch("PATH")
+      ENV["PATH"] = ""
+      program = parse(nil)
+
+      assert_equal [], program.commands
+      assert_nil program.error
+    ensure
+      ENV["PATH"] = path
+    end
+
     def test_empty_source_has_no_commands
       program = parse("")
 

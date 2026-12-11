@@ -7,6 +7,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.observe"
     cover "AgentHooks::Guard::Facts.unpresented?"
     cover "AgentHooks::Guard::Facts.prompt"
+    cover "AgentHooks::Guard.run"
 
     def test_description_no_fresh_reader_has_read_is_blocked
       with_description do |description|
