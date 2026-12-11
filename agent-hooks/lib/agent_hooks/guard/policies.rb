@@ -186,6 +186,14 @@ module AgentHooks
       end
 
       module Git
+        PUSH_VALUE_OPTIONS = %w[
+          -o
+          --push-option
+          --repo
+          --receive-pack
+          --exec
+        ].freeze
+
         def self.call(context)
           context
             .program
@@ -290,20 +298,24 @@ module AgentHooks
             return Policies.unless_go(context, "deletes remote branches.")
           end
 
-          target =
-            command
-              .git_arguments
-              .filter_map { |argument| protected_branch(argument) }
-              .first
-          repository = context.repository
-          ref =
-            command
-              .git_arguments
-              .reject { |argument| argument.start_with?("-") }
-              .at(1)
-          current = !ref && protected_branch(GitRepository.branch(context.cwd))
-          if (target && !chattermill_main?(repository, target)) ||
-               (current && !chattermill_main?(repository, current))
+          directory = git_directory(context, command)
+          repository = GitRepository.current(directory)
+          arguments = command.git_arguments
+          refspecs = push_positionals(arguments).drop(1)
+          refspecs = ["HEAD"] if refspecs.empty?
+          branches =
+            refspecs.map do |refspec|
+              if %w[HEAD @].include?(refspec)
+                GitRepository.branch(directory)
+              else
+                refspec
+              end
+            end
+          if arguments.include?("--all") || arguments.include?("--branches") ||
+               branches.any? { |branch|
+                 protected = protected_branch(branch)
+                 protected && !chattermill_main?(repository, protected)
+               }
             Policies.unless_go(
               context,
               "pushes a protected branch.",
@@ -354,6 +366,21 @@ module AgentHooks
           )
         end
 
+        def self.push_positionals(arguments)
+          positionals = []
+          value = false
+          arguments.each do |argument|
+            if value
+              value = false
+            elsif PUSH_VALUE_OPTIONS.include?(argument)
+              value = true
+            elsif !argument.start_with?("-")
+              positionals << argument
+            end
+          end
+          positionals
+        end
+
         def self.protected_branch(argument)
           match =
             %r{(?:\A|[:/])(?:refs/heads/)?(?<branch>master|main)\z}.match(
@@ -387,10 +414,12 @@ module AgentHooks
                              :commit_decision,
                              :push_decision,
                              :discard_decision,
+                             :push_positionals,
                              :protected_branch,
                              :chattermill_main?,
                              :git_directory,
                              :linked_worktree?
+        private_constant :PUSH_VALUE_OPTIONS
       end
 
       module ShellEdit

@@ -225,6 +225,92 @@ module AgentHooks
       end
     end
 
+    {
+      "HEAD" => "git push origin HEAD",
+      "@" => "git push origin @",
+      "a push option before the remote" => "git push -o ci.skip origin",
+      "a feature ref beside main" => "git push origin feature main"
+    }.each do |name, command|
+      define_method(
+        "test_main_branch_pushing_#{name.tr(" @", "_a")}_needs_go"
+      ) do
+        with_repository("backend", branch: "main") do |root, home|
+          assert_equal needs_go(command, "pushes a protected branch."),
+                       call(command, cwd: root, home: home)
+        end
+      end
+    end
+
+    def test_feature_branch_can_push_head
+      with_repository("backend", branch: "feature") do |root, home|
+        assert_equal [0, ""],
+                     call("git push origin HEAD", cwd: root, home: home)
+      end
+    end
+
+    {
+      "every branch" => "git push --all origin",
+      "every branch by its newer name" => "git push --branches origin"
+    }.each do |name, command|
+      define_method(
+        "test_feature_branch_pushing_#{name.tr(" ", "_")}_needs_go"
+      ) do
+        with_repository("backend", branch: "feature") do |root, home|
+          assert_equal needs_go(command, "pushes a protected branch."),
+                       call(command, cwd: root, home: home)
+        end
+      end
+    end
+
+    def test_feature_branch_pushing_main_after_a_push_option_needs_go
+      with_repository("backend", branch: "feature") do |root, home|
+        command = "git push -o ci.skip origin main"
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, cwd: root, home: home)
+      end
+    end
+
+    def test_main_branch_can_push_head_to_a_feature_ref
+      with_repository("backend", branch: "main") do |root, home|
+        assert_equal [0, ""],
+                     call("git push origin HEAD:feature", cwd: root, home: home)
+      end
+    end
+
+    def test_push_into_a_repository_on_main_from_elsewhere_needs_go
+      with_repository("backend", branch: "main") do |root, home|
+        with_repository("tools", branch: "feature") do |elsewhere, _|
+          command = "git -C #{root} push"
+
+          assert_equal needs_go(command, "pushes a protected branch."),
+                       call(command, cwd: elsewhere, home: home)
+        end
+      end
+    end
+
+    def test_push_into_a_feature_repository_from_main_is_allowed
+      with_repository("backend", branch: "feature") do |root, home|
+        with_repository("tools", branch: "main") do |elsewhere, _|
+          assert_equal [0, ""],
+                       call("git -C #{root} push", cwd: elsewhere, home: home)
+        end
+      end
+    end
+
+    def test_chattermill_named_with_git_c_pushes_main_directly
+      with_repository("chattermill", branch: "main") do |root, home|
+        with_repository("tools", branch: "feature") do |elsewhere, _|
+          assert_equal [0, ""],
+                       call(
+                         "git -C #{root} push origin main",
+                         cwd: elsewhere,
+                         home: home
+                       )
+        end
+      end
+    end
+
     def test_push_to_master_ref_is_blocked
       command = "git push origin HEAD:refs/heads/master"
 
