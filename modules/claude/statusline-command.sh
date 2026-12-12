@@ -19,7 +19,8 @@ now=$(date +%s)
 
 DIM="\033[2m"
 RESET="\033[0m"
-GREEN="\033[32m"
+DIM_GREEN="\033[2;32m"
+DIM_RED="\033[2;31m"
 YELLOW="\033[33m"
 RED="\033[31m"
 
@@ -80,7 +81,7 @@ if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; 
   out="${out}${sep}${DIM}${location} ${branch}${RESET}${upstream}"
 fi
 
-out="${out}${sep}${GREEN}+${lines_added}${RESET} ${RED}-${lines_removed}${RESET}"
+out="${out}${sep}${DIM_GREEN}+${lines_added}${RESET} ${DIM_RED}-${lines_removed}${RESET}"
 
 if [ -n "$cold_tokens" ] && [ "$cold_tokens" -ge 100000 ]; then
   out="${out}${sep}${YELLOW}cold $(( cold_tokens / 1000 ))k${RESET}"
