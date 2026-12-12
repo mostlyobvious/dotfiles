@@ -10,6 +10,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.description_edited?"
     cover "AgentHooks::Guard::ShellCommand*"
     cover "AgentHooks::Guard::Policies.written_commit?"
+    cover "AgentHooks::Guard::Policies.help?"
     cover "AgentHooks::Guard::Policies.description_files"
     cover "AgentHooks::Guard::Facts.description?"
     cover "AgentHooks::Guard::Facts.change_writing"
@@ -585,6 +586,23 @@ module AgentHooks
         assert_equal [2, CHANGE_WRITING_MESSAGE],
                      call("~/publish.sh", cwd: "/tmp", home: home)
       end
+    end
+
+    def test_marking_an_mr_as_draft_does_not_require_change_writing
+      assert_equal [0, ""], call("glab mr update 7351 --draft")
+    end
+
+    def test_renaming_an_mr_requires_change_writing
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   call("glab mr update 7351 --title=Ready")
+    end
+
+    def test_editing_a_pr_body_file_requires_change_writing
+      assert_equal [2, CHANGE_WRITING_MESSAGE], call("gh pr edit 42 -F body.md")
+    end
+
+    def test_reading_mr_creation_help_does_not_require_change_writing
+      assert_equal [0, ""], call("glab mr create --help")
     end
 
     def test_fixup_commit_does_not_require_change_writing

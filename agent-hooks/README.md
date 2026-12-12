@@ -167,7 +167,8 @@ independent while preserving policy order:
    used again; MR/PR publication also requires the merge-request skill; a
    commit with `--no-edit`, `--fixup`, or `-C`/`--reuse-message` keeps an
    existing or Git-written message and needs neither the skill nor a
-   message file;
+   message file; an MR/PR edit counts as publication only when it sets a
+   title or description, and a command with `--help` or `-h` never does;
 9. require GitLab MR creation through a script that passes the description
    with `--description-file` and disables squash;
 10. require commit message files and validate their format;
@@ -183,7 +184,7 @@ independent while preserving policy order:
    publishes, and a user reply after that read (see [Cold read](#cold-read));
 14. enforce worktree creation and entry through the session host for the
    session's own repository, and reject branch switching inside linked
-   worktrees; the guard rewrites `EnterWorktree`'s `path` under
+   worktrees, while `git checkout <ref> -- <paths>` restores files; the guard rewrites `EnterWorktree`'s `path` under
    `~/Code/worktrees` to `name` through `updatedInput`, because Claude Code
    accepts `path` only under `.claude/worktrees`; from inside a worktree,
    where Claude Code accepts `name` only after `ExitWorktree`, the guard

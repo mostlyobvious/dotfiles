@@ -107,6 +107,12 @@ module AgentHooks
         files.map { |file| File.expand_path(file, cwd) }
       end
 
+      def self.help?(command)
+        command.arguments.any? do |argument|
+          argument == "--help" || argument == "-h"
+        end
+      end
+
       def self.written_commit?(command)
         command.git_subcommand == "commit" &&
           command.git_arguments.none? do |argument|
@@ -243,6 +249,7 @@ module AgentHooks
 
         def self.branch_switch_decision(context, command)
           return unless %w[switch checkout].include?(command.git_subcommand)
+          return if command.git_arguments.include?("--")
           return unless linked_worktree?(git_directory(context, command))
 
           Policies.blocked(context, Policies.worktree_switch_reason(context))
@@ -531,26 +538,42 @@ module AgentHooks
       end
 
       module ChangeWriting
-        def self.call(context)
-          merge_request =
-            lambda do |command|
-              case command.argv
-              in ["glab", "mr", "create" | "edit" | "update", *]
-                true
-              in ["gh", "pr", "create" | "edit", *]
-                true
-              in ["mr-describe", _, _, *]
-                true
-              else
-                false
-              end
-            end
+        PROSE_OPTIONS = %w[
+          -t
+          --title
+          -d
+          --description
+          --description-file
+          -b
+          --body
+          -F
+          --body-file
+        ].freeze
 
+        def self.publishes?(command)
+          return false if Policies.help?(command)
+
+          case command.argv
+          in ["glab", "mr", "create", *] | ["gh", "pr", "create", *]
+            true
+          in ["glab", "mr", "edit" | "update", *] | ["gh", "pr", "edit", *]
+            command.arguments.any? do |argument|
+              PROSE_OPTIONS.include?(argument.split("=").first)
+            end
+          in ["mr-describe", _, _, *]
+            true
+          else
+            false
+          end
+        end
+
+        def self.call(context)
           artifact =
             context.event["tool_name"] == "Artifact" &&
               context.event.fetch("tool_input").fetch("action", "publish") ==
                 "publish"
-          publishes = context.program.commands.any?(&merge_request)
+          publishes =
+            context.program.commands.any? { |command| publishes?(command) }
           commit =
             context.program.commands.any? do |command|
               Policies.written_commit?(command)
@@ -584,7 +607,8 @@ module AgentHooks
               .any? { |key| LINEAR_PROSE_KEYS.include?(key) }
         end
 
-        private_class_method :linear_publication?
+        private_class_method :publishes?, :linear_publication?
+        private_constant :PROSE_OPTIONS
       end
 
       module MergeRequest
@@ -602,6 +626,8 @@ module AgentHooks
         end
 
         def self.create?(command)
+          return false if Policies.help?(command)
+
           case command.argv
           in ["glab", "mr", "create", *]
             true

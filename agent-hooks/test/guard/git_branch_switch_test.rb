@@ -62,6 +62,17 @@ module AgentHooks
       end
     end
 
+    def test_restoring_files_from_a_commit_inside_a_linked_worktree_is_allowed
+      with_backend_worktree do |feature, home|
+        assert_equal [0, ""],
+                     call(
+                       "git checkout b225f7f -- Gemfile Gemfile.lock",
+                       cwd: feature,
+                       home: home
+                     )
+      end
+    end
+
     def test_switching_another_linked_worktree_is_blocked
       with_two_backend_worktrees do |feature, _other, home|
         command = "git -C ~/Code/worktrees/backend/other switch feature"
