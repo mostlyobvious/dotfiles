@@ -41,30 +41,21 @@ in
 {
   imports = [ ./agents.nix ];
 
-  options.my.claudeMcpServers = lib.mkOption {
-    type = lib.types.attrsOf lib.types.anything;
-    default = { };
-    description = "MCP servers passed to programs.claude-code.mcpServers";
+  programs.claude-code = {
+    enable = true;
+    package = pkgs.llm-agents.claude-code;
+    mutableSettings = true;
+    settings = builtins.fromJSON (builtins.readFile ../config/claude/settings.json);
   };
 
-  config = {
-    programs.claude-code = {
-      enable = true;
-      package = pkgs.llm-agents.claude-code;
-      mutableSettings = true;
-      settings = builtins.fromJSON (builtins.readFile ../config/claude/settings.json);
-      mcpServers = config.my.claudeMcpServers;
-    };
+  # Static scripts referenced by settings.json under stable ~/.claude paths.
+  home.file.".claude/statusline-command.sh".source = lib.getExe statusline;
+  home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
+  home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
 
-    # Static scripts referenced by settings.json under stable ~/.claude paths.
-    home.file.".claude/statusline-command.sh".source = lib.getExe statusline;
-    home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
-    home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
-
-    home.packages = [
-      mrDescribe
-      mrColdRead
-      worktreeMrs
-    ];
-  };
+  home.packages = [
+    mrDescribe
+    mrColdRead
+    worktreeMrs
+  ];
 }
