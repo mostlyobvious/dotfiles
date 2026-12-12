@@ -11,7 +11,7 @@
 
     homebrew.casks = [
       "ghostty"
-      "display-pilot"
+      "monitorcontrol"
       "bambu-studio"
       "google-chrome"
       "slack"
