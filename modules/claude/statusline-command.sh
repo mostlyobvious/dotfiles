@@ -66,11 +66,15 @@ if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; 
     fi
   fi
 
-  out="${out}${sep}${branch}"
-  if [ -n "$worktree" ]; then
-    out="${out} ${DIM}${worktree}${RESET}"
+  location="$worktree"
+  if [ -z "$location" ]; then
+    case "$cwd" in
+      "$HOME") location="~" ;;
+      "$HOME"/*) location="~${cwd#"$HOME"}" ;;
+      *) location="$cwd" ;;
+    esac
   fi
-  out="${out}${dirty}${upstream}"
+  out="${out}${sep}${branch} ${DIM}${location}${RESET}${dirty}${upstream}"
 fi
 
 out="${out}${sep}${GREEN}+${lines_added}${RESET} ${RED}-${lines_removed}${RESET}"
