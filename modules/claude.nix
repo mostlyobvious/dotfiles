@@ -56,6 +56,8 @@ in
     programs.claude-code = {
       enable = true;
       package = pkgs.llm-agents.claude-code;
+      mutableSettings = true;
+      settings = builtins.fromJSON (builtins.readFile ../config/claude/settings.json);
     };
 
     # Static scripts referenced by settings.json under stable ~/.claude paths.
@@ -68,17 +70,6 @@ in
       mrColdRead
       worktreeMrs
     ];
-
-    home.activation.claudeSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-      target="$HOME/.claude/settings.json"
-      mkdir -p "$HOME/.claude"
-      if [ -f "$target" ]; then
-        ${lib.getExe pkgs.jq} --slurpfile base ${../config/claude/settings.json} '. * $base[0]' "$target" > "$target.next"
-      else
-        ${lib.getExe pkgs.jq} . ${../config/claude/settings.json} > "$target.next"
-      fi
-      mv "$target.next" "$target"
-    '';
 
     home.activation.managedClaudeMcp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       state_dir=${lib.escapeShellArg config.xdg.stateHome}/claude-code
