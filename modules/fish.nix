@@ -301,7 +301,7 @@ in
   # into _hydro_status as its conf.d loads, so the overrides must exist first.
   xdg.configFile."fish/conf.d/hydro-theme.fish".text = ''
     set --global hydro_symbol_prompt \$
-    set --global hydro_symbol_git_dirty ' •'
+    set --global hydro_symbol_git_dirty ' ±'
     set --global hydro_multiline true
     set --global fish_prompt_pwd_dir_length 10
 
