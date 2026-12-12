@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-find',
   description: 'Run the named code reviews on a branch, then keep only findings backed by evidence',
-  whenToUse: 'Rounds 1 and 2 of the review-pipeline skill; args: { reviews: ["design"] or ["cc", "tests"], base, scope }',
+  whenToUse: 'Rounds 1 and 2 of the review-pipeline skill; args: { reviews: ["design"] or ["cc", "tests"], base, scope, intent }',
   phases: [
     { title: 'Review', detail: 'one agent per review skill' },
     { title: 'Check', detail: 'one skeptic per review drops unbacked findings' },
@@ -43,6 +43,11 @@ const FINDINGS = {
 const scope = `the changes on the current branch against ${args?.base ?? 'its target branch'}` +
   (args?.scope ? `, limited to ${args.scope}` : '')
 
+const intent = args?.intent
+  ? `\n\nThe merge request description states the author's intent:\n\n${args.intent}\n\n` +
+    `Keep a finding that contradicts a decision this description states only when it names what that decision breaks.`
+  : ''
+
 const results = await pipeline(
   REVIEWS,
   review => agent(
@@ -51,7 +56,8 @@ const results = await pipeline(
     `each with the evidence you checked; leave out findings you did not check. ` +
     `Mark each finding introduced when the branch adds or worsens it, pre_existing when ` +
     `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
-    `failure_scenario and its expected result, and every instruction-file break its quoted rule.`,
+    `failure_scenario and its expected result, and every instruction-file break its quoted rule.` +
+    intent,
     { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS },
   ),
   (found, review) => found.findings.length === 0 ? { findings: [] } : agent(
@@ -61,7 +67,8 @@ const results = await pipeline(
     `For a bug, the check replays its failure_scenario; drop a bug without one. ` +
     `For a rule break, confirm the quoted rule appears in the instruction file. ` +
     `Correct origin by comparing with the base version of the file. ` +
-    `Drop findings that are style preference without a named cost. Change no files.\n\n` +
+    `Drop findings that are style preference without a named cost. Change no files.` +
+    intent + `\n\n` +
     JSON.stringify(found.findings, null, 2),
     { label: `check:${review.key}`, phase: 'Check', schema: FINDINGS },
   ),
