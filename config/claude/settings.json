@@ -16,10 +16,7 @@
     "OTEL_LOG_SYSTEM_PROMPTS": "1",
     "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1"
   },
-  "attribution": {
-    "commit": "",
-    "pr": ""
-  },
+  "attribution": false,
   "permissions": {
     "allow": [
       "Bash(glab mr update *)"
