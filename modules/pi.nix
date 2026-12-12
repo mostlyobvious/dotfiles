@@ -23,7 +23,6 @@ in
       packages = [
         "npm:@juancrg90/nightfox-themes"
         "npm:pi-edit-hooks"
-        "npm:pi-acp"
       ];
       extensions = [ "extensions" ];
       theme = "dawnfox/duskfox";
