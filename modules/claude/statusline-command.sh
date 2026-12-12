@@ -47,7 +47,7 @@ if [ -n "$rl5_used" ]; then
   out="${out}${sep}"
   if [ -n "$rl5_resets" ] && [ "$rl5_resets" -gt "$now" ] 2>/dev/null; then
     mins=$(( (rl5_resets - now) / 60 ))
-    if [ "$mins" -ge 60 ]; then reset_fmt="$(( mins / 60 ))h$(( mins % 60 ))m"; else reset_fmt="${mins}m"; fi
+    if [ "$mins" -ge 60 ]; then reset_fmt="$(( mins / 60 ))h $(( mins % 60 ))m"; else reset_fmt="${mins}m"; fi
     out="${out}${DIM}${reset_fmt}${RESET} "
   fi
   out="${out}$(usage_color "$rl5_pct")${rl5_pct}%${RESET}"
