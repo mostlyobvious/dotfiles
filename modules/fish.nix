@@ -287,7 +287,7 @@ in
       # hydro has no symbol between directory and branch; its git colour
       # code prints there, after hydro's conf.d has set it.
       if set --query DEVENV_ROOT
-          set --global _hydro_color_git "◆ $_hydro_color_git"
+          set --global _hydro_color_git "• $_hydro_color_git"
       end
     '';
   };
