@@ -335,12 +335,12 @@ command line as soon as the shell leaves its project.
 
 Each recorded event also sets the session's status:
 
-| Event                                                   | Status    |
-| ------------------------------------------------------- | --------- |
-| `UserPromptSubmit`, `PostToolUse`, `Heartbeat`          | `working` |
-| `Stop`, `StopFailure`, `Notification` (`idle_prompt`)   | `idle`    |
-| `Notification` (`permission_prompt`)                    | `waiting` |
-| `SessionStart`, any other `Notification`                | unchanged |
+| Event                                                              | Status    |
+| ------------------------------------------------------------------ | --------- |
+| `UserPromptSubmit`, `PostToolUse`, `Heartbeat`                     | `working` |
+| `Stop`, `StopFailure`, `Interrupt`, `Notification` (`idle_prompt`) | `idle`    |
+| `Notification` (`permission_prompt`)                               | `waiting` |
+| `SessionStart`, any other `Notification`                           | unchanged |
 
 pi sends `Stop` when its agent settles. pi reports no permission prompts, so a
 pi session is never `waiting`.

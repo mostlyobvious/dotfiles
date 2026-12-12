@@ -752,6 +752,16 @@ module AgentHooks
       assert_equal ["idle"], review_pane_updates(root)
     end
 
+    def test_interrupted_response_tells_the_review_pane_the_agent_is_idle
+      root = managed_root
+      heartbeat("one", cwd: root)
+      open_review_pane(root)
+
+      lifecycle("Interrupt", "one", cwd: root)
+
+      assert_equal ["idle"], review_pane_updates(root)
+    end
+
     def test_permission_prompt_tells_the_review_pane_the_agent_waits_for_you
       root = managed_root
       open_review_pane(root)

@@ -15,6 +15,7 @@ module AgentHooks
       "UserPromptSubmit" => "working",
       "Stop" => "idle",
       "StopFailure" => "idle",
+      "Interrupt" => "idle",
       "idle_prompt" => "idle",
       "permission_prompt" => "waiting"
     }
@@ -25,7 +26,7 @@ module AgentHooks
       when "PostToolUse"
         observe(event, env, err, now)
       when "Heartbeat", "SessionStart", "UserPromptSubmit", "Stop",
-           "StopFailure", "Notification"
+           "StopFailure", "Interrupt", "Notification"
         status = STATUS[event.fetch("notification_type", name)]
         heartbeat(event, env, err, now, status)
       when "SessionEnd"
