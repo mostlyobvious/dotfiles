@@ -23,7 +23,7 @@ Review from the largest changes to the smallest, so each round's fixes land befo
    - For `Pick findings`, ask multiSelect questions of up to 4 findings each, at most 4 questions per call, ordered by severity; repeat calls until every finding was offered. Option label: `F3 · title`; description: the problem sentence.
    - Text the user types under "Other" is direction for the fixes: pass it as `note`. A finding the user disputes there is dropped.
    Done when you hold the chosen findings, or the user skipped the round or stopped the pipeline.
-3. Run the `review-fix` workflow with `args: { findings, note }`, passing the chosen findings exactly as `review-find` returned them. Done when it returns one outcome per finding; carry the outcomes into the final report.
+3. Run the `review-fix` workflow with `args: { findings, note }`, passing the chosen findings exactly as `review-find` returned them; one agent fixes them in order, one commit each. Done when it returns one outcome per finding; carry the outcomes into the final report.
 
 ## Without workflows
 
