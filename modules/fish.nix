@@ -234,10 +234,6 @@ in
       __wtd --force $argv
     '';
 
-    functions.fish_right_prompt = ''
-      set --query DEVENV_ROOT; and echo -n devenv
-    '';
-
     # Upstream hydro prompt; local deviations go through its public
     # variables (see conf.d/hydro-theme.fish below), no forked functions.
     plugins = [
@@ -286,6 +282,12 @@ in
           end
 
           commandline --function repaint
+      end
+
+      # hydro has no symbol between directory and branch; its git colour
+      # code prints there, after hydro's conf.d has set it.
+      if set --query DEVENV_ROOT
+          set --global _hydro_color_git "◆ $_hydro_color_git"
       end
     '';
   };
