@@ -53,4 +53,4 @@ vim.lsp.enable({
 
 vim.cmd.packadd("nvim.difftool")
 
-require("vim._core.ui2").enable({})
+require("vim._core.ui2").enable()
