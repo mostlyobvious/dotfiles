@@ -26,6 +26,7 @@ const FINDING = {
     problem: { type: 'string', maxLength: 200, description: 'One sentence: what breaks or costs, under which condition' },
     origin: { type: 'string', enum: ['introduced', 'pre_existing'], description: 'Whether the branch adds or worsens the problem, or it was there before' },
     failure_scenario: { type: 'string', maxLength: 200, description: 'For a bug, one sentence: concrete input or state → wrong output, error, or crash' },
+    expected: { type: 'string', maxLength: 120, description: 'For a bug: what the same input or state produces once fixed' },
     rule: { type: 'string', maxLength: 300, description: 'For a rule break: the instruction-file rule, quoted word for word' },
     fix: { type: 'string', maxLength: 160, description: 'One sentence: the smallest change that resolves it' },
     evidence: { type: 'string', maxLength: 300, description: 'The command, test, or file:line that shows the problem; name it, do not narrate it' },
@@ -50,7 +51,7 @@ const results = await pipeline(
     `each with the evidence you checked; leave out findings you did not check. ` +
     `Mark each finding introduced when the branch adds or worsens it, pre_existing when ` +
     `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
-    `failure_scenario and every instruction-file break its quoted rule.`,
+    `failure_scenario and its expected result, and every instruction-file break its quoted rule.`,
     { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS },
   ),
   (found, review) => found.findings.length === 0 ? { findings: [] } : agent(
