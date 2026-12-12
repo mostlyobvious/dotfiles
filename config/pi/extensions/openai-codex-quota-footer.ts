@@ -31,6 +31,12 @@ type Quota = {
 	resetAt?: number;
 };
 
+type GitStatus = {
+	location: string;
+	ahead: number;
+	behind: number;
+};
+
 function loadCodexCredentials(): CodexCredentials | undefined {
 	const authPath = join(homedir(), ".pi", "agent", "auth.json");
 	if (!existsSync(authPath)) return undefined;
@@ -136,19 +142,25 @@ function modelName(id: string): string {
 	return `${family.toLowerCase()} ${version}`;
 }
 
-function gitLocation(cwd: string): string {
+function git(cwd: string, ...args: string[]): string {
+	return execFileSync("git", ["-C", cwd, "--no-optional-locks", ...args], {
+		encoding: "utf8",
+		stdio: ["ignore", "pipe", "ignore"],
+	}).trim();
+}
+
+function readGitStatus(cwd: string): GitStatus {
 	try {
-		const output = execFileSync(
-			"git",
-			["-C", cwd, "--no-optional-locks", "rev-parse", "--path-format=absolute", "--git-common-dir", "--git-dir", "--show-toplevel"],
-			{ encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-		).trim();
+		const output = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir", "--git-dir", "--show-toplevel");
 		const [commonDir = "", gitDir = "", topLevel = ""] = output.split("\n");
 		const repository = basename(commonDir.replace(/\/\.git$/, ""));
 		const worktree = gitDir !== commonDir ? basename(topLevel) : "";
-		return worktree && worktree !== repository ? `${repository}/${worktree}` : repository;
+		const location = worktree && worktree !== repository ? `${repository}/${worktree}` : repository;
+		const counts = git(cwd, "rev-list", "--count", "--left-right", "@{upstream}...@");
+		const [behind = "0", ahead = "0"] = counts.split("\t");
+		return { location, ahead: Number(ahead), behind: Number(behind) };
 	} catch {
-		return basename(cwd);
+		return { location: basename(cwd), ahead: 0, behind: 0 };
 	}
 }
 
@@ -168,7 +180,8 @@ function sanitizeStatus(text: string): string {
 export default function (pi: ExtensionAPI) {
 	let quota: Quota | undefined;
 	let requestRender: (() => void) | undefined;
-	let refreshTimer: ReturnType<typeof setInterval> | undefined;
+	let quotaTimer: ReturnType<typeof setInterval> | undefined;
+	let gitTimer: ReturnType<typeof setInterval> | undefined;
 	let refreshing = false;
 
 	function setQuota(next: Quota | undefined) {
@@ -198,8 +211,10 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("session_shutdown", () => {
-		if (refreshTimer) clearInterval(refreshTimer);
-		refreshTimer = undefined;
+		if (quotaTimer) clearInterval(quotaTimer);
+		if (gitTimer) clearInterval(gitTimer);
+		quotaTimer = undefined;
+		gitTimer = undefined;
 		requestRender = undefined;
 	});
 
@@ -207,12 +222,18 @@ export default function (pi: ExtensionAPI) {
 		if (ctx.mode !== "tui") return;
 
 		void refreshCodexQuota();
-		refreshTimer = setInterval(() => void refreshCodexQuota(), 5 * 60_000);
-		const location = gitLocation(ctx.sessionManager.getCwd());
+		quotaTimer = setInterval(() => void refreshCodexQuota(), 5 * 60_000);
+		const cwd = ctx.sessionManager.getCwd();
+		let gitStatus = readGitStatus(cwd);
+		const refreshGitStatus = () => {
+			gitStatus = readGitStatus(cwd);
+			requestRender?.();
+		};
+		gitTimer = setInterval(refreshGitStatus, 5_000);
 
 		ctx.ui.setFooter((tui, theme, footerData) => {
 			requestRender = () => tui.requestRender();
-			const unsub = footerData.onBranchChange(() => tui.requestRender());
+			const unsub = footerData.onBranchChange(refreshGitStatus);
 
 			return {
 				dispose: () => {
@@ -245,7 +266,10 @@ export default function (pi: ExtensionAPI) {
 					}
 
 					const branch = footerData.getGitBranch();
-					items.push(theme.fg("dim", branch ? `${location} ${branch}` : location));
+					const arrows = [gitStatus.ahead > 0 ? `↑${gitStatus.ahead}` : "", gitStatus.behind > 0 ? `↓${gitStatus.behind}` : ""]
+						.filter(Boolean)
+						.join(" ");
+					items.push(theme.fg("dim", [gitStatus.location, branch, arrows].filter(Boolean).join(" ")));
 
 					const statuses = Array.from(footerData.getExtensionStatuses().entries())
 						.filter(([name]) => name !== "mcp")
