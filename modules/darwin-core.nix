@@ -23,7 +23,7 @@
 
   # Required by nix-darwin for user-scoped options (homebrew, defaults).
   system.primaryUser = username;
-  system.stateVersion = 6;
+  system.stateVersion = 7;
 
   # The login shell is set with dscl in account.nix's activation script;
   # users.users.*.shell would only apply to knownUsers-managed accounts.

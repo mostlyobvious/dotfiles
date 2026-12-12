@@ -36,7 +36,7 @@
     home.homeDirectory = lib.mkDefault (
       if pkgs.stdenv.hostPlatform.isDarwin then "/Users/${username}" else "/home/${username}"
     );
-    home.stateVersion = "25.05";
+    home.stateVersion = "26.11";
 
     programs.home-manager.enable = true;
 
