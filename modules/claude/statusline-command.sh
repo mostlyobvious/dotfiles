@@ -72,7 +72,7 @@ if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; 
   if [ -n "$worktree" ] && [ "$worktree" != "$branch" ]; then
     location="${location}/${worktree}"
   fi
-  out="${out}${sep}${branch} ${DIM}${location}${RESET}${dirty}${upstream}"
+  out="${out}${sep}${DIM}${location}${RESET} ${branch}${dirty}${upstream}"
 fi
 
 out="${out}${sep}${GREEN}+${lines_added}${RESET} ${RED}-${lines_removed}${RESET}"
