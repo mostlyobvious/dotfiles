@@ -202,11 +202,14 @@ export default function (pi: ExtensionAPI) {
 		});
 	});
 
-	pi.on("session_shutdown", () => {
-		run("agent-guard", {
-			hook_event_name: "SessionEnd",
-			session_id: sessionId,
-		});
+	pi.on("session_shutdown", (event) => {
+		if (event.reason !== "reload") {
+			run("agent-guard", {
+				hook_event_name: "SessionEnd",
+				session_id: sessionId,
+			});
+		}
+		if (event.reason !== "quit") return;
 		run("agent-worktree", {
 			hook_event_name: "SessionEnd",
 			session_id: sessionId,
