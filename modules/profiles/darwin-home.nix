@@ -9,6 +9,7 @@
     ../claude.nix
     ../pi.nix
     ../eza.nix
+    ../zk.nix
     ../skills.nix
     ../ghostty.nix
     ../ssh.nix
