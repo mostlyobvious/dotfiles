@@ -1,0 +1,26 @@
+---
+name: review-pipeline
+description: Review a branch in rounds (design, then code and tests, then commits), let the user pick findings, fix and commit them, then push. Use when asked to run the review pipeline, review "ccc", or review and fix a branch.
+---
+
+# Review Pipeline
+
+Review from the largest changes to the smallest, so each round's fixes land before the next round reads the code: design first, then code and tests, then the commits that hold it all. Two saved workflows do the agent work; this skill holds the gates, because a workflow cannot ask the user anything while it runs.
+
+## Steps
+
+1. Work in the branch's checkout. Find the target branch (the MR target, else the default branch) and run `git fetch origin`. Done when you hold a base ref such as `origin/main` and the tree has no uncommitted changes the fixes could mix with; report any it has and stop.
+2. Run the design round: the findings round below with `reviews: ["design"]`.
+3. Run the code round: the findings round with `reviews: ["cc", "tests"]`, on the code the design round left.
+4. Run the commit round. Invoke the review-wc skill on the branch against the base. Present its findings and proposed commit series, and ask whether to apply the series. On approval, rewrite the branch to that series with a non-interactive rebase, keeping the final tree identical (`git diff <old head> HEAD` is empty), and reword messages through the commit skill. Done when the branch matches the approved series, or the user declined it.
+5. Report, answer first: the commits on the branch (`git log --oneline <base>..HEAD`), then each finding left `blocked` or `no_change_needed` with its reason. Run the full test suite once and report its result. End with the push question naming branch and remote, and wait for `go`. Push with `--force-with-lease` when step 4 rewrote commits already on the remote. After the push, when the branch has an open MR, compare its description with the new diff and propose an update through the merge-request skill.
+
+## Findings round
+
+1. Run the `review-find` workflow with `args: { reviews, base, scope }`, where `scope` narrows the review only when the user named files or a concern. Done when it returns `findings`; name any review listed in `failed`. With no findings, say so and end the round.
+2. List every finding as `id · severity · review · title`, with `file:line` and one sentence of problem, then ask with AskUserQuestion:
+   - First question, single choice: `Fix all (N)`, `Pick findings`, `Skip this round`, `Stop`.
+   - For `Pick findings`, ask multiSelect questions of up to 4 findings each, at most 4 questions per call, ordered by severity; repeat calls until every finding was offered. Option label: `F3 · title`; description: the problem sentence.
+   - Text the user types under "Other" is direction for the fixes: pass it as `note`. A finding the user disputes there is dropped.
+   Done when you hold the chosen findings, or the user skipped the round or stopped the pipeline.
+3. Run the `review-fix` workflow with `args: { findings, note }`, passing the chosen findings exactly as `review-find` returned them. Done when it returns one outcome per finding; carry the outcomes into the final report.

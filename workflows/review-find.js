@@ -1,0 +1,69 @@
+export const meta = {
+  name: 'review-find',
+  description: 'Run the named code reviews on a branch, then keep only findings backed by evidence',
+  whenToUse: 'Rounds 1 and 2 of the review-pipeline skill; args: { reviews: ["design"] or ["cc", "tests"], base, scope }',
+  phases: [
+    { title: 'Review', detail: 'one agent per review skill' },
+    { title: 'Check', detail: 'one skeptic per review drops unbacked findings' },
+  ],
+}
+
+const REVIEWS = [
+  { key: 'design', skill: 'codebase-design', focus: 'module depth, seams and interfaces in the changed code' },
+  { key: 'cc', skill: 'review-cc', focus: 'correctness and consistency of the changed code' },
+  { key: 'tests', skill: 'review-wewut', focus: 'design of the tests the branch adds or changes' },
+].filter(review => (args?.reviews ?? []).includes(review.key))
+
+if (REVIEWS.length === 0) throw new Error('args.reviews names none of: design, cc, tests')
+
+const FINDING = {
+  type: 'object',
+  properties: {
+    severity: { type: 'string', enum: ['high', 'medium', 'low'] },
+    file: { type: 'string' },
+    line: { type: 'integer' },
+    title: { type: 'string', description: 'Plain-language label, at most 60 characters' },
+    problem: { type: 'string', description: 'What breaks or costs, under which condition' },
+    fix: { type: 'string', description: 'The smallest change that resolves it' },
+    evidence: { type: 'string', description: 'The command, test, or code read that shows the problem' },
+  },
+  required: ['severity', 'file', 'title', 'problem', 'fix', 'evidence'],
+}
+
+const FINDINGS = {
+  type: 'object',
+  properties: { findings: { type: 'array', items: FINDING } },
+  required: ['findings'],
+}
+
+const scope = `the changes on the current branch against ${args?.base ?? 'its target branch'}` +
+  (args?.scope ? `, limited to ${args.scope}` : '')
+
+const results = await pipeline(
+  REVIEWS,
+  review => agent(
+    `Invoke the ${review.skill} skill with the Skill tool and review ${scope}, ` +
+    `focusing on ${review.focus}. Change no files. Return every finding the skill reports, ` +
+    `each with the evidence you checked; leave out findings you did not check.`,
+    { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS },
+  ),
+  (found, review) => found.findings.length === 0 ? { findings: [] } : agent(
+    `You are checking review findings for ${scope}. For each finding below, run the check ` +
+    `that would confirm or refute it (read the code, run the test, run the command). ` +
+    `Keep a finding only when your check confirms it; rewrite its evidence to name that check. ` +
+    `Drop findings that are style preference without a named cost. Change no files.\n\n` +
+    JSON.stringify(found.findings, null, 2),
+    { label: `check:${review.key}`, phase: 'Check', schema: FINDINGS },
+  ),
+)
+
+const order = { high: 0, medium: 1, low: 2 }
+const findings = results
+  .flatMap((result, index) => (result?.findings ?? []).map(finding => ({ ...finding, review: REVIEWS[index].key })))
+  .sort((a, b) => order[a.severity] - order[b.severity])
+  .map((finding, index) => ({ id: `F${index + 1}`, ...finding }))
+
+const failed = REVIEWS.filter((_, index) => !results[index]).map(review => review.key)
+if (failed.length) log(`No result from: ${failed.join(', ')}`)
+
+return { findings, failed }
