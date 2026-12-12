@@ -156,6 +156,7 @@
     "lua-lsp@claude-plugins-official": true
   },
   "feedbackDrafts": "off",
+  "bashEditDiffEnabled": true,
   "spinnerTipsEnabled": false,
   "prefersReducedMotion": true,
   "terminalProgressBarEnabled": false,
