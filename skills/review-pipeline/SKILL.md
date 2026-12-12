@@ -19,7 +19,7 @@ Review from the largest changes to the smallest, so each round's fixes land befo
 
 1. Run the `review-find` workflow with `args: { reviews, base, scope }`, where `scope` narrows the review only when the user named files or a concern. Done when it returns `findings`; name any review listed in `failed`. With no `introduced` findings, list any `pre_existing` ones and end the round.
 2. List every `introduced` finding as `id · severity · review · title`, with `file:line`, one sentence of problem, and its failure scenario or quoted rule when it has one. List `pre_existing` findings after them as follow-ups for a separate MR; they are not offered for fixing in this branch. Then ask about the `introduced` findings with AskUserQuestion:
-   - First question, single choice: `Fix all (N)`, `Pick findings`, `Skip this round`, `Stop`.
+   - First question, single choice: `Fix all (N)`, `Pick findings`, `Skip this round`, `Stop`. The list above already shows the findings, so the question text is only `Which <round> findings should I fix?`.
    - For `Pick findings`, ask multiSelect questions of up to 4 findings each, at most 4 questions per call, ordered by severity; repeat calls until every finding was offered. Option label: `F3 · title`; description: the problem sentence.
    - Text the user types under "Other" is direction for the fixes: pass it as `note`. A finding the user disputes there is dropped.
    Done when you hold the chosen findings, or the user skipped the round or stopped the pipeline.
