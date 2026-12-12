@@ -37,6 +37,7 @@ module AgentHooks
       )
       assert_equal "-C #{main} worktree add -b arrow  26 #{destination} origin/main",
                    git_log.last
+      refute_includes git_log, "-C #{main} remote set-head origin --auto"
       assert_empty devenv_log
     end
 
@@ -48,12 +49,33 @@ module AgentHooks
         run_worktree_source(
           { hook_event_name: "WorktreeCreate", name: "feature", cwd: main },
           "GIT_COMMON_DIR" => "#{main}/.git",
-          "GIT_BRANCH_EXISTS" => "1"
+          "GIT_LOCAL_BRANCH" => "feature"
         )
 
       destination = "#{@home}/Code/worktrees/backend/feature"
       assert_equal 0, result[:status]
       assert_equal "-C #{main} worktree add #{destination} feature",
+                   git_log.last
+    end
+
+    def test_branch_only_on_origin_is_checked_out_tracking_it
+      main = "#{@home}/Code/backend"
+      FileUtils.mkdir_p("#{main}/.git")
+
+      result =
+        run_worktree_source(
+          {
+            hook_event_name: "WorktreeCreate",
+            name: "artifact-sharing",
+            cwd: main
+          },
+          "GIT_COMMON_DIR" => "#{main}/.git",
+          "GIT_REMOTE_BRANCH" => "artifact-sharing"
+        )
+
+      destination = "#{@home}/Code/worktrees/backend/artifact-sharing"
+      assert_equal 0, result[:status]
+      assert_equal "-C #{main} worktree add --track -b artifact-sharing #{destination} origin/artifact-sharing",
                    git_log.last
     end
 

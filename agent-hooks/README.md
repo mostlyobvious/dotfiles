@@ -371,6 +371,8 @@ Worktree creation follows these rules:
 - Keep the `dotfiles` repository in its main checkout.
 - Start new branches from `origin/HEAD` when available, falling back to `HEAD`.
 - Attach an existing local branch instead of trying to recreate it.
+- Check out a branch that exists only as `origin/<name>` as a local branch
+  tracking it.
 - Reuse an existing named worktree when Git registers it with the same main
   checkout; reject a colliding path from another repository.
 - Run `devenv allow` when the new worktree contains `devenv.nix`; authorization

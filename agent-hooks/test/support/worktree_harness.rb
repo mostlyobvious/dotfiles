@@ -175,6 +175,10 @@ module WorktreeHarness
     write_executable("git", <<~SH)
       #!/bin/sh
       printf '%s\n' "$*" >> "$GIT_LOG"
+      [ "$1" = "-C" ] && [ -d "$2" ] || {
+        printf '%s\n' 'fake git expects -C <directory> first' >&2
+        exit 129
+      }
       if [ -n "${GIT_EXISTING_DESTINATION:-}" ] &&
          [ "$*" = "-C $GIT_EXISTING_DESTINATION rev-parse --path-format=absolute --git-common-dir" ]; then
         [ "${GIT_EXISTING_COMMON_STATUS:-0}" -eq 0 ] || exit "$GIT_EXISTING_COMMON_STATUS"
@@ -205,8 +209,15 @@ module WorktreeHarness
           [ "${GIT_ORIGIN_STATUS:-0}" -eq 0 ] || exit "$GIT_ORIGIN_STATUS"
           printf '%s\n' "${GIT_ORIGIN_HEAD:-refs/remotes/origin/main}"
           ;;
-        *"show-ref --verify --quiet"*)
-          [ "${GIT_BRANCH_EXISTS:-0}" -eq 1 ]
+        *"show-ref --verify --quiet refs/remotes/origin/"*)
+          for ref in "$@"; do :; done
+          [ -n "${GIT_REMOTE_BRANCH:-}" ] &&
+            [ "$ref" = "refs/remotes/origin/$GIT_REMOTE_BRANCH" ]
+          ;;
+        *"show-ref --verify --quiet refs/heads/"*)
+          for ref in "$@"; do :; done
+          [ -n "${GIT_LOCAL_BRANCH:-}" ] &&
+            [ "$ref" = "refs/heads/$GIT_LOCAL_BRANCH" ]
           ;;
         *"worktree add"*)
           if [ "${GIT_WORKTREE_STATUS:-0}" -ne 0 ]; then

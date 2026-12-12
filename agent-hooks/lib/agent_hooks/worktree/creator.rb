@@ -123,9 +123,28 @@ module AgentHooks
             ],
             env
           ).nil?
+        remote_exists =
+          !capture(
+            [
+              "git",
+              "-C",
+              main_root,
+              "show-ref",
+              "--verify",
+              "--quiet",
+              "refs/remotes/origin/#{name}"
+            ],
+            env
+          ).nil?
         command = ["git", "-C", main_root, "worktree", "add"]
-        command += ["-b", name, destination, base_ref] unless branch_exists
-        command += [destination, name] if branch_exists
+        command +=
+          if branch_exists
+            [destination, name]
+          elsif remote_exists
+            ["--track", "-b", name, destination, "origin/#{name}"]
+          else
+            ["-b", name, destination, base_ref]
+          end
         return 1 unless execute(command, env, err)
 
         if File.file?("#{destination}/devenv.nix") &&
