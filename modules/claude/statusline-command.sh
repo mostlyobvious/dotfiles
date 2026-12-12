@@ -46,12 +46,6 @@ if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; 
     || git -C "$cwd" --no-optional-locks describe --tags --exact-match HEAD 2>/dev/null \
     || git -C "$cwd" --no-optional-locks rev-parse --short HEAD 2>/dev/null | sed 's/^/@/') || true
 
-  dirty=""
-  if ! git -C "$cwd" --no-optional-locks diff-index --quiet HEAD 2>/dev/null \
-    || [ -n "$(git -C "$cwd" --no-optional-locks ls-files --others --exclude-standard)" ]; then
-    dirty=" •"
-  fi
-
   upstream=""
   counts=$(git -C "$cwd" --no-optional-locks rev-list --count --left-right '@{upstream}...@' 2>/dev/null) || true
   if [ -n "$counts" ]; then
@@ -72,7 +66,7 @@ if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; 
   if [ -n "$worktree" ] && [ "$worktree" != "$branch" ]; then
     location="${location}/${worktree}"
   fi
-  out="${out}${sep}${DIM}${location}${RESET} ${branch}${dirty}${upstream}"
+  out="${out}${sep}${DIM}${location}${RESET} ${branch}${upstream}"
 fi
 
 out="${out}${sep}${GREEN}+${lines_added}${RESET} ${RED}-${lines_removed}${RESET}"
