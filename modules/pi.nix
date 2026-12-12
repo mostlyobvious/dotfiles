@@ -26,7 +26,7 @@ in
         "npm:pi-acp"
       ];
       extensions = [ "extensions" ];
-      theme = "dawnfox";
+      theme = "dawnfox/duskfox";
       quietStartup = true;
     };
   };
