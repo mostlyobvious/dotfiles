@@ -2,6 +2,7 @@
 name: review-wc
 description: Review a branch's why and cohesion, meaning its MR description and whether its commits make logical units. Use when asked to review "W C", the MR description, commit structure, or whether commits make logical units.
 context: fork
+effort: xhigh
 ---
 
 # Review: Why, Cohesion

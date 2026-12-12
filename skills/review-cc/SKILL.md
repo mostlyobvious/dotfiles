@@ -2,6 +2,7 @@
 name: review-cc
 description: Review a branch's code for correctness and consistency. Use when asked to review code "C C", for correctness, for consistency, or whether the code does what it claims.
 context: fork
+effort: xhigh
 ---
 
 # Review: Correctness, Consistency
