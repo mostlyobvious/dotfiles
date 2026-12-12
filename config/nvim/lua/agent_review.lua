@@ -90,17 +90,31 @@ local function list_changes(files)
   end
 end
 
+local function list_changes_since(base, on_listed)
+  git({ "diff", "--name-only", base }, function(tracked)
+    git({ "ls-files", "--others", "--exclude-standard" }, function(untracked)
+      list_changes(vim.list_extend(tracked, untracked))
+      if on_listed then
+        on_listed()
+      end
+    end)
+  end)
+end
+
 local function refresh()
   pending = false
   vim.cmd.checktime()
 
   with_base(function(base)
     require("gitsigns").change_base(base, true)
+    list_changes_since(base)
+  end)
+end
 
-    git({ "diff", "--name-only", base }, function(tracked)
-      git({ "ls-files", "--others", "--exclude-standard" }, function(untracked)
-        list_changes(vim.list_extend(tracked, untracked))
-      end)
+function M.show_changes()
+  with_base(function(base)
+    list_changes_since(base, function()
+      vim.cmd.copen()
     end)
   end)
 end

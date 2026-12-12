@@ -381,7 +381,8 @@ without an MR or PR uses `origin/HEAD` and is looked up again after a minute:
 - Gitsigns marks changes against the merge base.
 - A quickfix list titled "Agent changes" lists the files that differ from the
   merge base, plus untracked ones. Later refreshes replace that list in place,
-  leaving the selected quickfix list and the windows as they are.
+  leaving the selected quickfix list and the windows as they are. `<leader>d`
+  builds the same list in any Neovim and opens the quickfix window.
 
 ### Worktree creation
 
