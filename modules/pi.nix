@@ -31,6 +31,8 @@ in
     };
   };
 
+  home.sessionVariables.PI_SKIP_VERSION_CHECK = "1";
+
   home.file.".pi/agent/extensions".source =
     config.lib.file.mkOutOfStoreSymlink "${config.my.dotfilesDir}/config/pi/extensions";
 }
