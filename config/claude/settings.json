@@ -156,6 +156,7 @@
     "pyright-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true,
+    "exa@claude-plugins-official": true,
     "cc-plugin-verbs@builtin": false,
     "cc-plugin-title-mark@builtin": false,
     "cc-plugin-terminal-progress@builtin": false,
