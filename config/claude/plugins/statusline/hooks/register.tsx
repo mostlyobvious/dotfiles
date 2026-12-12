@@ -127,12 +127,7 @@ async function draw($: EngineInterface, e: RenderInput<'PromptHint'>) {
     }
     if (s.location) {
       const arrows = [s.ahead > 0 ? `↑${s.ahead}` : '', s.behind > 0 ? `↓${s.behind}` : ''].filter(Boolean).join(' ')
-      items.push(
-        <Text>
-          <Text color="inactive">{`${s.location} ${s.branch}`}</Text>
-          {arrows && <Text>{` ${arrows}`}</Text>}
-        </Text>,
-      )
+      items.push(<Text color="inactive">{[s.location, s.branch, arrows].filter(Boolean).join(' ')}</Text>)
     }
     if (s.coldTokens !== null && s.coldTokens >= 100_000) {
       items.push(<Text color="warning">{`cold ${Math.floor(s.coldTokens / 1000)}k`}</Text>)
