@@ -74,7 +74,11 @@ if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; 
       *) location="$cwd" ;;
     esac
   fi
-  out="${out}${sep}${branch} ${DIM}${location}${RESET}${dirty}${upstream}"
+  out="${out}${sep}${branch}"
+  if [ "$location" != "$branch" ]; then
+    out="${out} ${DIM}${location}${RESET}"
+  fi
+  out="${out}${dirty}${upstream}"
 fi
 
 out="${out}${sep}${GREEN}+${lines_added}${RESET} ${RED}-${lines_removed}${RESET}"
