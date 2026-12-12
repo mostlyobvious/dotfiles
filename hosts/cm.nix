@@ -13,7 +13,6 @@
       "ghostty"
       "display-pilot"
       "bambu-studio"
-      "logseq"
       "google-chrome"
       "slack"
       "signal"
