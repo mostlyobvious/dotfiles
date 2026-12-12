@@ -142,9 +142,10 @@ independent while preserving policy order:
 
 1. reject commands the guard cannot inspect: unparseable syntax, substituted
    command names, and substitutions fed to inspected commands;
-2. protect Git and merge-request operations; a hard reset requires approval
-   only when Git reports tracked index or worktree changes, while other
-   commands that discard local work remain blocked; after the user's next
+2. protect Git and merge-request operations; a hard reset, `git checkout .`,
+   or `git restore .` requires approval only when Git reports tracked index
+   or worktree changes, and `git restore --staged .` without `--worktree`
+   only unstages, so it needs none; a forced `git clean` remains blocked; after the user's next
    message is `go`, one command blocked for the same reason passes, whatever
    its wording, and a `go` given before the first attempt unlocks one hard
    reset or one push to a protected branch;

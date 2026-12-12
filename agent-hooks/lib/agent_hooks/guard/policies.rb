@@ -335,9 +335,23 @@ module AgentHooks
                 end
               end
             when "checkout"
-              "git checkout \\." if command.git_arguments.include?(".")
+              if command.git_arguments.include?(".") &&
+                   GitRepository.tracked_changes?(
+                     git_directory(context, command)
+                   )
+                "git checkout \\."
+              end
             when "restore"
-              "git restore \\." if command.git_arguments.include?(".")
+              arguments = command.git_arguments
+              unstages_only =
+                (arguments & %w[--staged -S]).any? &&
+                  (arguments & %w[--worktree -W]).empty?
+              if arguments.include?(".") && !unstages_only &&
+                   GitRepository.tracked_changes?(
+                     git_directory(context, command)
+                   )
+                "git restore \\."
+              end
             end
           label ||= "reset --hard" if !hard_reset &&
             command

@@ -49,6 +49,72 @@ module AgentHooks
       end
     end
 
+    def test_clean_worktree_allows_restoring_everything_from_a_ref
+      with_repositories do |backend, home|
+        assert_equal [0, ""],
+                     call(
+                       "git restore --source=backup --staged --worktree -- .",
+                       cwd: backend,
+                       home: home
+                     )
+      end
+    end
+
+    def test_clean_worktree_allows_checking_out_everything
+      with_repositories do |backend, home|
+        assert_equal [0, ""], call("git checkout .", cwd: backend, home: home)
+      end
+    end
+
+    def test_tracked_change_requires_go_to_restore_everything
+      with_changed_file do |backend, home|
+        command = "git restore --source=backup --staged --worktree -- ."
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git restore \\.'."
+                     ),
+                     call(command, cwd: backend, home: home)
+      end
+    end
+
+    def test_tracked_change_requires_go_to_check_out_everything
+      with_changed_file do |backend, home|
+        command = "git checkout ."
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git checkout \\.'."
+                     ),
+                     call(command, cwd: backend, home: home)
+      end
+    end
+
+    {
+      "long" => "git restore --staged .",
+      "short" => "git restore -S ."
+    }.each do |name, command|
+      define_method(
+        :"test_unstaging_everything_keeps_changes_without_go_#{name}"
+      ) do
+        with_changed_file(staged: true) do |backend, home|
+          assert_equal [0, ""], call(command, cwd: backend, home: home)
+        end
+      end
+    end
+
+    def test_unstaging_and_restoring_the_worktree_requires_go
+      with_changed_file(staged: true) do |backend, home|
+        command = "git restore --staged -W ."
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git restore \\.'."
+                     ),
+                     call(command, cwd: backend, home: home)
+      end
+    end
+
     def test_tracked_worktree_change_requires_go_for_a_hard_reset
       with_changed_file do |backend, home|
         command = "git reset --hard HEAD"
