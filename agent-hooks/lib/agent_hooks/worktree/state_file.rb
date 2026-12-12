@@ -5,16 +5,22 @@ module AgentHooks
   module Worktree
     module StateFile
       def self.update(env)
-        directory = File.join(state_home(env), "agent-worktree")
-        FileUtils.mkdir_p(directory)
-        lock = File.new("#{directory}/lock", File::CREAT, 0o600)
-        begin
-          lock.flock(File::LOCK_EX)
+        locked(env) do |directory|
           path = "#{directory}/state.json"
           state = load(path)
           yield state
           File.write("#{path}.next", JSON.generate(state))
           File.rename("#{path}.next", path)
+        end
+      end
+
+      def self.locked(env)
+        directory = File.join(state_home(env), "agent-worktree")
+        FileUtils.mkdir_p(directory)
+        lock = File.new("#{directory}/lock", File::CREAT, 0o600)
+        begin
+          lock.flock(File::LOCK_EX)
+          yield directory
         ensure
           lock.close
         end

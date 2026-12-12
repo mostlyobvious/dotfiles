@@ -315,6 +315,34 @@ module AgentHooks
       assert_equal ["#{destination} allow"], devenv_log
     end
 
+    def test_parallel_worktree_creations_keep_every_devenv_allow
+      main = "#{@home}/Code/backend"
+      FileUtils.mkdir_p("#{main}/.git")
+      trust = "#{@tmp}/allowed"
+
+      %w[one two]
+        .map do |name|
+          fork do
+            run_worktree_source(
+              { hook_event_name: "WorktreeCreate", name: name, cwd: main },
+              "GIT_COMMON_DIR" => "#{main}/.git",
+              "CREATE_DEVENV_NIX" => "1",
+              "DEVENV_TRUST" => trust
+            )
+            exit!(0)
+          end
+        end
+        .each { |pid| Process.wait(pid) }
+
+      assert_equal(
+        %W[
+          #{@home}/Code/worktrees/backend/one
+          #{@home}/Code/worktrees/backend/two
+        ],
+        File.readlines(trust, chomp: true).sort
+      )
+    end
+
     def test_successful_devenv_start_is_owned_by_the_session
       root = managed_root
       observe("one", root, at: 1)

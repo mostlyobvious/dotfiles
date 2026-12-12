@@ -244,6 +244,11 @@ module WorktreeHarness
       printf '%s %s\n' "$PWD" "$*" >> "$DEVENV_LOG"
       case "$1" in
         allow)
+          if [ -n "${DEVENV_TRUST:-}" ]; then
+            trusted=$(cat "$DEVENV_TRUST" 2>/dev/null || true)
+            sleep 0.3
+            { [ -z "$trusted" ] || printf '%s\n' "$trusted"; printf '%s\n' "$PWD"; } > "$DEVENV_TRUST"
+          fi
           if [ "${DEVENV_ALLOW_STATUS:-0}" -ne 0 ]; then printf '%s\n' 'allow command failed' >&2; fi
           exit "${DEVENV_ALLOW_STATUS:-0}"
           ;;

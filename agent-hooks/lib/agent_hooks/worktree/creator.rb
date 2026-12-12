@@ -147,8 +147,12 @@ module AgentHooks
           end
         return 1 unless execute(command, env, err)
 
+        # devenv allow rewrites its whole trust file without a lock, so
+        # parallel runs drop each other's entries.
         if File.file?("#{destination}/devenv.nix") &&
-             !execute(%w[devenv allow], env, err, chdir: destination)
+             !StateFile.locked(env) {
+               execute(%w[devenv allow], env, err, chdir: destination)
+             }
           err.puts(
             "devenv allow failed for #{destination}; run it there before using devenv."
           )
