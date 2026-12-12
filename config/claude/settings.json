@@ -154,7 +154,16 @@
   "enabledPlugins": {
     "ruby-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
-    "lua-lsp@claude-plugins-official": true
+    "lua-lsp@claude-plugins-official": true,
+    "cc-plugin-verbs@builtin": false,
+    "cc-plugin-title-mark@builtin": false,
+    "cc-plugin-terminal-progress@builtin": false,
+    "cc-plugin-tips@builtin": false,
+    "cc-plugin-plugin-authoring@builtin": false,
+    "cc-plugin-example-prompts@builtin": false,
+    "cc-plugin-diff@builtin": false,
+    "cc-plugin-promos@builtin": false,
+    "cc-plugin-telemetry@builtin": false
   },
   "feedbackDrafts": "off",
   "bashEditDiffEnabled": true,
