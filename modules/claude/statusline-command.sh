@@ -12,6 +12,7 @@ model=$(echo "$input" | jq -r '.model.display_name')
 ctx_used=$(echo "$input" | jq -r '.context_window.used_percentage // empty')
 rl5_used=$(echo "$input" | jq -r '.rate_limits.five_hour.used_percentage // empty')
 rl5_resets=$(echo "$input" | jq -r '.rate_limits.five_hour.resets_at // empty')
+cold_tokens=$(echo "$input" | jq -r 'select(.prompt_cache.warm == false) | .prompt_cache.recache_tokens_if_cold // empty')
 now=$(date +%s)
 
 home="$HOME"
@@ -91,6 +92,9 @@ if [ -n "$rl5_used" ]; then
     if [ "$mins" -ge 60 ]; then reset_fmt="$(( mins / 60 ))h$(( mins % 60 ))m"; else reset_fmt="${mins}m"; fi
     tail="${tail} ${DIM}${reset_fmt}${RESET}"
   fi
+fi
+if [ -n "$cold_tokens" ] && [ "$cold_tokens" -ge 100000 ]; then
+  tail="${tail}${sep}${YELLOW}cold $(( cold_tokens / 1000 ))k${RESET}"
 fi
 
 printf "%b%b %b" "$path_out" "$git_out" "$tail"
