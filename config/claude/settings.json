@@ -150,11 +150,6 @@
   "spinnerTipsEnabled": false,
   "prefersReducedMotion": true,
   "terminalProgressBarEnabled": false,
-  "modelSettings": {
-    "claude-fable-5-1": {
-      "effortLevel": "xhigh"
-    }
-  },
   "awaySummaryEnabled": false,
   "timeFormat": "24-hour",
   "autoMemoryEnabled": false,
