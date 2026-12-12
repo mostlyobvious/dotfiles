@@ -6,7 +6,11 @@ import type { Snapshot } from '../types'
 // Claude Code's statusLine command saves its stdin JSON here, keyed by session id.
 const SESSION_FILE = 'cat "${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline/$1.json"'
 const REFRESH_MS = 5_000
-const SHIFT_TAB_HINT = '(shift+tab to cycle)'
+// dimColor overrides color, so faint hues need hex values that read on both
+// light and dark backgrounds.
+const FAINT_GREEN = '#6f8a6a'
+const FAINT_RED = '#9a5a72'
+const HIDDEN_HINTS =['(shift+tab to cycle)', 'esc to interrupt']
 
 const snapshot = atom({ plugin: 'statusline', key: 'snapshot' } as const, null)
 const now = atom({ plugin: 'statusline', key: 'now' } as const, 0)
@@ -80,16 +84,15 @@ function resetIn(seconds: number) {
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`
 }
 
-// The engine's hint without the shift+tab reminder: what stays is live state,
-// such as "esc to interrupt" or a running background shell.
+// The engine's hint without its key reminders: what stays is live state, such
+// as a running background shell.
 function restOfHint(hint: string) {
   return hint
     .split(/\r?\n/)
     .join(' · ')
-    .replace(SHIFT_TAB_HINT, '')
     .split('·')
     .map(part => part.trim())
-    .filter(part => /[\p{L}\p{N}]/u.test(part))
+    .filter(part => /[\p{L}\p{N}]/u.test(part) && !HIDDEN_HINTS.includes(part))
     .join(' · ')
 }
 
@@ -133,8 +136,8 @@ async function draw($: EngineInterface, e: RenderInput<'PromptHint'>) {
     }
     items.push(
       <Text>
-        <Text dimColor color="green">{`+${s.linesAdded}`}</Text>{' '}
-        <Text dimColor color="red">{`-${s.linesRemoved}`}</Text>
+        <Text color={FAINT_GREEN}>{`+${s.linesAdded}`}</Text>{' '}
+        <Text color={FAINT_RED}>{`-${s.linesRemoved}`}</Text>
       </Text>,
     )
     if (s.coldTokens !== null && s.coldTokens >= 100_000) {
