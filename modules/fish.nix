@@ -234,6 +234,10 @@ in
       __wtd --force $argv
     '';
 
+    functions.fish_right_prompt = ''
+      set --query DEVENV_ROOT; and echo -n devenv
+    '';
+
     # Upstream hydro prompt; local deviations go through its public
     # variables (see conf.d/hydro-theme.fish below), no forked functions.
     plugins = [
