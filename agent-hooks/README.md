@@ -144,9 +144,10 @@ independent while preserving policy order:
    command names, and substitutions fed to inspected commands;
 2. protect Git and merge-request operations; a hard reset requires approval
    only when Git reports tracked index or worktree changes, while other
-   commands that discard local work remain blocked; the exact blocked command
-   passes after the user's next message is `go`, and a `go` given before the
-   first attempt unlocks one hard reset or one push to a protected branch;
+   commands that discard local work remain blocked; after the user's next
+   message is `go`, one command blocked for the same reason passes, whatever
+   its wording, and a `go` given before the first attempt unlocks one hard
+   reset or one push to a protected branch;
 3. reject substitutions fed to inspected commands inside a script, after the
    Git rules so their more specific advice comes first;
 4. reject in-place shell edits;

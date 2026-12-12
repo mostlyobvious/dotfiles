@@ -140,14 +140,12 @@ module AgentHooks
       end
 
       def self.unless_go(context, reason, proactive: false)
-        if Facts.approve(context.facts, context.command, proactive: proactive)
-          return
-        end
+        return if Facts.approve(context.facts, reason, proactive: proactive)
 
         Decision.new(
           status: 2,
           message:
-            "BLOCKED: '#{context.command}' #{reason} Ask the user for exact 'go', then retry unchanged.\n"
+            "BLOCKED: '#{context.command}' #{reason} Ask the user for exact 'go', then retry.\n"
         )
       end
 

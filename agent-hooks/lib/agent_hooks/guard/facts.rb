@@ -86,10 +86,10 @@ module AgentHooks
         facts.fetch("unpresented", []).include?(file)
       end
 
-      def self.approve(facts, command, proactive:)
+      def self.approve(facts, reason, proactive:)
         if facts["prompt"] == "go" &&
              (
-               facts["pending"] == command ||
+               facts["pending"] == reason ||
                  (proactive && !facts.key?("pending"))
              )
           facts.delete("pending")
@@ -97,7 +97,7 @@ module AgentHooks
           return true
         end
 
-        facts["pending"] = command
+        facts["pending"] = reason
         facts.delete("prompt")
         false
       end

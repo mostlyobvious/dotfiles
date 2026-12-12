@@ -231,7 +231,7 @@ module AgentHooks
     def needs_go(command, reason)
       [
         2,
-        "BLOCKED: '#{command}' #{reason} Ask the user for exact 'go', then retry unchanged.\n"
+        "BLOCKED: '#{command}' #{reason} Ask the user for exact 'go', then retry.\n"
       ]
     end
 

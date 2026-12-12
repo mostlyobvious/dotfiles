@@ -118,7 +118,7 @@ class AgentGuardTest < Minitest::Test
       )
 
       assert_equal 2, blocked[:status]
-      assert_equal "BLOCKED: '#{command}' pushes a protected branch. Ask the user for exact 'go', then retry unchanged.\n",
+      assert_equal "BLOCKED: '#{command}' pushes a protected branch. Ask the user for exact 'go', then retry.\n",
                    blocked[:stderr]
       assert_equal 0, retried[:status]
       assert_equal "", retried[:stderr]

@@ -167,10 +167,77 @@ module AgentHooks
         prompt(home, session, "go")
         command = "git reset --hard HEAD~1"
         expected =
-          "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry unchanged.\n"
+          "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry.\n"
 
         assert_equal [2, expected],
                      call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_allows_a_reworded_retry_of_the_blocked_push
+      with_session do |home, session|
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git push origin main 2>&1 | tail -1",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_go_allows_a_push_after_an_abandoned_push_block
+      with_session do |home, session|
+        call("git push origin master", home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git push origin main",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_go_for_a_push_does_not_carry_over_to_a_blocked_reset
+      with_changed_file do |backend, home|
+        session = "session"
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+        command = "git reset --hard HEAD~1"
+        call(command, cwd: backend, home: home, session_id: session)
+
+        assert_equal needs_go(
+                       command,
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_approved_push_leaves_a_later_early_go_for_a_reset
+      with_changed_file do |backend, home|
+        session = "session"
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git reset --hard HEAD~1",
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -192,7 +259,7 @@ module AgentHooks
         call(command, home: home, session_id: session)
         prompt(home, session, "go ahead")
         expected =
-          "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry unchanged.\n"
+          "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry.\n"
 
         assert_equal [2, expected],
                      call(command, home: home, session_id: session)
@@ -279,7 +346,7 @@ module AgentHooks
     def test_clean_with_other_arguments_is_blocked
       command = "git clean -fd ignored"
       expected =
-        "BLOCKED: '#{command}' matches dangerous pattern 'git clean -fd'. Ask the user for exact 'go', then retry unchanged.\n"
+        "BLOCKED: '#{command}' matches dangerous pattern 'git clean -fd'. Ask the user for exact 'go', then retry.\n"
 
       assert_equal [2, expected], call(command)
     end
@@ -294,7 +361,7 @@ module AgentHooks
     }.each do |name, (command, pattern)|
       define_method("test_#{name.tr(" ", "_")}_is_blocked") do
         expected =
-          "BLOCKED: '#{command}' matches dangerous pattern '#{pattern}'. Ask the user for exact 'go', then retry unchanged.\n"
+          "BLOCKED: '#{command}' matches dangerous pattern '#{pattern}'. Ask the user for exact 'go', then retry.\n"
 
         assert_equal [2, expected], call(command)
       end

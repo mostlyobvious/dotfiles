@@ -18,7 +18,7 @@ module AgentHooks
       command = "git push origin feature && git reset --hard"
 
       expected =
-        "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry unchanged.\n"
+        "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry.\n"
 
       assert_equal [2, expected], call(command)
     end
