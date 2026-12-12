@@ -43,12 +43,13 @@ fi
 
 if [ -n "$rl5_used" ]; then
   rl5_pct=$(printf '%.0f' "$rl5_used")
-  out="${out}${sep}${DIM}5h${RESET} $(usage_color "$rl5_pct")${rl5_pct}%${RESET}"
+  out="${out}${sep}"
   if [ -n "$rl5_resets" ] && [ "$rl5_resets" -gt "$now" ] 2>/dev/null; then
     mins=$(( (rl5_resets - now) / 60 ))
     if [ "$mins" -ge 60 ]; then reset_fmt="$(( mins / 60 ))h$(( mins % 60 ))m"; else reset_fmt="${mins}m"; fi
-    out="${out} ${DIM}${reset_fmt}${RESET}"
+    out="${out}${DIM}${reset_fmt}${RESET} "
   fi
+  out="${out}$(usage_color "$rl5_pct")${rl5_pct}%${RESET}"
 fi
 
 if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; then
