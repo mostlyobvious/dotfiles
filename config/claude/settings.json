@@ -154,6 +154,7 @@
   "enabledPlugins": {
     "ruby-lsp@claude-plugins-official": true,
     "pyright-lsp@claude-plugins-official": true,
+    "typescript-lsp@claude-plugins-official": true,
     "lua-lsp@claude-plugins-official": true,
     "cc-plugin-verbs@builtin": false,
     "cc-plugin-title-mark@builtin": false,

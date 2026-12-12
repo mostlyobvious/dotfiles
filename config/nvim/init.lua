@@ -48,6 +48,7 @@ vim.lsp.enable({
   "ruby_lsp",
   "rust_analyzer",
   "tailwindcss",
+  "ts_ls",
   "yamlls",
 })
 
