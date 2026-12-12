@@ -17,9 +17,7 @@ in
       pkgs.nodejs
     ];
     settings = {
-      # pi records the version whose changelog it has shown; pinning it to the
-      # installed package keeps startup free of writes to this read-only file.
-      lastChangelogVersion = pkgs.llm-agents.pi.version;
+      collapseChangelog = true;
       defaultProvider = "openai-codex";
       defaultModel = "gpt-5.6-sol";
       packages = [
