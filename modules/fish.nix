@@ -234,6 +234,44 @@ in
       __wtd --force $argv
     '';
 
+    functions.wtp = ''
+      if test (count $argv) -gt 0
+          echo "Usage: wtp" >&2
+          return 2
+      end
+
+      set -l mains
+      for line in (worktree-mrs | tail -n +2)
+          set -l row (string split \t -- $line)
+          if test "$row[5]" = error
+              set row (string split \t -- (worktree-mrs --row $row[2]))
+          end
+
+          if not contains -- "$row[5]" merged closed; or test "$row[6]" != 0
+              printf 'kept\t%s\t%s, %s uncommitted\n' $row[2] $row[5] $row[6]
+              continue
+          end
+
+          set -l current_dir (pwd -P)
+          if string match --quiet -- "$row[2]" "$current_dir"; or string match --quiet -- "$row[2]/*" "$current_dir"
+              cd $row[1]; or return
+          end
+
+          if test -f $row[2]/devenv.nix
+              env -C $row[2] devenv down >/dev/null 2>&1
+          end
+
+          git -C $row[1] worktree remove $row[2]; or continue
+          git -C $row[1] branch -D $row[3] >/dev/null; or true
+          contains -- $row[1] $mains; or set -a mains $row[1]
+          printf 'removed\t%s\t%s\t%s\n' $row[2] $row[5] $row[4]
+      end
+
+      for main in $mains
+          git -C $main worktree prune
+      end
+    '';
+
     # Upstream hydro prompt; local deviations go through its public
     # variables (see conf.d/hydro-theme.fish below), no forked functions.
     plugins = [
