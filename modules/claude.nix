@@ -6,12 +6,7 @@
 }:
 
 let
-  # writeShellApplication shellchecks both scripts at build time and pins jq.
-  statusline = pkgs.writeShellApplication {
-    name = "statusline-command";
-    runtimeInputs = [ pkgs.jq ];
-    text = builtins.readFile ./claude/statusline-command.sh;
-  };
+  # writeShellApplication shellchecks scripts at build time and pins their tools.
   mrDescribe = pkgs.writeShellApplication {
     name = "mr-describe";
     runtimeInputs = [
@@ -49,7 +44,6 @@ in
   };
 
   # Static scripts referenced by settings.json under stable ~/.claude paths.
-  home.file.".claude/statusline-command.sh".source = lib.getExe statusline;
   home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
   home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
   # Claude Code loads plugins found under ~/.claude/skills as <name>@skills-dir.
