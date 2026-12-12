@@ -24,10 +24,13 @@ const FINDING = {
     line: { type: 'integer' },
     title: { type: 'string', description: 'Plain-language label, at most 60 characters' },
     problem: { type: 'string', description: 'What breaks or costs, under which condition' },
+    origin: { type: 'string', enum: ['introduced', 'pre_existing'], description: 'Whether the branch adds or worsens the problem, or it was there before' },
+    failure_scenario: { type: 'string', description: 'For a bug: concrete input or state → wrong output, error, or crash' },
+    rule: { type: 'string', description: 'For a rule break: the instruction-file rule, quoted word for word' },
     fix: { type: 'string', description: 'The smallest change that resolves it' },
     evidence: { type: 'string', description: 'The command, test, or code read that shows the problem' },
   },
-  required: ['severity', 'file', 'title', 'problem', 'fix', 'evidence'],
+  required: ['severity', 'file', 'title', 'problem', 'origin', 'fix', 'evidence'],
 }
 
 const FINDINGS = {
@@ -44,13 +47,19 @@ const results = await pipeline(
   review => agent(
     `Invoke the ${review.skill} skill with the Skill tool and review ${scope}, ` +
     `focusing on ${review.focus}. Change no files. Return every finding the skill reports, ` +
-    `each with the evidence you checked; leave out findings you did not check.`,
+    `each with the evidence you checked; leave out findings you did not check. ` +
+    `Mark each finding introduced when the branch adds or worsens it, pre_existing when ` +
+    `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
+    `failure_scenario and every instruction-file break its quoted rule.`,
     { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS },
   ),
   (found, review) => found.findings.length === 0 ? { findings: [] } : agent(
     `You are checking review findings for ${scope}. For each finding below, run the check ` +
     `that would confirm or refute it (read the code, run the test, run the command). ` +
     `Keep a finding only when your check confirms it; rewrite its evidence to name that check. ` +
+    `For a bug, the check replays its failure_scenario; drop a bug without one. ` +
+    `For a rule break, confirm the quoted rule appears in the instruction file. ` +
+    `Correct origin by comparing with the base version of the file. ` +
     `Drop findings that are style preference without a named cost. Change no files.\n\n` +
     JSON.stringify(found.findings, null, 2),
     { label: `check:${review.key}`, phase: 'Check', schema: FINDINGS },
