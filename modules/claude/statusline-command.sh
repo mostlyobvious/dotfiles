@@ -1,6 +1,6 @@
 # Saves the session data Claude Code passes on stdin for the statusline
-# plugin, which draws it on the permission mode row. Prints nothing, so
-# Claude Code draws no row of its own.
+# plugin, which draws it on the permission mode row. Prints nothing; Claude
+# Code still keeps an empty row for the status line.
 
 input=$(cat)
 session_id=$(echo "$input" | jq -r '.session_id')
