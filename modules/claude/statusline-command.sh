@@ -68,11 +68,7 @@ if git -C "$cwd" --no-optional-locks rev-parse --show-toplevel >/dev/null 2>&1; 
 
   location="$worktree"
   if [ -z "$location" ]; then
-    case "$cwd" in
-      "$HOME") location="~" ;;
-      "$HOME"/*) location="~${cwd#"$HOME"}" ;;
-      *) location="$cwd" ;;
-    esac
+    location="${cwd##*/}"
   fi
   out="${out}${sep}${branch}"
   if [ "$location" != "$branch" ]; then
