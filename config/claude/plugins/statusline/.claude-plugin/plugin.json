@@ -1,0 +1,6 @@
+{
+  "name": "statusline",
+  "version": "0.1.0",
+  "description": "Draws the session status line on the permission mode row, in place of the shift+tab hint.",
+  "types": "./types/index.d.ts"
+}

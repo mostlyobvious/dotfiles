@@ -52,6 +52,9 @@ in
   home.file.".claude/statusline-command.sh".source = lib.getExe statusline;
   home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
   home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
+  # Claude Code loads plugins found under ~/.claude/skills as <name>@skills-dir.
+  home.file.".claude/skills/statusline".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.my.dotfilesDir}/config/claude/plugins/statusline";
 
   home.packages = [
     mrDescribe
