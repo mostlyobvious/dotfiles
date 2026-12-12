@@ -103,6 +103,7 @@ export default function (pi: ExtensionAPI) {
 			session_id: sessionId,
 			cwd: ctx.cwd,
 		});
+		if (event.messageType !== "user") return;
 		run("agent-guard", {
 			hook_event_name: "UserPromptSubmit",
 			host: "pi",
