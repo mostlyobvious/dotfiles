@@ -13,6 +13,7 @@ require("lazyload").on_vim_enter(function()
       preview = { layout = "vertical", vertical = "up:50%" },
     },
     fzf_opts = { ["--layout"] = "reverse" },
+    fzf_colors = true,
     defaults = { file_icons = false },
     file_ignore_patterns = { "COMMIT_EDITMSG" },
     oldfiles = { cwd_only = true },
