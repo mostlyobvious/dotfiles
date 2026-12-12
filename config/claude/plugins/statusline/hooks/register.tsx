@@ -111,9 +111,12 @@ async function draw($: EngineInterface, e: RenderInput<'PromptHint'>) {
         </Text>,
       )
     }
-    const quota = s.quotaPercent === null ? 0 : Math.round(s.quotaPercent)
+    // The saved file updates only after a response; past its reset time the
+    // percentage belongs to a window that has already started over.
+    const isExpired = s.quotaResetsAt !== null && s.quotaResetsAt <= nowSeconds
+    const quota = s.quotaPercent === null || isExpired ? 0 : Math.round(s.quotaPercent)
     if (quota >= 50) {
-      const reset = s.quotaResetsAt !== null && s.quotaResetsAt > nowSeconds ? `${resetIn(s.quotaResetsAt - nowSeconds)} ` : ''
+      const reset = s.quotaResetsAt !== null ? `${resetIn(s.quotaResetsAt - nowSeconds)} ` : ''
       items.push(
         <Text>
           <Text color="inactive">{reset}</Text>
