@@ -42,8 +42,11 @@ if [ -n "$ctx_used" ]; then
   out="${out}${sep}${DIM}ctx${RESET} $(usage_color "$ctx_pct")${ctx_pct}%${RESET}"
 fi
 
+rl5_pct=0
 if [ -n "$rl5_used" ]; then
   rl5_pct=$(printf '%.0f' "$rl5_used")
+fi
+if [ "$rl5_pct" -ge 50 ]; then
   out="${out}${sep}"
   if [ -n "$rl5_resets" ] && [ "$rl5_resets" -gt "$now" ] 2>/dev/null; then
     mins=$(( (rl5_resets - now) / 60 ))
