@@ -27,7 +27,10 @@ async function git($: EngineInterface, cwd: string, ...args: string[]) {
 async function refresh($: EngineInterface) {
   const id = await $.session.id()
   const text = await run($, ['sh', '-c', SESSION_FILE, 'sh', id])
-  if (text === null) return
+  if (text === null) {
+    await update($, snapshot, () => null)
+    return
+  }
   const data = JSON.parse(text)
   const cwd: string = data.workspace?.current_dir ?? data.cwd
 
