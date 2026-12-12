@@ -1,0 +1,7 @@
+{
+  "name": "Dawnfox",
+  "base": "light",
+  "overrides": {
+    "promptBorder": "#faf4ed"
+  }
+}

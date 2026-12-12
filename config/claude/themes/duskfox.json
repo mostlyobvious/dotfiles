@@ -1,0 +1,7 @@
+{
+  "name": "Duskfox",
+  "base": "dark",
+  "overrides": {
+    "promptBorder": "#232136"
+  }
+}

@@ -52,6 +52,7 @@ in
   home.file.".claude/statusline-command.sh".source = lib.getExe statusline;
   home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
   home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
+  home.file.".claude/themes".source = ../config/claude/themes;
 
   home.packages = [
     mrDescribe
