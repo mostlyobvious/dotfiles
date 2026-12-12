@@ -1,7 +1,7 @@
 # Agent hooks
 
 `agent-hooks` provides the shared policy and worktree lifecycle used by Claude
-Code and pi. It builds three native executables:
+Code and pi. It builds these native executables:
 
 - [`agent-guard`](bin/agent-guard) inspects shell commands before execution and
   adds reminders after selected tool calls.
@@ -77,14 +77,14 @@ builds and activates the packages through Home Manager.
 
 ## Guard flow
 
-[`AgentHooks::Guard`](lib/agent_hooks/guard.rb) has three paths:
+[`AgentHooks::Guard`](lib/agent_hooks/guard.rb) handles events in these paths:
 
 1. A pre-tool event parses the shell source once and evaluates an ordered list
    of policies. The first blocking decision supplies exit status `2` and the
    reason shown to the agent. A block in a session also appends a JSON line
    to `~/.local/state/agent-guard/blocks.jsonl` with the time, session, tool,
    working directory, tool input, reason, and the name of the policy that
-   blocked. Claude Code events also add the model that ran the call. Claude Code's telemetry records that a hook rejected a call but not
+   blocked, plus the model that ran the call. Claude Code's telemetry records that a hook rejected a call but not
    why, so this log is the place to rank which policies trip most. The user's
    next message in that session follows as a `reply` line, which shows whether
    the user approved, redirected, or overruled the block. The local collector
@@ -137,30 +137,39 @@ reads accepts substitutions after its literal name and subcommand: Git's
 `ls-files`, `ls-tree`, `cat-file`, `describe`, `blame` and `shortlog`,
 and `glab` and `gh` `view`, `diff` and `list`.
 
-[`guard/policies.rb`](lib/agent_hooks/guard/policies.rb) keeps each rule
-independent while preserving policy order:
+[`guard/policies.rb`](lib/agent_hooks/guard/policies.rb) runs these policies in
+order; the first one that blocks wins. The name in parentheses is the one
+recorded in `blocks.jsonl`.
 
-1. reject commands the guard cannot inspect: unparseable syntax, substituted
-   command names, and substitutions fed to inspected commands;
-2. protect Git and merge-request operations; a hard reset, `git checkout .`,
-   or `git restore .` requires approval only when Git reports tracked index
-   or worktree changes, and `git restore --staged .` without `--worktree`
-   only unstages, so it needs none; a forced `git clean` remains blocked; after the user's next
-   message is `go`, one command blocked for the same reason passes, whatever
-   its wording, and a `go` given before the first attempt unlocks one hard
-   reset or one push to a protected branch;
-3. reject substitutions fed to inspected commands inside a script, after the
-   Git rules so their more specific advice comes first;
-4. reject in-place shell edits;
-5. require detached devenv startup from the worktree root, once per session
-   and worktree until `devenv down`;
-6. require Python project commands in managed worktrees to run through
-   `devenv shell --` when the repository has `devenv.nix` and the current path
-   belongs to a `pyproject.toml` or `uv.lock` project;
-7. require `uv run` in a main checkout to use both `--no-sync` and `--locked`,
-   including commands wrapped by `devenv`, while preserving the dotfiles
-   main-checkout exception;
-8. require the change-writing skill before commits, MR/PR publication,
+1. (`unsupported-shell`) reject commands the guard cannot inspect:
+   unparseable syntax, substituted command names, and substitutions fed to
+   inspected commands;
+2. (`git`) protect Git and merge-request operations:
+   - reject a worktree added to dotfiles, an MR description passed inline to
+     `glab mr create` or `update`, branch switching inside a linked worktree
+     (`git checkout <ref> -- <paths>` still restores files), commits with
+     `--no-verify`, and force pushes;
+   - require approval to delete remote branches, to push `main` or `master`,
+     and to discard work: a hard reset, `git checkout .`, or `git restore .`
+     needs it only when Git reports tracked index or worktree changes, `git
+     restore --staged .` without `--worktree` only unstages and needs none,
+     and a forced `git clean` always needs it;
+   - after the user's next message is `go`, one command blocked for the same
+     reason passes, whatever its wording; a `go` given before the first
+     attempt unlocks one hard reset or one push of `main` or `master`;
+3. (`unsupported-shell`) reject substitutions fed to inspected commands inside
+   a script, after the Git rules so their more specific advice comes first;
+4. (`shell-edit`) reject in-place shell edits;
+5. (`devenv`) check these in order:
+   - `uv run` in a main checkout must use both `--no-sync` and `--locked`,
+     including commands wrapped by `devenv`; the dotfiles main checkout is
+     exempt;
+   - Python project commands in managed worktrees must run through
+     `devenv shell --` when the repository has `devenv.nix` and the current
+     path belongs to a `pyproject.toml` or `uv.lock` project;
+   - devenv services start detached from the worktree root, once per session
+     and worktree until `devenv down`;
+6. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
    Artifact publication, and Linear prose publication; an MR description
    file (`mr-describe`'s argument or `--description-file`, or any `*desc*.md`
    when the command names no file)
@@ -170,22 +179,24 @@ independent while preserving policy order:
    existing or Git-written message and needs neither the skill nor a
    message file; an MR/PR edit counts as publication only when it sets a
    title or description, and a command with `--help` or `-h` never does;
-9. require GitLab MR creation through a script that passes the description
-   with `--description-file` and disables squash;
-10. require commit message files and validate their format;
-11. reject Claude or Anthropic credit (co-author trailers, "Generated with
-   Claude Code") in a commit command, in a commit message file (`-F`, `--file`, or a combined flag such as `-aF`), in the
-   file given to `mr-describe` or `--description-file`, and in such files
-   named by an MR script;
-12. pass those same files through the change-writing linter, Markdown files by
-   path so description-only rules apply and other files as a draft; any alert
-   blocks; the description-only rules include a length budget of 300 words
-   of prose, 12 list items, 5 sections, and 40 words per list item;
-13. require a current cold read of every MR description file a non-Git command
-   publishes, and a user reply after that read (see [Cold read](#cold-read));
-14. enforce worktree creation and entry through the session host for the
-   session's own repository, and reject branch switching inside linked
-   worktrees, while `git checkout <ref> -- <paths>` restores files; the guard rewrites `EnterWorktree`'s `path` under
+7. (`merge-request`) require GitLab MR creation through a script that passes
+   the description with `--description-file` and disables squash;
+8. (`commit`) require commit message files and validate their format;
+9. (`attribution`) reject Claude or Anthropic credit (co-author trailers,
+   "Generated with Claude Code") in a commit command, in a commit message file
+   (`-F`, `--file`, or a combined flag such as `-aF`), in the file given to
+   `mr-describe` or `--description-file`, and in such files named by an MR
+   script;
+10. (`prose-lint`) pass those same files through the change-writing linter,
+   Markdown files by path and other files as a draft; any alert blocks;
+   Markdown files whose name matches `*desc*.md` also get the description-only
+   rules, which include length budgets for prose, list items, sections, and
+   words per list item;
+11. (`cold-read`) require a current cold read of every MR description file a
+   non-Git command publishes, and a user reply after that read (see
+   [Cold read](#cold-read));
+12. (`worktree`) enforce worktree creation and entry through the session host
+   for the session's own repository; the guard rewrites `EnterWorktree`'s `path` under
    `~/Code/worktrees` to `name` through `updatedInput`, because Claude Code
    accepts `path` only under `.claude/worktrees`; from inside a worktree,
    where Claude Code accepts `name` only after `ExitWorktree`, the guard
@@ -214,9 +225,15 @@ had to simulate, then replays one concrete input through the old and new
 behaviour. The report must match a JSON schema; findings never block.
 
 ```text
-mr-cold-read mr-description.md ──► Sonnet sees the description only
+mr-cold-read mr-description.md
         │
-        ├── valid report ──► print report, save copy, append cold-reads.jsonl
+        ├── file equals copy ──► print saved report, append cold-reads.jsonl
+        │
+        ▼
+Sonnet sees the description only
+        │
+        ├── valid report ──► print report, save copy and report,
+        │                    append cold-reads.jsonl
         ├── failure ───────► exit 1, append cold-reads.jsonl, no copy
         │
         ▼
@@ -233,8 +250,8 @@ the file with it catches every later edit, including shell edits the guard
 cannot see as Edit or Write calls. The reply requirement means a read that runs
 after approval returns its findings to the user first.
 
-Each read appends its outcome (`ok`, `reader_failed`, or `invalid_report`),
-duration, session, and finding counts, but no quoted text, to
+Each read appends its outcome (`ok`, `cached`, `reader_failed`, or
+`invalid_report`), duration, session, and finding counts, but no quoted text, to
 `~/.local/state/agent-guard/cold-reads.jsonl`. The local collector ships those
 lines to ClickHouse as `agent_guard.cold_read` events.
 
@@ -255,7 +272,7 @@ events and coordinates focused internal modules:
 - [`Review`](lib/agent_hooks/worktree/review.rb) names a worktree's Neovim
   socket and sends status updates to it.
 - [`StateFile`](lib/agent_hooks/worktree/state_file.rb) serializes access to
-  persisted ownership and presence state.
+  persisted ownership and presence state, and serializes `devenv allow` runs.
 - [`CommandRunner`](lib/agent_hooks/worktree/command_runner.rb) provides one
   boundary for Git and devenv subprocesses.
 
@@ -349,12 +366,15 @@ When the worktree's socket file exists, the hook starts
 `nvim --server <socket> --remote-expr` with a call to `update(<status>)` in
 [`agent_review.lua`](../config/nvim/lua/agent_review.lua) and exits without
 waiting for the reply, so a Neovim that is slow to answer cannot delay the
-agent. `SessionEnd` sends an empty status. Without a socket file the hook sends
+agent. `SessionEnd` sends the status of the most recently active session still
+in that worktree, and an empty status when none remains. Without a socket file the hook sends
 nothing, because the review pane is optional. `ae` passes the listed status to
 a Neovim it starts, which would otherwise show none until the next event.
 
 `update` shows the status in the status line and, at most once per 100 ms,
-refreshes the review against the merge base of `origin/HEAD` and `HEAD`:
+refreshes the review against the merge base of `HEAD` and the target branch of
+the branch's MR or PR, looked up with `glab mr view` or `gh pr view`. A branch
+without an MR or PR uses `origin/HEAD` and is looked up again after a minute:
 
 - `checktime` reloads the buffers shown in a window. A buffer with unsaved
   edits keeps them, and Neovim reports that its file changed on disk.
@@ -377,11 +397,29 @@ Worktree creation follows these rules:
   tracking it.
 - Reuse an existing named worktree when Git registers it with the same main
   checkout; reject a colliding path from another repository.
-- Run `devenv allow` when the new worktree contains `devenv.nix`; authorization
-  failure reports an error but keeps the successfully created worktree.
+- Run `devenv allow` when the new worktree contains `devenv.nix`, holding the
+  state file's lock. devenv rewrites its whole trust file without a lock of its
+  own, so worktrees created in parallel would drop each other's entries. A
+  failed `devenv allow` reports an error but keeps the created worktree.
 - Print the destination and let the session host move the whole session there.
   A shell `cd` would affect only one command and leave later commands in the
   original checkout.
+
+### Worktree removal
+
+Removal happens from the shell, through Fish functions in
+[`modules/fish.nix`](../modules/fish.nix):
+
+- `wtd [repo/worktree]` removes a clean worktree, picked with `fzf` when no
+  argument is given, and deletes its merged branch. `wtf` forces both.
+- `wtp` removes every worktree whose MR or PR is merged or closed and that has
+  no uncommitted files, deletes its branch, and prunes each main checkout it
+  touched. It lists the worktrees and their MR state with `worktree-mrs`, the
+  same command the worktree-cleanup skill uses, and prints every worktree it
+  keeps.
+
+These functions do not consult the leases above. `wtp` runs `devenv down` in
+each worktree it removes; `wtd` and `wtf` leave running services alone.
 
 ## Design choices
 
@@ -423,9 +461,10 @@ matters directly and permit both concurrency and eventual cleanup.
 
 The source remains ordinary Ruby for readable unit tests. Nix compiles each
 entry point with Spinel so installed hooks do not depend on a user Ruby runtime.
-The flake check runs the unit suite under CRuby, builds all three executables,
-runs the process-level tests against the compiled `agent-guard` and
-`agent-worktree`, and checks Syntax Tree formatting. Mutation testing runs
+The flake check runs the unit suite under CRuby, builds `agent-guard` and
+`agent-worktree` and runs the process-level tests against them, runs the pi
+adapter's Node tests, and checks Syntax Tree formatting. `mr-cold-read` is
+built by the home configuration checks. Mutation testing runs
 separately through `make mutant`.
 
 ## Changing the hooks
