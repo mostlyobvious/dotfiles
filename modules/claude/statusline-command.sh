@@ -26,7 +26,7 @@ RED="\033[31m"
 usage_color() {
   if   [ "$1" -ge 80 ]; then printf '%s' "$RED"
   elif [ "$1" -ge 50 ]; then printf '%s' "$YELLOW"
-  else                       printf '%s' "$GREEN"; fi
+  else                       printf '%s' "$DIM"; fi
 }
 
 sep="${DIM} · ${RESET}"
