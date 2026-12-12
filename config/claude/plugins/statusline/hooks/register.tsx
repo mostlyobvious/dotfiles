@@ -6,11 +6,7 @@ import type { Snapshot } from '../types'
 // Claude Code's statusLine command saves its stdin JSON here, keyed by session id.
 const SESSION_FILE = 'cat "${XDG_CACHE_HOME:-$HOME/.cache}/claude-statusline/$1.json"'
 const REFRESH_MS = 5_000
-// dimColor overrides color, so faint hues need hex values that read on both
-// light and dark backgrounds.
-const FAINT_GREEN = '#6f8a6a'
-const FAINT_RED = '#9a5a72'
-const HIDDEN_HINTS =['(shift+tab to cycle)', 'esc to interrupt']
+const HIDDEN_HINTS = ['(shift+tab to cycle)', 'esc to interrupt']
 
 const snapshot = atom({ plugin: 'statusline', key: 'snapshot' } as const, null)
 const now = atom({ plugin: 'statusline', key: 'now' } as const, 0)
@@ -76,7 +72,7 @@ async function refresh($: EngineInterface) {
 
 // Dim below 50%, yellow from 50%, red from 80%.
 function usageColor(percent: number) {
-  return percent >= 80 ? { color: 'red' } : percent >= 50 ? { color: 'yellow' } : { dimColor: true }
+  return percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'inactive'
 }
 
 function resetIn(seconds: number) {
@@ -104,14 +100,14 @@ async function draw($: EngineInterface, e: RenderInput<'PromptHint'>) {
 
   const items = []
   if (s !== null) {
-    if (s.model) items.push(<Text dimColor>{s.model}</Text>)
-    if (s.effort) items.push(<Text dimColor>{s.effort}</Text>)
+    if (s.model) items.push(<Text color="inactive">{s.model}</Text>)
+    if (s.effort) items.push(<Text color="inactive">{s.effort}</Text>)
     if (s.ctxPercent !== null) {
       const pct = Math.round(s.ctxPercent)
       items.push(
         <Text>
-          <Text dimColor>ctx </Text>
-          <Text {...usageColor(pct)}>{`${pct}%`}</Text>
+          <Text color="inactive">ctx </Text>
+          <Text color={usageColor(pct)}>{`${pct}%`}</Text>
         </Text>,
       )
     }
@@ -120,8 +116,8 @@ async function draw($: EngineInterface, e: RenderInput<'PromptHint'>) {
       const reset = s.quotaResetsAt !== null && s.quotaResetsAt > nowSeconds ? `${resetIn(s.quotaResetsAt - nowSeconds)} ` : ''
       items.push(
         <Text>
-          <Text dimColor>{reset}</Text>
-          <Text {...usageColor(quota)}>{`${quota}%`}</Text>
+          <Text color="inactive">{reset}</Text>
+          <Text color={usageColor(quota)}>{`${quota}%`}</Text>
         </Text>,
       )
     }
@@ -129,28 +125,28 @@ async function draw($: EngineInterface, e: RenderInput<'PromptHint'>) {
       const arrows = [s.ahead > 0 ? `↑${s.ahead}` : '', s.behind > 0 ? `↓${s.behind}` : ''].filter(Boolean).join(' ')
       items.push(
         <Text>
-          <Text dimColor>{`${s.location} ${s.branch}`}</Text>
+          <Text color="inactive">{`${s.location} ${s.branch}`}</Text>
           {arrows && <Text>{` ${arrows}`}</Text>}
         </Text>,
       )
     }
     items.push(
       <Text>
-        <Text color={FAINT_GREEN}>{`+${s.linesAdded}`}</Text>{' '}
-        <Text color={FAINT_RED}>{`-${s.linesRemoved}`}</Text>
+        <Text color="diffAddedWord">{`+${s.linesAdded}`}</Text>{' '}
+        <Text color="diffRemovedWord">{`-${s.linesRemoved}`}</Text>
       </Text>,
     )
     if (s.coldTokens !== null && s.coldTokens >= 100_000) {
-      items.push(<Text color="yellow">{`cold ${Math.floor(s.coldTokens / 1000)}k`}</Text>)
+      items.push(<Text color="warning">{`cold ${Math.floor(s.coldTokens / 1000)}k`}</Text>)
     }
   }
-  if (rest) items.push(<Text dimColor>{rest}</Text>)
+  if (rest) items.push(<Text color="inactive">{rest}</Text>)
 
   return (
     <Text wrap="truncate">
       {items.map((item, i) => (
         <Text key={String(i)}>
-          {i > 0 && <Text dimColor> · </Text>}
+          {i > 0 && <Text color="inactive"> · </Text>}
           {item}
         </Text>
       ))}
