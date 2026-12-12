@@ -95,11 +95,7 @@ local function refresh()
   vim.cmd.checktime()
 
   with_base(function(base)
-    vim.g.agent_review_base = base
     require("gitsigns").change_base(base, true)
-    if require("diffview.lib").get_current_view() then
-      vim.cmd("DiffviewRefresh")
-    end
 
     git({ "diff", "--name-only", base }, function(tracked)
       git({ "ls-files", "--others", "--exclude-standard" }, function(untracked)

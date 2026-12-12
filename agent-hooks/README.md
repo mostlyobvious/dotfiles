@@ -378,8 +378,7 @@ without an MR or PR uses `origin/HEAD` and is looked up again after a minute:
 
 - `checktime` reloads the buffers shown in a window. A buffer with unsaved
   edits keeps them, and Neovim reports that its file changed on disk.
-- Gitsigns marks changes against the merge base, and an open Diffview reloads.
-  `<leader>d` opens Diffview against the same base.
+- Gitsigns marks changes against the merge base.
 - A quickfix list titled "Agent changes" lists the files that differ from the
   merge base, plus untracked ones. Later refreshes replace that list in place,
   leaving the selected quickfix list and the windows as they are.
