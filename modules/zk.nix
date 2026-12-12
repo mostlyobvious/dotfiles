@@ -14,8 +14,8 @@ in
       };
       alias = {
         today = "zk new";
-        days = "zk edit --interactive --sort path- $@";
-        search = "zk edit --interactive --sort path- --match \"$*\"";
+        days = "zk edit --interactive --sort path- $argv";
+        search = "zk edit --interactive --sort path- --match \"$argv\"";
       };
     };
   };
