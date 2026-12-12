@@ -128,6 +128,7 @@ export default function (pi: ExtensionAPI) {
 			tool_name: event.toolName,
 			tool_input: toolInput,
 			cwd: ctx.cwd,
+			model: ctx.model?.id,
 		});
 		if (result.status === 0) return;
 
