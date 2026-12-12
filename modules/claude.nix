@@ -37,11 +37,6 @@ let
   };
   agentGuard = pkgs.callPackage ../packages/agent-guard.nix { };
   agentWorktree = pkgs.callPackage ../packages/agent-worktree.nix { };
-  mcpServers = config.my.claudeMcpServers;
-  mcpServerNames = builtins.attrNames mcpServers;
-  mcpConfig = (pkgs.formats.json { }).generate "managed-claude-mcp.json" {
-    inherit mcpServers;
-  };
 in
 {
   imports = [ ./agents.nix ];
@@ -49,7 +44,7 @@ in
   options.my.claudeMcpServers = lib.mkOption {
     type = lib.types.attrsOf lib.types.anything;
     default = { };
-    description = "MCP servers managed in Claude Code's user scope";
+    description = "MCP servers passed to programs.claude-code.mcpServers";
   };
 
   config = {
@@ -58,6 +53,7 @@ in
       package = pkgs.llm-agents.claude-code;
       mutableSettings = true;
       settings = builtins.fromJSON (builtins.readFile ../config/claude/settings.json);
+      mcpServers = config.my.claudeMcpServers;
     };
 
     # Static scripts referenced by settings.json under stable ~/.claude paths.
@@ -70,27 +66,5 @@ in
       mrColdRead
       worktreeMrs
     ];
-
-    home.activation.managedClaudeMcp = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      state_dir=${lib.escapeShellArg config.xdg.stateHome}/claude-code
-      state_file="$state_dir/managed-mcp-servers"
-      mkdir -p "$state_dir"
-
-      if [ -f "$state_file" ]; then
-        while IFS= read -r server; do
-          [ -z "$server" ] || ${lib.getExe config.programs.claude-code.package} mcp remove --scope user "$server" >/dev/null 2>&1 || true
-        done < "$state_file"
-      fi
-
-      next_state="$state_file.next"
-      : > "$next_state"
-      for server in ${lib.escapeShellArgs mcpServerNames}; do
-        entry="$(${lib.getExe pkgs.jq} --compact-output --arg server "$server" '.mcpServers[$server]' ${mcpConfig})"
-        ${lib.getExe config.programs.claude-code.package} mcp remove --scope user "$server" >/dev/null 2>&1 || true
-        ${lib.getExe config.programs.claude-code.package} mcp add-json --scope user "$server" "$entry" >/dev/null
-        printf '%s\n' "$server" >> "$next_state"
-      done
-      mv "$next_state" "$state_file"
-    '';
   };
 }
