@@ -38,6 +38,19 @@ module AgentHooks
       end
     end
 
+    def test_a_block_records_the_model_that_ran_the_command
+      with_session do |home, session|
+        call(
+          "git push --force",
+          home: home,
+          session_id: session,
+          model: "claude-opus-5-5"
+        )
+
+        assert_equal "claude-opus-5-5", blocks(home).first["model"]
+      end
+    end
+
     def test_each_block_appends_a_record
       with_session do |home, session|
         2.times { call("git push --force", home: home, session_id: session) }

@@ -70,7 +70,7 @@ module AgentHooks
           "policy" => decision.policy,
           "input" => event.fetch("tool_input"),
           "message" => decision.message
-        }
+        }.merge(event.slice("model"))
       )
     end
 

@@ -84,7 +84,7 @@ builds and activates the packages through Home Manager.
    reason shown to the agent. A block in a session also appends a JSON line
    to `~/.local/state/agent-guard/blocks.jsonl` with the time, session, tool,
    working directory, tool input, reason, and the name of the policy that
-   blocked. Claude Code's telemetry records that a hook rejected a call but not
+   blocked. Claude Code events also add the model that ran the call. Claude Code's telemetry records that a hook rejected a call but not
    why, so this log is the place to rank which policies trip most. The user's
    next message in that session follows as a `reply` line, which shows whether
    the user approved, redirected, or overruled the block. The local collector
