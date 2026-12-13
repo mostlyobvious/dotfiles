@@ -136,7 +136,8 @@ in
       if test -z "$selected"
           set selected (
               fd --base-directory "$root" --max-depth 2 --min-depth 2 --type directory . \
-                  | fzf
+                  | fzf \
+                      --preview "git -C '$root'/{} status --short --branch; echo; git -C '$root'/{} diff --stat HEAD"
           )
       end
 
