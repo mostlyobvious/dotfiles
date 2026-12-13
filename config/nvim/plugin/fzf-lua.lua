@@ -39,6 +39,7 @@ require("lazyload").on_vim_enter(function()
   vim.keymap.set("n", "<leader>e", fzf.oldfiles, { desc = "Old files" })
   vim.keymap.set("n", "<leader>b", fzf.buffers, { desc = "Buffers" })
   vim.keymap.set("n", "<leader>q", fzf.quickfix, { desc = "Quickfix" })
+  vim.keymap.set("n", "<leader>r", fzf.resume, { desc = "Resume picker" })
 
   vim.keymap.set("n", "<leader>g", fzf.blines)
   vim.keymap.set("v", "<leader>g", function()
