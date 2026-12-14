@@ -27,8 +27,8 @@ const result = await agent(
   `1. Confirm the problem still exists; an earlier fix may have resolved it. ` +
   `If it does not, report no_change_needed.\n` +
   `2. Make the smallest change that resolves it, with a test when it changes behaviour.\n` +
-  `3. Run the repository's formatter, the tests covering the change, and mutation testing ` +
-  `when the project uses it. Report each command and its result.\n` +
+  `3. Run the repository's formatter and the tests covering the change. ` +
+  `Report each command and its result.\n` +
   `4. Commit with the commit skill, one commit per finding. Stage only files this fix changed; ` +
   `leave other uncommitted changes untouched. Do not push.\n` +
   `When a fix needs a decision the finding does not settle, or checks fail after a reasonable ` +
