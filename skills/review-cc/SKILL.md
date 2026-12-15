@@ -14,6 +14,7 @@ Review the code the branch changes against its target. Read the diff and, for cl
 - The code does what the MR description claims; check each claim against the diff.
 - Edge cases the change touches have tests; tests pin behaviour, not plumbing.
 - Run the mutant skill on changed Ruby code when the project uses mutant.
+- Run the mutmut skill on changed Python code when the project uses mutmut.
 - State each bug as a failure scenario: the concrete input or state, and the wrong output, error, or crash it produces. A bug you cannot reduce to one is not a finding.
 
 ## Consistency

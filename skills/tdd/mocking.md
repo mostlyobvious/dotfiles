@@ -1,17 +1,11 @@
 # When to Mock
 
-Mock at **system boundaries** only:
+Choose test doubles by what the example needs to show:
 
-- External APIs (payment, email, etc.)
-- Databases (sometimes - prefer test DB)
-- Time/randomness
-- File system (sometimes)
-
-Don't mock:
-
-- Your own classes/modules
-- Internal collaborators
-- Anything you control
+- Use real collaborators when collaboration forms the behaviour.
+- Substitute a collaborator when the real one obscures the subject's decisions.
+- Prefer verified doubles with the smallest interface the example needs.
+- At external system seams, use focused fakes or stubs for APIs, time, randomness, databases, and the file system.
 
 ## Designing for Mockability
 

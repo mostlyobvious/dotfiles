@@ -62,21 +62,23 @@ Lead with the verdict (BLUF — bottom line up front):
 
 > **Killable.**
 >
-> **Option A — add test:**
+> **Action — add test:**
 >
 > ```diff
 > (test diff)
 > ```
->
-> **Option B — simplify code:**
+
+Or:
+
+> **Action — simplify code:**
 >
 > ```diff
 > (source diff)
 > ```
 
-Always present both options together so the user can choose. Include
-evidence: if you cannot think of a test that would kill the mutation,
-say so — that is valuable signal toward unkillable.
+Choose the smallest supported action and explain why. If you cannot
+think of a test that would kill the mutation, say so — that is valuable
+signal toward unkillable.
 
 ## Fixing Alive Mutations
 
@@ -187,9 +189,8 @@ Every ignored subject must have a comment. No uncommented entries.
 
 5. Run the project test suite.
 
-6. Commit the change. Follow the project's commit message
-   conventions, defaulting to conventional commits if none are
-   present. The commit body must explain why the change was made
+6. Commit the change through the `commit` skill. The commit body must
+   explain why the change was made
    with enough detail for effective code review — which mutation
    survived, why the test kills it or why the simplification is
    correct.
