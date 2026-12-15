@@ -51,8 +51,9 @@ const intent = args?.intent
 const results = await pipeline(
   REVIEWS,
   review => agent(
-    `Invoke the ${review.skill} skill with the Skill tool and review ${scope}, ` +
-    `focusing on ${review.focus}. Change no tracked files; leave tool caches such as mutants/ in place. Return every finding the skill reports, ` +
+    `Read ~/.claude/skills/${review.skill}/SKILL.md and follow it yourself, without the Skill tool, to review ${scope}, ` +
+    `focusing on ${review.focus}. Skip mutation testing, the full test suite and CI logs; the pipeline runs them once at the end. ` +
+    `Change no tracked files; leave tool caches such as mutants/ in place. Return every finding the skill reports, ` +
     `each with the evidence you checked; leave out findings you did not check. ` +
     `Mark each finding introduced when the branch adds or worsens it, pre_existing when ` +
     `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
