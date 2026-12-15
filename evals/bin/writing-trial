@@ -19,7 +19,9 @@ set prompt (cat $task | string collect)"\n\n# Merge-request rules\n\n"(cat $merg
 
 set raw (mktemp)
 pushd $case_dir
-claude -p --model $model --tools Read --strict-mcp-config --no-session-persistence \
+claude -p --model $model --tools Read,Bash \
+    --allowedTools 'Bash(mermaid-ascii *)' \
+    --strict-mcp-config --no-session-persistence \
     --output-format json --json-schema (cat $schema | string collect) \
     $prompt >$raw
 set claude_status $status

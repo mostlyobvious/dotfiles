@@ -1,6 +1,6 @@
 # Plain-text diagrams
 
-In MR/PR descriptions and technical docs, choose the compact representation that lets a reviewer understand the comparison in one pass:
+When a reader must compare behaviour, values, paths, or states, choose the compact representation that makes the difference clear in one pass:
 
 - Use a worked code or data example when one input and its output explain the change.
 - Use a table when the same measures apply to each alternative.
