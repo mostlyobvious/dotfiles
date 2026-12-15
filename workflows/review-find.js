@@ -10,7 +10,7 @@ export const meta = {
 
 const REVIEWS = [
   { key: 'design', skill: 'codebase-design', focus: 'module depth, seams and interfaces in the changed code' },
-  { key: 'cc', skill: 'review-cc', focus: 'correctness and consistency of the changed code' },
+  { key: 'cc', skill: 'review-cc', focus: 'correctness and consistency of the changed code', effort: 'high' },
   { key: 'tests', skill: 'review-wewut', focus: 'design of the tests the branch adds or changes' },
 ].filter(review => (args?.reviews ?? []).includes(review.key))
 
@@ -63,7 +63,7 @@ const results = await pipeline(
     `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
     `failure_scenario and its expected result, and every instruction-file break its quoted rule.` +
     intent,
-    { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS },
+    { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS, effort: review.effort },
   ),
   (found, review) => found.findings.length === 0 ? { findings: [] } : agent(
     `You are checking review findings for ${scope}. For each finding below, run the check ` +
