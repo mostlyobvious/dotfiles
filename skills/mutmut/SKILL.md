@@ -22,6 +22,8 @@ Before running mutmut:
 
 Use the repository's command prefix in place of `uv run` when it differs.
 
+Keep `mutants/` between runs: mutmut re-tests only mutants whose function or covering tests changed, and a cold run of a whole project can take 20 minutes. Delete it only when mutmut warns that a dependency file changed and that change affects the tests.
+
 `mutmut run` redraws a progress line many times a second and has no switch to quiet it. Send its output to a log and read the tail only when it exits non-zero; `results`, `export-cicd-stats`, and the gate checker report the outcome.
 
 mutmut starts one worker per CPU, efficiency cores included. Pass the performance-core count to every `mutmut run`.

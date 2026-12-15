@@ -52,7 +52,7 @@ const results = await pipeline(
   REVIEWS,
   review => agent(
     `Invoke the ${review.skill} skill with the Skill tool and review ${scope}, ` +
-    `focusing on ${review.focus}. Change no files. Return every finding the skill reports, ` +
+    `focusing on ${review.focus}. Change no tracked files; leave tool caches such as mutants/ in place. Return every finding the skill reports, ` +
     `each with the evidence you checked; leave out findings you did not check. ` +
     `Mark each finding introduced when the branch adds or worsens it, pre_existing when ` +
     `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
@@ -67,7 +67,7 @@ const results = await pipeline(
     `For a bug, the check replays its failure_scenario; drop a bug without one. ` +
     `For a rule break, confirm the quoted rule appears in the instruction file. ` +
     `Correct origin by comparing with the base version of the file. ` +
-    `Drop findings that are style preference without a named cost. Change no files.` +
+    `Drop findings that are style preference without a named cost. Change no tracked files; leave tool caches such as mutants/ in place.` +
     intent + `\n\n` +
     JSON.stringify(found.findings, null, 2),
     { label: `check:${review.key}`, phase: 'Check', schema: FINDINGS },
