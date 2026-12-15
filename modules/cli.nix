@@ -10,6 +10,7 @@
     ast-grep
     inputs.devenv-nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.devenv
     glab
+    (callPackage ../packages/mermaid-ascii.nix { })
     python315
     vale
     yq
