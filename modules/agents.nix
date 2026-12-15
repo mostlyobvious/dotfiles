@@ -119,7 +119,7 @@ let
 
     ## Checking before claiming
 
-    - Before explaining a failure, run the checks that would confirm or rule out each cause, and report what they showed. Do not offer causes you have not checked.
+    - Before explaining a failure, run the checks that would confirm or rule out each cause, and report what they showed. Offer unchecked causes only as the diagnosing-bugs skill's explicitly labelled untested predictions.
     - Before saying something is missing (a test, a file, a handler), search for it and name where you looked.
     - State a caveat once, when you can name what breaks and under what condition. Do not repeat it in later replies.
     - When waiting on something, check what it is waiting for and say that, instead of promising to act later.

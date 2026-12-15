@@ -32,6 +32,6 @@ Review the code the branch changes against its target. Read the diff and, for cl
 List findings by severity with `file:line`, and mark each one:
 
 - `introduced`: the branch adds the problem or makes it worse.
-- `pre-existing`: the problem was there before the branch. List these after the others, as candidates for a separate MR.
+- `pre_existing`: the problem was there before the branch. List these after the others, as candidates for a separate MR.
 
 Apply fixes only when asked.
