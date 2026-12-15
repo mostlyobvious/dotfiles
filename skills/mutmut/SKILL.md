@@ -24,7 +24,7 @@ Use the repository's command prefix in place of `uv run` when it differs.
 
 Keep `mutants/` between runs: mutmut re-tests only mutants whose function or covering tests changed, and a cold run of a whole project can take 20 minutes. Delete it only when mutmut warns that a dependency file changed and that change affects the tests.
 
-`mutmut run` redraws a progress line many times a second and has no switch to quiet it. Send its output to a log and read the tail only when it exits non-zero; `results`, `export-cicd-stats`, and the gate checker report the outcome.
+`mutmut run` redraws a progress line many times a second and has no switch to quiet it. Send its output to a log and read the tail only when it exits non-zero; `results` and the gate checker report the outcome.
 
 mutmut starts one worker per CPU, efficiency cores included. Pass the performance-core count to every `mutmut run`.
 
@@ -151,19 +151,22 @@ A new deterministic module should enter the gate with its first commit when prac
 
 ## Verify the real gate
 
-For projects with a strict CI gate, run the complete sequence, not only mutmut:
+For projects with a strict CI gate, run every command of the CI mutation job, not only mutmut:
 
 ```sh
 uv run mutmut run --max-children "$children" > "$log" 2>&1 || tail -50 "$log"
-uv run mutmut export-cicd-stats
 uv run python <project-mutation-checker>
 ```
 
-The checker should reject:
+Insert any step the job runs between them, such as `uv run mutmut export-cicd-stats` when the checker reads its JSON.
+
+The checker passes only when every mutant is killed by a test or, with `type_check_command` set, caught by the type checker. It should reject:
 
 - survived, no-tests, suspicious, timeout, interrupted, segfault, skipped, or unchecked mutants;
-- incomplete totals where `killed != total` under a killed-only policy;
+- incomplete totals: `export-cicd-stats` has no field for unchecked or type-caught mutants, so a checker reading it needs `killed == total`, which fails every run once `type_check_command` is set; such a checker reads `mutmut.stats.calculate_summary_stats` instead;
 - empty runs.
+
+With `type_check_command` set, `mutmut results` also lists every type-caught mutant; `uv run mutmut results | grep -v ': caught by type check$'` leaves the mutants to fix.
 
 Also run the normal test suite, typechecker, and linter. Run reference or characterization suites that CI omits when a simplification relies on their domain coverage.
 
