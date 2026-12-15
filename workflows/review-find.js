@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-find',
   description: 'Run the named code reviews on a branch, then keep only findings backed by evidence',
-  whenToUse: 'Rounds 1 and 2 of the review-pipeline skill; args: { reviews: ["design"] or ["cc", "tests"], base, scope, intent }',
+  whenToUse: 'Rounds 1 and 2 of the review-pipeline skill; args: { reviews: ["design"] or ["cc", "tests"], base, scope, intent, effort }',
   phases: [
     { title: 'Review', detail: 'one agent per review skill' },
     { title: 'Check', detail: 'one skeptic per review drops unbacked findings' },
@@ -63,7 +63,7 @@ const results = await pipeline(
     `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
     `failure_scenario and its expected result, and every instruction-file break its quoted rule.` +
     intent,
-    { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS, effort: review.effort },
+    { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS, effort: args?.effort ?? review.effort },
   ),
   (found, review) => found.findings.length === 0 ? { findings: [] } : agent(
     `You are checking review findings for ${scope}. For each finding below, run the check ` +
@@ -75,7 +75,7 @@ const results = await pipeline(
     `Drop findings that are style preference without a named cost.` + limits +
     intent + `\n\n` +
     JSON.stringify(found.findings, null, 2),
-    { label: `check:${review.key}`, phase: 'Check', schema: FINDINGS },
+    { label: `check:${review.key}`, phase: 'Check', schema: FINDINGS, effort: args?.effort },
   ),
 )
 

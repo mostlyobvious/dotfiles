@@ -9,6 +9,8 @@ Review from the largest changes to the smallest, so each round's fixes land befo
 
 ## Steps
 
+A leading `low`, `medium`, `high`, `xhigh` or `max` in the arguments sets the agents' reasoning effort: pass it as `effort` in both workflows' `args`. Without one, leave `effort` out.
+
 1. Work in the branch's checkout. Find the target branch (the MR target, else the default branch) and run `git fetch origin`. When the user passes an MR, read its description with `glab mr view <iid> -F json` (the `description` field) to pass as `intent`. Done when you hold a base ref such as `origin/main` and the tree has no uncommitted changes the fixes could mix with; report any it has and stop.
 2. Run the design round: the findings round below with `reviews: ["design"]`.
 3. Run the code round: the findings round with `reviews: ["cc", "tests"]`, on the code the design round left.
@@ -17,13 +19,13 @@ Review from the largest changes to the smallest, so each round's fixes land befo
 
 ## Findings round
 
-1. Run the `review-find` workflow with `args: { reviews, base, scope, intent }`, where `scope` narrows the review only when the user named files or a concern, and `intent` is the MR description from step 1, when there is one. Done when it returns `findings`; name any review listed in `failed`. With no `introduced` findings, list any `pre_existing` ones and end the round.
+1. Run the `review-find` workflow with `args: { reviews, base, scope, intent, effort }`, where `scope` narrows the review only when the user named files or a concern, and `intent` is the MR description from step 1, when there is one. Done when it returns `findings`; name any review listed in `failed`. With no `introduced` findings, list any `pre_existing` ones and end the round.
 2. List every `introduced` finding as a bullet `id · severity · review · title — file:line`, with two sub-bullets. For a bug, `Before: <failure scenario>` and `After: <expected>`; for any other finding, `Before: <problem>` and `After: <fix>`; add the quoted rule for a rule break. When the failure runs through several steps or states, show before and after as a side-by-side plain-text diagram following `../change-writing/DIAGRAMS.md`. List `pre_existing` findings after them as follow-ups for a separate MR; they are not offered for fixing in this branch. Then ask about the `introduced` findings with AskUserQuestion:
    - First question, single choice: `Fix all (N)`, `Pick findings`, `Skip this round`, `Stop`. The list above already shows the findings, so the question text is only `Which <round> findings should I fix?`.
    - For `Pick findings`, ask multiSelect questions of up to 4 findings each, at most 4 questions per call, ordered by severity; repeat calls until every finding was offered. Option label: `F3 · title`; description: the problem sentence.
    - Text the user types under "Other" is direction for the fixes: pass it as `note`. A finding the user disputes there is dropped.
    Done when you hold the chosen findings, or the user skipped the round or stopped the pipeline.
-3. Run the `review-fix` workflow with `args: { findings, note }`, passing the chosen findings exactly as `review-find` returned them; one agent fixes them in order, one commit each. Done when it returns one outcome per finding; carry the outcomes into the final report.
+3. Run the `review-fix` workflow with `args: { findings, note, effort }`, passing the chosen findings exactly as `review-find` returned them; one agent fixes them in order, one commit each. Done when it returns one outcome per finding; carry the outcomes into the final report.
 
 ## Without workflows
 

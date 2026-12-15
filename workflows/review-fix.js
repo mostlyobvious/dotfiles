@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-fix',
   description: 'Fix picked review findings in order, each verified and committed on its own',
-  whenToUse: 'Step 3 of the review-pipeline skill; args: { findings, note }',
+  whenToUse: 'Step 3 of the review-pipeline skill; args: { findings, note, effort }',
   phases: [{ title: 'Fix', detail: 'one agent works through the findings in order' }],
 }
 
@@ -38,6 +38,7 @@ const result = await agent(
   {
     label: 'fix',
     phase: 'Fix',
+    effort: args?.effort,
     schema: { type: 'object', properties: { outcomes: { type: 'array', items: OUTCOME } }, required: ['outcomes'] },
   },
 )
