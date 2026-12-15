@@ -48,13 +48,17 @@ const intent = args?.intent
     `Keep a finding that contradicts a decision this description states only when it names what that decision breaks.`
   : ''
 
+const limits = ` Skip mutation testing, the full test suite and CI logs; the pipeline runs them once at the end. ` +
+  `Run project commands through \`devenv shell --\` when the repository has devenv.nix. ` +
+  `Change no tracked files; leave tool caches such as mutants/ in place. ` +
+  `Keep each field within its maxLength: problem and failure_scenario at most 200 characters; the report is rejected otherwise.`
+
 const results = await pipeline(
   REVIEWS,
   review => agent(
     `Read ~/.claude/skills/${review.skill}/SKILL.md and follow it yourself, without the Skill tool, to review ${scope}, ` +
-    `focusing on ${review.focus}. Skip mutation testing, the full test suite and CI logs; the pipeline runs them once at the end. ` +
-    `Change no tracked files; leave tool caches such as mutants/ in place. Return every finding the skill reports, ` +
-    `each with the evidence you checked; leave out findings you did not check. ` +
+    `focusing on ${review.focus}.` + limits + ` Return every finding the skill reports, ` +
+    `each with the file:line or command output that shows it; write and run no probe scripts, a checker replays each finding next. ` +
     `Mark each finding introduced when the branch adds or worsens it, pre_existing when ` +
     `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
     `failure_scenario and its expected result, and every instruction-file break its quoted rule.` +
@@ -68,7 +72,7 @@ const results = await pipeline(
     `For a bug, the check replays its failure_scenario; drop a bug without one. ` +
     `For a rule break, confirm the quoted rule appears in the instruction file. ` +
     `Correct origin by comparing with the base version of the file. ` +
-    `Drop findings that are style preference without a named cost. Change no tracked files; leave tool caches such as mutants/ in place.` +
+    `Drop findings that are style preference without a named cost.` + limits +
     intent + `\n\n` +
     JSON.stringify(found.findings, null, 2),
     { label: `check:${review.key}`, phase: 'Check', schema: FINDINGS },
