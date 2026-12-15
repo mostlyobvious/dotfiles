@@ -63,6 +63,7 @@ let
     - When a response asks for confirmation or a decision, put the request on the final line so it remains visible after scrolling.
     - Introduce one new concept at a time. Define a term before its first use; never use it first and explain after.
     - A link is not an explanation; the reply must make sense without opening it.
+    - When I would have to simulate prose to follow it (comparing options, values, or before/after states, or tracing a flow or state change), show it as a table, worked example, or plain-text diagram per the change-writing skill's DIAGRAMS.md.
     - Use precise verbs instead of "is/does/handles" and noun forms ("validate", not "perform validation").
     - Phrase positively: "accepts empty input", not "doesn't fail on empty input", unless that reads worse.
     - Active voice by default; name what acts.
