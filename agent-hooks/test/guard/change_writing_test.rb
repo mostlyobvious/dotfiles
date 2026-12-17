@@ -407,6 +407,11 @@ module AgentHooks
                    )
     end
 
+    def test_artifact_page_publish_with_asset_off_requires_change_writing
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   artifact(asset: false, file_path: "/tmp/report.html")
+    end
+
     def test_artifact_data_files_are_allowed_without_change_writing
       assert_equal [0, ""],
                    artifact(
