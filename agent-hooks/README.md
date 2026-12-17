@@ -170,7 +170,8 @@ recorded in `blocks.jsonl`.
    - devenv services start detached from the worktree root, once per session
      and worktree until `devenv down`;
 6. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
-   Artifact publication, and Linear prose publication; an MR description
+   Artifact page publication, and Linear prose publication; Artifact asset
+   uploads and non-page `files` publish without it; an MR description
    file (`mr-describe`'s argument or `--description-file`, or any `*desc*.md`
    when the command names no file)
    written or edited after the skill's last use blocks until the skill is

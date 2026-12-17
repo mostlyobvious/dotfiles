@@ -145,7 +145,8 @@ module AgentHooks
     end
 
     def test_pre_tool_use_without_a_command_runs_tool_policies
-      assert_equal [2, CHANGE_WRITING_MESSAGE], artifact(title: "Release notes")
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   artifact(file_path: "/tmp/release-notes.html")
     end
 
     def test_pre_tool_use_passes_home_to_worktree_policy

@@ -552,6 +552,7 @@ module AgentHooks
       end
 
       module ChangeWriting
+        PAGE_EXTENSIONS = %w[.html .htm .md].freeze
         PROSE_OPTIONS = %w[
           -t
           --title
@@ -582,10 +583,7 @@ module AgentHooks
         end
 
         def self.call(context)
-          artifact =
-            context.event["tool_name"] == "Artifact" &&
-              context.event.fetch("tool_input").fetch("action", "publish") ==
-                "publish"
+          artifact = artifact_prose?(context.event)
           publishes =
             context.program.commands.any? { |command| publishes?(command) }
           commit =
@@ -621,8 +619,35 @@ module AgentHooks
               .any? { |key| LINEAR_PROSE_KEYS.include?(key) }
         end
 
-        private_class_method :publishes?, :linear_publication?
-        private_constant :PROSE_OPTIONS
+        def self.artifact_prose?(event)
+          return false unless event["tool_name"] == "Artifact"
+
+          input = event.fetch("tool_input")
+          return false unless input.fetch("action", "publish") == "publish"
+          return false if input["asset"]
+
+          input.key?("file_path") || input.key?("edits") ||
+            published_paths(input["files"]).any? do |path|
+              PAGE_EXTENSIONS.include?(File.extname(path.to_s))
+            end
+        end
+
+        def self.published_paths(files)
+          case files
+          in Hash
+            files.keys
+          in Array
+            files.map { |file| file.is_a?(Hash) ? file["path"] : file }
+          else
+            []
+          end
+        end
+
+        private_class_method :publishes?,
+                             :linear_publication?,
+                             :artifact_prose?,
+                             :published_paths
+        private_constant :PROSE_OPTIONS, :PAGE_EXTENSIONS
       end
 
       module MergeRequest

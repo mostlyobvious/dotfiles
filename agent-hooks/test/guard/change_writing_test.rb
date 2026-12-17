@@ -371,7 +371,52 @@ module AgentHooks
     end
 
     def test_artifact_publish_requires_change_writing
-      assert_equal [2, CHANGE_WRITING_MESSAGE], artifact(action: "publish")
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   artifact(action: "publish", file_path: "/tmp/report.html")
+    end
+
+    def test_artifact_edits_require_change_writing
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   artifact(edits: [{ old_str: "Draft", new_str: "Final" }])
+    end
+
+    def test_artifact_page_in_files_requires_change_writing
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   artifact(
+                     url: "https://claude.ai/artifact/report",
+                     files: {
+                       "appendix.html" => "/tmp/appendix.html"
+                     }
+                   )
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   artifact(
+                     url: "https://claude.ai/artifact/report",
+                     files: [{ "path" => "notes.md" }]
+                   )
+    end
+
+    def test_artifact_image_upload_is_allowed_without_change_writing
+      assert_equal [0, ""],
+                   artifact(
+                     url: "https://claude.ai/artifact/report",
+                     asset: true,
+                     file_path: "/tmp/chart.png"
+                   )
+    end
+
+    def test_artifact_data_files_are_allowed_without_change_writing
+      assert_equal [0, ""],
+                   artifact(
+                     url: "https://claude.ai/artifact/report",
+                     files: {
+                       "data/scores.json" => "/tmp/scores.json"
+                     }
+                   )
+      assert_equal [0, ""],
+                   artifact(
+                     url: "https://claude.ai/artifact/report",
+                     files: [{ "path" => "data/scores.json" }]
+                   )
     end
 
     def test_artifact_default_action_requires_change_writing
@@ -392,7 +437,11 @@ module AgentHooks
         change_writing(home, session)
 
         assert_equal [0, ""],
-                     artifact(action: "publish", home: home, session: session)
+                     artifact(
+                       file_path: "/tmp/report.html",
+                       home: home,
+                       session: session
+                     )
       end
     end
 
