@@ -385,7 +385,10 @@ module AgentHooks
                    artifact(
                      url: "https://claude.ai/artifact/report",
                      files: {
-                       "appendix.html" => "/tmp/appendix.html"
+                       "appendix.html" => {
+                         "from" => "/tmp/appendix",
+                         "contentType" => "text/html"
+                       }
                      }
                    )
       assert_equal [2, CHANGE_WRITING_MESSAGE],
@@ -429,7 +432,12 @@ module AgentHooks
     end
 
     def test_other_publish_shaped_tool_input_is_allowed_without_change_writing
-      assert_equal [0, ""], artifact(tool_name: "Other", action: "publish")
+      assert_equal [0, ""],
+                   artifact(
+                     tool_name: "Other",
+                     action: "publish",
+                     file_path: "/tmp/report.html"
+                   )
     end
 
     def test_change_writing_allows_artifact_publish
