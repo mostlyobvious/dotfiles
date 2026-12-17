@@ -623,12 +623,11 @@ module AgentHooks
           return false unless event["tool_name"] == "Artifact"
 
           input = event.fetch("tool_input")
-          return false unless input.fetch("action", "publish") == "publish"
           return false if input["asset"]
 
           input.key?("file_path") || input.key?("edits") ||
             published_paths(input["files"]).any? do |path|
-              PAGE_EXTENSIONS.include?(File.extname(path.to_s))
+              PAGE_EXTENSIONS.include?(File.extname(path))
             end
         end
 
@@ -637,7 +636,7 @@ module AgentHooks
           in Hash
             files.keys
           in Array
-            files.map { |file| file.is_a?(Hash) ? file["path"] : file }
+            files.map { |file| file.fetch("path") }
           else
             []
           end
