@@ -27,7 +27,7 @@ compatibility: Requires Vale 3.25 or newer.
 - Explain why the change is needed and what outcome it creates.
 - Use progressive disclosure: start with what the reader needs now, then add details.
 - Prefer task-based writing for guides: goal, prerequisites, steps, expected result, troubleshooting.
-- In MR/PR descriptions and technical docs, when a reader must compare values, calculations, paths, states, or before/after outcomes, replace prose they would have to simulate with a compact example, table, or plain-text diagram following `DIAGRAMS.md`.
+- In MR/PR descriptions, technical docs, and Claude artifacts, when a reader must compare values, calculations, paths, states, or before/after outcomes, replace prose they would have to simulate with a compact example, table, or diagram following `DIAGRAMS.md`: plain text outside artifacts, static or interactive inside one.
 - Include only implementation details that affect review, operation, migration, API use, or future changes.
 - Call out risks, compatibility behavior, rollout constraints, and follow-ups when they matter.
 - State how the change was verified when the format calls for verification. Never add a verification section or verification bullet to commit messages.
