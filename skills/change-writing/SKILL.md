@@ -29,7 +29,8 @@ compatibility: Requires Vale 3.25 or newer.
 - Prefer task-based writing for guides: goal, prerequisites, steps, expected result, troubleshooting.
 - In MR/PR descriptions, technical docs, and Claude artifacts, when a reader must compare values, calculations, paths, states, or before/after outcomes, replace prose they would have to simulate with a compact example, table, or diagram following `DIAGRAMS.md`: plain text outside artifacts, static or interactive inside one.
 - Include only implementation details that affect review, operation, migration, API use, or future changes.
-- Call out risks, compatibility behavior, rollout constraints, and follow-ups when they matter.
+- Record a decision, or the absence of a step, only when it changes what gets built or rules out an option the reader would expect.
+- Call out risks, compatibility behavior, rollout constraints, and follow-ups when they matter: name the condition and what breaks under it.
 - State how the change was verified when the format calls for verification. Never add a verification section or verification bullet to commit messages.
 - For MR/PR descriptions, do not include test counts; they go stale during rebases.
 - Link source material when it influenced the change: issue, MR, Slack thread, article, docs, changelog, release, or compare view.
@@ -46,6 +47,7 @@ compatibility: Requires Vale 3.25 or newer.
 - Write sentences specific to this change. A sentence that could move unchanged into another project's text says nothing; cut it.
 - When a number, name, or mechanism is missing from the sources, say so ("We have not benchmarked query time before and after") instead of estimating one.
 - Docs and code comments describe current behavior. The previous approach belongs in the commit, changelog, or migration guide.
+- In a plan or proposal, give each statement one state: current, decided, proposed, or possible. Name the source of a decided one (issue, owner, or approved document); with no source, write it as proposed or cut it.
 - Write only text addressed to the reader. Instructions about the text ("keep it short") and chat wrappers (`Let me know if you'd like me to`, `I've gone ahead and`) stay in the conversation.
 - Put each sentence's subject and verb within its first few words, and rewrite noun stacks such as `retry handling configuration` as a verb phrase.
 
