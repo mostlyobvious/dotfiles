@@ -17,8 +17,8 @@
 
     };
 
-    # CLI tooling is in Nix; hosts declare casks, any brews, and App Store
-    # apps. mas is the installer nix-darwin shells out to for masApps, which
+    # Nix provides most CLI tooling; hosts declare casks, host-only brews,
+    # and App Store apps. nix-darwin shells out to mas for masApps, which
     # requires being signed into the App Store; mas can reinstall apps tied
     # to the Apple ID but can no longer sign in or purchase.
     brews = lib.optional (config.homebrew.masApps != { }) "mas";

@@ -94,8 +94,9 @@ only gem and IRB settings.
 
 ### Homebrew manages GUI applications
 
-Casks and MAS apps are declared per host in `hosts/`; Nix provides CLI
-tooling except for a few host-only tools. `cleanup = "zap"` makes the
+Casks, MAS apps, and host-only formulae are declared per host in `hosts/`;
+Nix provides the remaining CLI tooling. ArtCraft installs its desktop apps
+as casks and its agent-facing CLIs as formulae. `cleanup = "zap"` makes the
 declared lists the single source of truth. Automatic updates and upgrades
 remain disabled to keep switching fast. nix-darwin manages an existing
 Homebrew installation; bootstrap and switch install Homebrew when absent.

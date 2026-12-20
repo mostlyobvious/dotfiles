@@ -6,8 +6,14 @@
       ../modules/profiles/darwin-system.nix
     ];
 
-    # Homebrew installs are machine-wide, so casks/MAS apps are a host concern.
+    # Homebrew installs are machine-wide, so each host declares its own.
     homebrew = {
+      brews = [
+        "cadcraft-cli"
+        "materialcraft-cli"
+        "texturecraft-cli"
+        "vectorcraft-cli"
+      ];
       casks = [
         "discord"
         "figma"
@@ -16,6 +22,10 @@
         "onyx"
         "autodesk-fusion"
         "blender"
+        "cadcraft"
+        "materialcraft"
+        "texturecraft"
+        "vectorcraft"
         "openscad@snapshot"
         "bambu-studio"
         "brave-browser"
