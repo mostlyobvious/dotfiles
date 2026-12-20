@@ -32,7 +32,6 @@
         "iA Writer" = 775737590;
         "Photomator" = 1444636541;
         "Amphetamine" = 937984704;
-        "ActionBar" = 6758538752;
       };
     };
   };
