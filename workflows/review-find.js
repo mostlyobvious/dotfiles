@@ -23,7 +23,7 @@ const FINDING = {
     file: { type: 'string' },
     line: { type: 'integer' },
     title: { type: 'string', maxLength: 60, description: 'Plain-language label' },
-    problem: { type: 'string', maxLength: 200, description: 'One sentence: what breaks or costs, under which condition' },
+    problem: { type: 'string', maxLength: 280, description: 'One sentence: what breaks or costs, under which condition' },
     origin: { type: 'string', enum: ['introduced', 'pre_existing'], description: 'Whether the branch adds or worsens the problem, or it was there before' },
     failure_scenario: { type: 'string', maxLength: 200, description: 'For a bug, one sentence: concrete input or state → wrong output, error, or crash' },
     expected: { type: 'string', maxLength: 120, description: 'For a bug: what the same input or state produces once fixed' },
@@ -51,7 +51,7 @@ const intent = args?.intent
 const limits = ` Skip mutation testing, the full test suite and CI logs; the pipeline runs them once at the end. ` +
   `Run project commands through \`devenv shell --\` when the repository has devenv.nix. ` +
   `Change no tracked files; leave tool caches such as mutants/ in place. ` +
-  `Keep each field within its maxLength: problem and failure_scenario at most 200 characters; the report is rejected otherwise.`
+  `Keep each field within its maxLength: problem at most 280 characters and failure_scenario at most 200; the report is rejected otherwise.`
 
 const results = await pipeline(
   REVIEWS,
