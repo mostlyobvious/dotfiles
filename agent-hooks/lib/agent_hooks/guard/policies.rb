@@ -975,8 +975,6 @@ module AgentHooks
         end
 
         def self.other_repository_worktree?(context, command)
-          return false unless command.target
-
           repository = command.directory
           main_root = GitRepository.current(repository).main_root
           return false if main_root == context.repository.main_root

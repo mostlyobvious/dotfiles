@@ -68,9 +68,9 @@ module AgentHooks
       end
     end
 
-    def test_other_repository_worktree_created_after_cd_is_blocked
+    def test_other_repository_worktree_created_after_cd_is_allowed
       with_repositories do |backend, home|
-        assert_equal blocked,
+        assert_equal [0, ""],
                      call(
                        "cd ~/Code/renovate && git worktree add ~/Code/worktrees/renovate/job",
                        cwd: backend,
