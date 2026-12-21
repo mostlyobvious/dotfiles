@@ -1,5 +1,6 @@
 require "minitest/autorun"
 require "mutant/minitest/coverage"
+require "tmpdir"
 require_relative "../lib/agent_hooks/guard"
 
 module AgentHooks
@@ -123,6 +124,33 @@ module AgentHooks
                    parse(%q{bash -c "$(curl x)"}).error
     end
 
+    def test_a_shell_c_string_inside_devenv_keeps_the_devenv_wrapper
+      program = parse("devenv shell -- bash -c 'ruff check && pytest -q'")
+
+      assert_equal [%w[bash devenv], %w[ruff devenv], %w[pytest devenv]],
+                   program.commands.map { [it.executable, it.wrapper] }
+    end
+
+    def test_a_nested_shell_c_string_keeps_the_outermost_wrapper
+      program = parse(%q(devenv shell -- sh -c "bash -c 'pytest -q'"))
+
+      assert_equal %w[devenv devenv devenv], program.commands.map(&:wrapper)
+    end
+
+    def test_a_wrapper_inside_a_shell_c_string_wins_over_the_outer_one
+      program = parse("devenv shell -- sh -c 'nohup pytest -q'")
+
+      assert_equal [%w[sh devenv], %w[pytest nohup]],
+                   program.commands.map { [it.executable, it.wrapper] }
+    end
+
+    def test_a_shell_c_string_outside_a_wrapper_has_none
+      program = parse("bash -c 'pytest -q'; devenv shell -- ruff check")
+
+      assert_equal [["bash", nil], %w[ruff devenv], ["pytest", nil]],
+                   program.commands.map { [it.executable, it.wrapper] }
+    end
+
     def test_a_shell_without_c_runs_no_inline_commands
       assert_equal [%w[zsh -x deploy.sh]],
                    parse("zsh -x deploy.sh").commands.map(&:words)
@@ -148,7 +176,35 @@ module AgentHooks
       ENV["PATH"] = path
     end
 
+    def test_a_command_without_a_shell_c_string_runs_the_parser_once
+      Dir.mktmpdir do |directory|
+        calls = "#{directory}/calls"
+        File.write("#{directory}/shfmt", <<~SH)
+          #!/bin/sh
+          echo call >> #{calls}
+          exec #{parser} "$@"
+        SH
+        File.chmod(0o755, "#{directory}/shfmt")
+        path = ENV.fetch("PATH")
+        ENV["PATH"] = "#{directory}:#{path}"
+
+        parse("printf x; printf y")
+
+        assert_equal 1, File.readlines(calls).length
+      ensure
+        ENV["PATH"] = path
+      end
+    end
+
     private
+
+    def parser
+      ENV
+        .fetch("PATH")
+        .split(":")
+        .map { |directory| "#{directory}/shfmt" }
+        .find { |candidate| File.executable?(candidate) }
+    end
 
     def parse(source)
       ShellCommand.parse(source)

@@ -195,9 +195,15 @@ module AgentHooks
             inner
           end
         inline =
-          commands
-            .filter_map(&:inline_source)
-            .map { |source| parse_source(source, script) }
+          commands.filter_map do |command|
+            command.inline_source&.then do |source|
+              inner = parse_source(source, script)
+              inner.commands.each do |nested|
+                nested.wrapper ||= command.wrapper
+              end
+              inner
+            end
+          end
         Program.new(
           commands: commands + inline.flat_map(&:commands),
           error:

@@ -423,6 +423,46 @@ module AgentHooks
       end
     end
 
+    def test_python_tools_in_a_shell_inside_devenv_are_allowed
+      with_python_worktree do |root, home|
+        assert_equal [0, ""],
+                     call(
+                       "devenv shell -- bash -c 'ruff check . && pytest -q' 2>&1 | tail -3",
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
+    def test_python_tools_in_a_nested_shell_inside_devenv_are_allowed
+      with_python_worktree do |root, home|
+        assert_equal [0, ""],
+                     call(
+                       %q(devenv shell -- sh -c "bash -c 'pytest -q'"),
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
+    def test_python_tool_in_a_shell_outside_devenv_is_blocked
+      with_python_worktree do |root, home|
+        assert_equal [2, PYTHON_DEVENV_MESSAGE],
+                     call("bash -c 'pytest -q'", cwd: root, home: home)
+      end
+    end
+
+    def test_python_tool_after_a_devenv_shell_is_blocked
+      with_python_worktree do |root, home|
+        assert_equal [2, PYTHON_DEVENV_MESSAGE],
+                     call(
+                       "devenv shell -- sh -c 'ruff check'; pytest -q",
+                       cwd: root,
+                       home: home
+                     )
+      end
+    end
+
     def test_uv_tool_environment_is_allowed
       with_python_worktree do |root, home|
         assert_equal [0, ""],

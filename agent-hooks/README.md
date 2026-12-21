@@ -169,7 +169,8 @@ recorded in `blocks.jsonl`.
      exempt;
    - Python project commands in managed worktrees must run through
      `devenv shell --` when the repository has `devenv.nix` and the current
-     path belongs to a `pyproject.toml` or `uv.lock` project;
+     path belongs to a `pyproject.toml` or `uv.lock` project; a script passed
+     to `sh -c` or `bash -c` inside `devenv shell --` counts as wrapped;
    - devenv services start detached from the worktree root, once per session
      and worktree until `devenv down`;
 7. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
