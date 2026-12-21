@@ -317,6 +317,30 @@ module AgentHooks
       end
     end
 
+    def test_chattermill_entered_with_cd_pushes_main_directly
+      with_repository("chattermill", branch: "main") do |root, home|
+        with_repository("tools", branch: "feature") do |elsewhere, _|
+          assert_equal [0, ""],
+                       call(
+                         "cd #{root} && git push origin main",
+                         cwd: elsewhere,
+                         home: home
+                       )
+        end
+      end
+    end
+
+    def test_main_of_a_repository_entered_from_chattermill_needs_go
+      with_repository("chattermill", branch: "main") do |root, home|
+        with_repository("tools", branch: "main") do |elsewhere, _|
+          command = "cd #{elsewhere} && git push"
+
+          assert_equal needs_go(command, "pushes a protected branch."),
+                       call(command, cwd: root, home: home)
+        end
+      end
+    end
+
     {
       "devenv shell" => "devenv shell -- git push --force origin feature",
       "devenv shell without a separator" =>

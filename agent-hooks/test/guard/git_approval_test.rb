@@ -6,7 +6,6 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.call"
     cover "AgentHooks::Guard::Policies::Git.push_decision"
     cover "AgentHooks::Guard::Policies::Git.discard_decision"
-    cover "AgentHooks::Guard::Policies::Git.git_directory"
     cover "AgentHooks::Guard::Policies.unless_go"
     cover "AgentHooks::Guard::GitRepository.tracked_changes?"
     cover "AgentHooks::Guard::Facts.approve"

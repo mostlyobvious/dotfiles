@@ -68,6 +68,17 @@ module AgentHooks
       end
     end
 
+    def test_other_repository_worktree_created_after_cd_is_blocked
+      with_repositories do |backend, home|
+        assert_equal blocked,
+                     call(
+                       "cd ~/Code/renovate && git worktree add ~/Code/worktrees/renovate/job",
+                       cwd: backend,
+                       home: home
+                     )
+      end
+    end
+
     def test_other_repository_worktree_outside_its_worktree_directory_is_blocked
       with_repositories do |backend, home|
         assert_equal blocked,
@@ -283,6 +294,28 @@ module AgentHooks
         assert_equal create_worktree(backend, "feature"),
                      call(
                        "cd ~/Code/worktrees/backend && cd ~/Code/worktrees/backend/feature",
+                       cwd: backend,
+                       home: home
+                     )
+      end
+    end
+
+    def test_git_pointed_at_a_worktree_is_allowed
+      with_repositories do |backend, home|
+        assert_equal [0, ""],
+                     call(
+                       "git -C ~/Code/worktrees/backend/feature status",
+                       cwd: backend,
+                       home: home
+                     )
+      end
+    end
+
+    def test_relative_cd_does_not_hide_a_worktree_transition
+      with_repositories do |backend, home|
+        assert_equal create_worktree(backend, "feature"),
+                     call(
+                       "cd ~/Code/worktrees/backend && cd feature",
                        cwd: backend,
                        home: home
                      )

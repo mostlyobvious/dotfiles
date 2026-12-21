@@ -32,7 +32,14 @@ module AgentHooks
 
       Program = Struct.new(:commands, :error, :script_error, keyword_init: true)
       Invocation =
-        Struct.new(:words, :dynamic, :script, :wrapper, keyword_init: true) do
+        Struct.new(
+          :words,
+          :dynamic,
+          :script,
+          :wrapper,
+          :directory,
+          keyword_init: true
+        ) do
           ASSIGNMENT = /\A[A-Za-z_][A-Za-z0-9_]*=/
 
           def argv
@@ -90,11 +97,16 @@ module AgentHooks
             git_parts.drop(1)
           end
 
-          def git_directory
-            return unless git?
+          def changes_directory?
+            executable == "cd"
+          end
 
-            options = arguments.take(arguments.length - git_parts.length)
-            options.last
+          def target
+            if changes_directory?
+              arguments.first || "~/"
+            elsif git?
+              arguments.take(arguments.length - git_parts.length).last
+            end
           end
 
           def dynamic?
@@ -162,7 +174,19 @@ module AgentHooks
         program = parse_source(source, nil)
         return program unless cwd
 
-        with_scripts(program, cwd, home, [])
+        program = with_scripts(program, cwd, home, [])
+        program
+          .commands
+          .reduce(cwd) do |directory, command|
+            from = command.script ? cwd : directory
+            command.directory = expand(command.target.to_s, home, from)
+            command.changes_directory? ? command.directory : directory
+          end
+        program
+      end
+
+      def self.expand(path, home, cwd)
+        File.expand_path(path.sub(%r{\A(?:~|\$HOME)/}, "#{home}/"), cwd)
       end
 
       def self.parse_source(source, script)
@@ -247,7 +271,7 @@ module AgentHooks
           end
         return unless script&.end_with?(".sh")
 
-        path = File.expand_path(script.sub(%r{\A~/}, "#{home}/"), cwd)
+        path = expand(script, home, cwd)
         path if File.file?(path)
       end
 

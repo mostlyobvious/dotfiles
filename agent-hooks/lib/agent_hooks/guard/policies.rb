@@ -13,7 +13,11 @@ module AgentHooks
         :facts,
         :lint,
         keyword_init: true
-      )
+      ) do
+        def pi?
+          event.key?("host")
+        end
+      end
 
     module Policies
       CLAUDE_WORKTREE_MESSAGE =
@@ -101,11 +105,8 @@ module AgentHooks
               argument.delete_prefix("--description-file=")
             end
           end
-        case command.argv
-        in ["mr-describe", _, description, *]
+        if command.argv in ["mr-describe", _, description, *]
           files << description
-        else
-          nil
         end
         files.map { |file| File.expand_path(file, cwd) }
       end
@@ -125,15 +126,11 @@ module AgentHooks
       end
 
       def self.worktree_creation_message(context)
-        if context.event.key?("host")
-          PI_WORKTREE_MESSAGE
-        else
-          CLAUDE_WORKTREE_MESSAGE
-        end
+        context.pi? ? PI_WORKTREE_MESSAGE : CLAUDE_WORKTREE_MESSAGE
       end
 
       def self.worktree_switch_reason(context)
-        if context.event.key?("host")
+        if context.pi?
           "uses git switch or checkout inside a linked worktree. Use enter_worktree for another branch or git restore for files."
         else
           "uses git switch or checkout inside a linked worktree. Call ExitWorktree with {\"action\":\"keep\"}, then EnterWorktree with {\"name\":\"<worktree name>\"} for another branch, or use git restore for files."
@@ -141,7 +138,7 @@ module AgentHooks
       end
 
       def self.worktree_entry_message(context, worktree)
-        if context.event.key?("host")
+        if context.pi?
           "BLOCKED: this session runs in #{context.cwd}. Use the enter_worktree tool with name #{worktree} to create or reuse the worktree, then rerun the command without cd.\n"
         else
           "BLOCKED: this session runs in #{context.cwd}. Call EnterWorktree with {\"name\":\"#{worktree}\"} to create or reuse the worktree; if it reports \"Already in a worktree session\", call ExitWorktree with {\"action\":\"keep\"} first. Then rerun the command without cd.\n"
@@ -191,22 +188,13 @@ module AgentHooks
 
         def self.call(context)
           context.program.commands.each do |command|
-            decision = worktree_decision(context, command)
-            return decision if decision
-
-            decision = description_decision(context, command)
-            return decision if decision
-
-            decision = branch_switch_decision(context, command)
-            return decision if decision
-
-            decision = commit_decision(context, command)
-            return decision if decision
-
-            decision = push_decision(context, command)
-            return decision if decision
-
-            decision = discard_decision(context, command)
+            decision =
+              worktree_decision(context, command) ||
+                description_decision(context, command) ||
+                branch_switch_decision(context, command) ||
+                commit_decision(context, command) ||
+                push_decision(context, command) ||
+                discard_decision(context, command)
             return decision if decision
           end
           nil
@@ -217,7 +205,7 @@ module AgentHooks
           return unless command.git_arguments.first == "add"
 
           dotfiles = "#{context.home}/Code/dotfiles"
-          directory = git_directory(context, command)
+          directory = command.directory
           unless directory == dotfiles ||
                    directory.start_with?("#{dotfiles}/") ||
                    command.words.any? { |word|
@@ -233,27 +221,26 @@ module AgentHooks
         end
 
         def self.description_decision(context, command)
-          case command.argv
-          in ["glab", "mr", "create" | "update", *arguments]
-            unless arguments.any? { |argument|
-                     argument == "-d" || argument == "--description" ||
-                       argument.start_with?("--description=")
-                   }
-              return
-            end
-
-            Policies.blocked(
-              context,
-              "passes an MR description inline. Use mr-describe <iid> <file> to update one, or --description-file <file> in the required creation script."
-            )
-          else
+          unless command.argv in ["glab", "mr", "create" | "update", *arguments]
+            return
           end
+          unless arguments.any? { |argument|
+                   argument == "-d" || argument == "--description" ||
+                     argument.start_with?("--description=")
+                 }
+            return
+          end
+
+          Policies.blocked(
+            context,
+            "passes an MR description inline. Use mr-describe <iid> <file> to update one, or --description-file <file> in the required creation script."
+          )
         end
 
         def self.branch_switch_decision(context, command)
           return unless %w[switch checkout].include?(command.git_subcommand)
           return if command.git_arguments.include?("--")
-          return unless linked_worktree?(git_directory(context, command))
+          return unless linked_worktree?(command.directory)
 
           Policies.blocked(context, Policies.worktree_switch_reason(context))
         end
@@ -288,7 +275,7 @@ module AgentHooks
             return Policies.unless_go(context, "deletes remote branches.")
           end
 
-          directory = git_directory(context, command)
+          directory = command.directory
           repository = GitRepository.current(directory)
           arguments = command.git_arguments
           refspecs = push_positionals(arguments).drop(1)
@@ -321,10 +308,7 @@ module AgentHooks
           label =
             case command.git_subcommand
             when "reset"
-              if hard_reset &&
-                   GitRepository.tracked_changes?(
-                     git_directory(context, command)
-                   )
+              if hard_reset && GitRepository.tracked_changes?(command.directory)
                 "git reset --hard"
               end
             when "clean"
@@ -339,9 +323,7 @@ module AgentHooks
               end
             when "checkout"
               if command.git_arguments.include?(".") &&
-                   GitRepository.tracked_changes?(
-                     git_directory(context, command)
-                   )
+                   GitRepository.tracked_changes?(command.directory)
                 "git checkout \\."
               end
             when "restore"
@@ -350,9 +332,7 @@ module AgentHooks
                 (arguments & %w[--staged -S]).any? &&
                   (arguments & %w[--worktree -W]).empty?
               if arguments.include?(".") && !unstages_only &&
-                   GitRepository.tracked_changes?(
-                     git_directory(context, command)
-                   )
+                   GitRepository.tracked_changes?(command.directory)
                 "git restore \\."
               end
             end
@@ -397,14 +377,6 @@ module AgentHooks
           File.basename(repository.root) == "chattermill" && branch == "main"
         end
 
-        def self.git_directory(context, command)
-          directory = command.git_directory
-          return context.cwd unless directory
-
-          expanded = directory.sub(%r{\A(?:~|\$HOME)/}, "#{context.home}/")
-          File.expand_path(expanded, context.cwd)
-        end
-
         def self.linked_worktree?(cwd)
           repository = GitRepository.current(cwd)
           return false if repository.root.empty?
@@ -421,7 +393,6 @@ module AgentHooks
                              :push_positionals,
                              :protected_branch,
                              :chattermill_main?,
-                             :git_directory,
                              :linked_worktree?
         private_constant :PUSH_VALUE_OPTIONS
       end
@@ -584,16 +555,10 @@ module AgentHooks
         end
 
         def self.unsafe_uv_run?(command)
-          arguments = uv_run_arguments(command)
-          arguments &&
+          arguments = command.arguments
+          File.basename(command.executable.to_s) == "uv" &&
+            arguments.first == "run" &&
             !(arguments.include?("--no-sync") && arguments.include?("--locked"))
-        end
-
-        def self.uv_run_arguments(command)
-          executable = File.basename(command.executable.to_s)
-          if executable == "uv" && command.arguments.first == "run"
-            command.arguments
-          end
         end
 
         def self.python_project_command?(command)
@@ -609,7 +574,6 @@ module AgentHooks
                              :python_project?,
                              :python_project_files?,
                              :unsafe_uv_run?,
-                             :uv_run_arguments,
                              :python_project_command?
       end
 
@@ -631,16 +595,14 @@ module AgentHooks
           return false if Policies.help?(command)
 
           case command.argv
-          in ["glab", "mr", "create", *] | ["gh", "pr", "create", *]
-            true
           in ["glab", "mr", "edit" | "update", *] | ["gh", "pr", "edit", *]
             command.arguments.any? do |argument|
               PROSE_OPTIONS.include?(argument.split("=").first)
             end
-          in ["mr-describe", _, _, *]
-            true
           else
-            false
+            command.argv in
+              ["glab", "mr", "create", *] | ["gh", "pr", "create", *] |
+                ["mr-describe", _, _, *]
           end
         end
 
@@ -656,16 +618,15 @@ module AgentHooks
                    commit
             return
           end
-          unless Facts.change_writing?(context.facts) &&
-                   !(
-                     publishes &&
-                       Facts.description_edited?(
-                         context.facts,
-                         context.program.commands.flat_map do |command|
-                           Policies.description_files(command, context.cwd)
-                         end
-                       )
-                   )
+          edited =
+            publishes &&
+              Facts.description_edited?(
+                context.facts,
+                context.program.commands.flat_map do |command|
+                  Policies.description_files(command, context.cwd)
+                end
+              )
+          if !Facts.change_writing?(context.facts) || edited
             return Decision.new(status: 2, message: CHANGE_WRITING_MESSAGE)
           end
           if publishes && !Facts.merge_request?(context.facts)
@@ -726,14 +687,12 @@ module AgentHooks
         end
 
         def self.create?(command)
-          return false if Policies.help?(command)
-
-          case command.argv
-          in ["glab", "mr", "create", *]
-            true
-          else
-            false
-          end
+          !Policies.help?(command) && command.argv in [
+            "glab",
+            "mr",
+            "create",
+            *
+          ]
         end
 
         private_class_method :create?
@@ -936,37 +895,17 @@ module AgentHooks
             )
           end
 
-          unless context.event.key?("host")
-            directory = context.cwd
-            typed.each do |command|
-              if command.executable == "cd"
-                directory =
-                  expand(
-                    command.arguments.first || "~/",
-                    context.home,
-                    directory
-                  )
-              elsif command.git? &&
-                    main_checkout?(
-                      context,
-                      expand(
-                        command.git_directory.to_s,
-                        context.home,
-                        directory
-                      )
-                    )
-                return Policies.blocked(context, MAIN_CHECKOUT_REASON)
-              end
-            end
+          if !context.pi? &&
+               typed.any? { |command|
+                 command.git? && main_checkout?(context, command.directory)
+               }
+            return Policies.blocked(context, MAIN_CHECKOUT_REASON)
           end
 
           typed.each do |command|
-            next unless command.executable == "cd"
+            next unless command.changes_directory?
 
-            path = command.arguments.first
-            next unless path
-            normalized =
-              path.sub("$HOME", context.home).sub("~/", "#{context.home}/")
+            normalized = command.directory
             root = "#{context.home}/Code/worktrees/"
             next unless normalized.start_with?(root)
 
@@ -996,7 +935,7 @@ module AgentHooks
           return unless path
 
           root = "#{context.home}/Code/worktrees/"
-          target = expand(path, context.home, context.cwd)
+          target = ShellCommand.expand(path, context.home, context.cwd)
           return unless target.start_with?(root)
 
           repository, worktree = target[root.length, target.length].split("/")
@@ -1036,16 +975,15 @@ module AgentHooks
         end
 
         def self.other_repository_worktree?(context, command)
-          directory = command.git_directory
-          return false unless directory
+          return false unless command.target
 
-          repository = expand(directory, context.home, context.cwd)
+          repository = command.directory
           main_root = GitRepository.current(repository).main_root
           return false if main_root == context.repository.main_root
 
           root = "#{context.home}/Code/worktrees/#{File.basename(main_root)}/"
           command.git_arguments.any? do |argument|
-            path = expand(argument, context.home, repository)
+            path = ShellCommand.expand(argument, context.home, repository)
             path.start_with?(root) &&
               %r{\A[^/]+\z}.match?(path[root.length, path.length])
           end
@@ -1057,14 +995,9 @@ module AgentHooks
             GitRepository.current(directory).root == main
         end
 
-        def self.expand(path, home, cwd)
-          File.expand_path(path.sub(%r{\A(?:~|\$HOME)/}, "#{home}/"), cwd)
-        end
-
         private_class_method :enter,
                              :other_repository_worktree?,
-                             :main_checkout?,
-                             :expand
+                             :main_checkout?
       end
 
       private_constant :CLAUDE_WORKTREE_MESSAGE,

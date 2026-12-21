@@ -15,7 +15,64 @@ module AgentHooks
       assert_equal %w[FOO=1 env BAR=2 git -C /r push], command.words
       assert_equal %w[git -C /r push], command.argv
       assert_equal "push", command.git_subcommand
-      assert_equal "/r", command.git_directory
+    end
+
+    {
+      "the session directory by default" => ["git status", "/work"],
+      "the directory named with -C" => ["git -C /r push", "/r"],
+      "a relative -C from the session directory" => [
+        "git -C r push",
+        "/work/r"
+      ],
+      "a -C under the home directory" => ["git -C ~/r push", "/home/r"],
+      "a -C under $HOME" => ["git -C $HOME/r push", "/home/r"],
+      "the directory entered before it" => ["cd /r && git push", "/r"],
+      "a relative -C from the directory entered" => [
+        "cd /r; git -C s push",
+        "/r/s"
+      ],
+      "the session directory after another command's -C" => [
+        "git -C /r status; git push",
+        "/work"
+      ],
+      "the home directory after a bare cd" => ["cd && git push", "/home"],
+      "the last directory entered" => ["cd /r; cd s; git push", "/r/s"]
+    }.each do |name, (source, directory)|
+      define_method("test_a_command_runs_in_#{name.tr(" ", "_")}") do
+        program = ShellCommand.parse(source, cwd: "/work", home: "/home")
+
+        assert_equal directory, program.commands.last.directory
+      end
+    end
+
+    def test_a_script_runs_in_the_session_directory
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/a.sh", "cd /a\ngit -C r push\n")
+        File.write("#{directory}/b.sh", "git push\n")
+        program =
+          ShellCommand.parse(
+            "cd /r; sh #{directory}/a.sh; sh #{directory}/b.sh; git status",
+            cwd: directory,
+            home: "/home"
+          )
+
+        assert_equal [
+                       %w[cd /r],
+                       %w[sh /r],
+                       %w[sh /r],
+                       %w[git /r],
+                       %w[cd /a],
+                       ["git", "#{directory}/r"],
+                       ["git", directory]
+                     ],
+                     program.commands.map { [it.executable, it.directory] }
+      end
+    end
+
+    def test_cd_runs_in_the_directory_it_enters
+      program = ShellCommand.parse("cd r", cwd: "/work", home: "/home")
+
+      assert_equal "/work/r", program.commands.first.directory
     end
 
     def test_quoting_is_resolved_and_escapes_are_dropped
