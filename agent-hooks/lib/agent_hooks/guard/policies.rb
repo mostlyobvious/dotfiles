@@ -56,6 +56,8 @@ module AgentHooks
         "runs git in the main checkout from a linked worktree, which Claude Code refuses. From the worktree, run git fetch origin, then read with git show origin/<branch>:<path> or git ls-tree origin/<branch>."
       SHELL_EDIT_REASON =
         "edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites."
+      PRODUCTION_EXEC_MESSAGE =
+        "BLOCKED: kubectl exec runs Ruby (rails, rake, ruby, irb) in a production pod, which is the user's to run. Show the user the exact command instead. For another cluster, name it literally with --context.\n"
       ATTRIBUTION =
         /co-authored-by:.*(?:anthropic|claude)|(?:(?:anthropic|claude).*)co-authored-by:|generated with.*claude code/i
 
@@ -65,6 +67,7 @@ module AgentHooks
         decision ||=
           named("unsupported-shell", UnsupportedShell.script(context))
         decision ||= named("shell-edit", ShellEdit.call(context))
+        decision ||= named("production-exec", ProductionExec.call(context))
         decision ||= named("devenv", Devenv.call(context))
         decision ||= named("change-writing", ChangeWriting.call(context))
         decision ||= named("merge-request", MergeRequest.call(context))
@@ -447,6 +450,40 @@ module AgentHooks
             )
           end
         end
+      end
+
+      module ProductionExec
+        RUBY = %w[irb rails rake ruby].freeze
+
+        def self.call(context)
+          if context.program.commands.any? { |command| blocked?(command) }
+            Decision.new(status: 2, message: PRODUCTION_EXEC_MESSAGE)
+          end
+        end
+
+        def self.blocked?(command)
+          arguments = command.arguments
+          exec = arguments.index("exec")
+          File.basename(command.executable.to_s) == "kubectl" && exec &&
+            production?(arguments) &&
+            arguments.drop(exec).join(" ").split(/[^\w.-]/).intersect?(RUBY)
+        end
+
+        def self.production?(arguments)
+          named = arguments.index("--context")
+          cluster =
+            if named
+              arguments.at(named + 1)
+            else
+              arguments
+                .find { |argument| argument.start_with?("--context=") }
+                &.delete_prefix("--context=")
+            end
+          cluster.nil? || cluster.start_with?("production", "$")
+        end
+
+        private_class_method :blocked?, :production?
+        private_constant :RUBY
       end
 
       module Devenv
@@ -1020,12 +1057,14 @@ module AgentHooks
                        :PYTHON_PROJECT_EXECUTABLES,
                        :MAIN_CHECKOUT_REASON,
                        :SHELL_EDIT_REASON,
+                       :PRODUCTION_EXEC_MESSAGE,
                        :ATTRIBUTION,
                        :LINEAR_WRITE,
                        :LINEAR_PROSE_KEYS,
                        :UnsupportedShell,
                        :Git,
                        :ShellEdit,
+                       :ProductionExec,
                        :Devenv,
                        :ChangeWriting,
                        :MergeRequest,

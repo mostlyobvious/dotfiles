@@ -160,7 +160,10 @@ recorded in `blocks.jsonl`.
 3. (`unsupported-shell`) reject substitutions fed to inspected commands inside
    a script, after the Git rules so their more specific advice comes first;
 4. (`shell-edit`) reject in-place shell edits;
-5. (`devenv`) check these in order:
+5. (`production-exec`) reject `kubectl exec` that names `rails`, `rake`,
+   `ruby` or `irb` unless `--context` names a cluster other than `production*`
+   literally; a missing or substituted context counts as production;
+6. (`devenv`) check these in order:
    - `uv run` in a main checkout must use both `--no-sync` and `--locked`,
      including commands wrapped by `devenv`; the dotfiles main checkout is
      exempt;
@@ -169,7 +172,7 @@ recorded in `blocks.jsonl`.
      path belongs to a `pyproject.toml` or `uv.lock` project;
    - devenv services start detached from the worktree root, once per session
      and worktree until `devenv down`;
-6. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
+7. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
    Artifact page publication, and Linear prose publication; Artifact asset
    uploads and non-page `files` publish without it; an MR description
    file (`mr-describe`'s argument or `--description-file`, or any `*desc*.md`
@@ -180,23 +183,23 @@ recorded in `blocks.jsonl`.
    existing or Git-written message and needs neither the skill nor a
    message file; an MR/PR edit counts as publication only when it sets a
    title or description, and a command with `--help` or `-h` never does;
-7. (`merge-request`) require GitLab MR creation through a script that passes
+8. (`merge-request`) require GitLab MR creation through a script that passes
    the description with `--description-file` and disables squash;
-8. (`commit`) require commit message files and validate their format;
-9. (`attribution`) reject Claude or Anthropic credit (co-author trailers,
+9. (`commit`) require commit message files and validate their format;
+10. (`attribution`) reject Claude or Anthropic credit (co-author trailers,
    "Generated with Claude Code") in a commit command, in a commit message file
    (`-F`, `--file`, or a combined flag such as `-aF`), in the file given to
    `mr-describe` or `--description-file`, and in such files named by an MR
    script;
-10. (`prose-lint`) pass those same files through the change-writing linter,
+11. (`prose-lint`) pass those same files through the change-writing linter,
    Markdown files by path and other files as a draft; any alert blocks;
    Markdown files whose name matches `*desc*.md` also get the description-only
    rules, which include length budgets for prose, list items, sections, and
    words per list item;
-11. (`cold-read`) require a current cold read of every MR description file a
+12. (`cold-read`) require a current cold read of every MR description file a
    non-Git command publishes, and a user reply after that read (see
    [Cold read](#cold-read));
-12. (`worktree`) enforce worktree creation and entry through the session host
+13. (`worktree`) enforce worktree creation and entry through the session host
    for the session's own repository; the guard rewrites `EnterWorktree`'s `path` under
    `~/Code/worktrees` to `name` through `updatedInput`, because Claude Code
    accepts `path` only under `.claude/worktrees`; from inside a worktree,

@@ -132,6 +132,13 @@ module AgentHooks
       assert_equal %w[shell-edit], policies_after("sed -i s/a/b/ notes.txt")
     end
 
+    def test_a_production_exec_is_recorded
+      assert_equal %w[production-exec],
+                   policies_after(
+                     "kubectl --context production exec deploy/backend-web -- bin/rails console"
+                   )
+    end
+
     def test_a_devenv_rule_is_recorded
       with_worktree do |root, home|
         call("devenv up", cwd: root, home: home, session_id: "session")

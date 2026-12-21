@@ -35,6 +35,8 @@ module AgentHooks
       "BLOCKED: run Python project commands through devenv shell -- so they use this worktree's environment.\n"
     MAIN_CHECKOUT_UV_MESSAGE =
       "BLOCKED: run uv in a linked worktree, or add --no-sync --locked for read-only inspection in the main checkout.\n"
+    PRODUCTION_EXEC_MESSAGE =
+      "BLOCKED: kubectl exec runs Ruby (rails, rake, ruby, irb) in a production pod, which is the user's to run. Show the user the exact command instead. For another cluster, name it literally with --context.\n"
     FORCE_PUSH_REASON =
       "is a force push. Use --force-with-lease after an amend or rebase on a feature branch."
 
