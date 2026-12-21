@@ -28,7 +28,7 @@ The change-writing skill loads with this one; apply it before drafting the messa
 ## Procedure
 
 1. Use `git status`, `git diff --staged`, and `git diff` when needed to confirm that the staged files form one logical change; split unrelated concerns.
-2. Draft the subject and body.
+2. Draft the subject and body. Count the subject's characters and shorten it until it has at most 50.
 3. Write the exact message to a temporary file with Write.
 4. Commit with `git commit -F <message-file>` and no `--no-verify`; do not amend a published commit.
 5. Verify that `git show -s --format=%B HEAD` matches the draft exactly.
