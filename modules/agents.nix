@@ -87,6 +87,7 @@ let
     ## Long-running work
 
     - During long-running work, report progress at each milestone or every few minutes: what finished, what runs now, and the expected remaining time.
+    - Wait for a condition in the background: start the command detached, or watch it with Monitor and an until-loop in Claude Code. A foreground `sleep` or polling loop ends at the 10-minute command limit.
 
     ## Task checklists
 
