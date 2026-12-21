@@ -55,7 +55,7 @@ module AgentHooks
       MAIN_CHECKOUT_REASON =
         "runs git in the main checkout from a linked worktree, which Claude Code refuses. From the worktree, run git fetch origin, then read with git show origin/<branch>:<path> or git ls-tree origin/<branch>."
       SHELL_EDIT_REASON =
-        "edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites."
+        "edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites. A scratch file passes when every file is named by its literal path under /tmp or /private/tmp."
       PRODUCTION_EXEC_MESSAGE =
         "BLOCKED: kubectl exec runs Ruby (rails, rake, ruby, irb) in a production pod, which is the user's to run. Show the user the exact command instead. For another cluster, name it literally with --context.\n"
       ATTRIBUTION =
@@ -427,21 +427,14 @@ module AgentHooks
       end
 
       module ShellEdit
+        TEMPORARY = %w[/tmp/ /private/tmp/].freeze
+        SCRIPT_GIVEN = /\A(-[0-9A-Za-z]*[ef]|--expression|--file)/
+        SCRIPT_TAKEN = /#{SCRIPT_GIVEN}\z/
+
         def self.call(context)
           edit =
             context.program.commands.any? do |command|
-              case command.executable
-              when "sed"
-                command.arguments.any? do |argument|
-                  argument == "--in-place" ||
-                    argument.start_with?("--in-place=") ||
-                    argument.match?(/\A-[A-Za-z]*i/)
-                end
-              when "perl"
-                command.arguments.any? do |argument|
-                  argument.match?(/\A-[0-9A-Za-z]*i[0-9A-Za-z]*\z/)
-                end
-              end
+              in_place?(command) && !scratch?(command)
             end
           if edit
             Decision.new(
@@ -450,6 +443,38 @@ module AgentHooks
             )
           end
         end
+
+        def self.in_place?(command)
+          case command.executable
+          when "sed"
+            command.arguments.any? do |argument|
+              argument == "--in-place" || argument.start_with?("--in-place=") ||
+                argument.match?(/\A-[A-Za-z]*i/)
+            end
+          when "perl"
+            command.arguments.any? do |argument|
+              argument.match?(/\A-[0-9A-Za-z]*i[0-9A-Za-z]*\z/)
+            end
+          end
+        end
+
+        def self.scratch?(command)
+          arguments = command.arguments
+          files =
+            [nil, *arguments].each_cons(2)
+              .filter_map do |option, argument|
+                plain = !argument.empty? && !argument.start_with?("-")
+                argument if plain && !SCRIPT_TAKEN.match?(option)
+              end
+          files = files.drop(1) if arguments.grep(SCRIPT_GIVEN).empty?
+          files.any? &&
+            files.all? do |file|
+              file.start_with?(*TEMPORARY) && !file.match?(%r{\$|/\.\./})
+            end
+        end
+
+        private_class_method :in_place?, :scratch?
+        private_constant :TEMPORARY, :SCRIPT_GIVEN, :SCRIPT_TAKEN
       end
 
       module ProductionExec

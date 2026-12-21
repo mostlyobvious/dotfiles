@@ -121,7 +121,7 @@ class AgentGuardPolicyTest < Minitest::Test
 
     assert_equal 2, result[:status]
     assert_equal "", result[:stdout]
-    assert_equal "BLOCKED: '#{command}' edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites.\n",
+    assert_equal "BLOCKED: '#{command}' edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites. A scratch file passes when every file is named by its literal path under /tmp or /private/tmp.\n",
                  result[:stderr]
   end
 end

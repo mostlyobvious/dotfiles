@@ -64,6 +64,54 @@ module AgentHooks
       assert_equal shell_edit_blocked(command), call(command)
     end
 
+    {
+      "a scratch file" =>
+        "sed -i.bak '1s/.*/Subject/' /private/tmp/claude/scratchpad/message",
+      "a scratch file with an empty suffix" =>
+        "sed -i '' 's/old/new/' /tmp/notes.txt",
+      "several scratch files" => "sed -i.bak s/old/new/ /tmp/a.txt /tmp/b.txt",
+      "perl on a scratch file" => "perl -pi -e 's/old/new/' /tmp/notes.txt",
+      "a scratch file with two scripts" =>
+        "sed -i.bak -e s/old/new/ -e s/a/b/ /tmp/notes.txt",
+      "a scratch file with a script file" =>
+        "sed -i.bak --file edit.sed /tmp/notes.txt",
+      "a scratch file with a long script option" =>
+        "sed -i.bak --expression s/old/new/ /tmp/notes.txt"
+    }.each do |name, command|
+      define_method("test_in_place_edit_of_#{name.tr(" ", "_")}_is_allowed") do
+        assert_equal [0, ""], call(command)
+      end
+    end
+
+    {
+      "a scratch file and a repository file" =>
+        "sed -i.bak s/old/new/ /tmp/a.txt lib/b.rb",
+      "a script that only looks like a scratch path" =>
+        "sed -i.bak /tmp/d lib/b.rb",
+      "no file" => "sed -i.bak /tmp/d",
+      "a repository file before a scratch file with an attached script" =>
+        "sed -i.bak --expression=s/old/new/ lib/b.rb /tmp/a.txt",
+      "a repository file before a scratch file with a short attached script" =>
+        "sed -i.bak -es/old/new/ lib/b.rb /tmp/a.txt",
+      "a repository file after a script that looks like a scratch path" =>
+        "sed -i.bak -e /tmp/d lib/b.rb",
+      "a repository file after a script file under the scratch directory" =>
+        "sed -i.bak -f /tmp/edit.sed lib/b.rb",
+      "a repository file named before the options" =>
+        "sed lib/b.rb -i.bak -e s/old/new/ /tmp/a.txt",
+      "a script alone after its option" => "sed -i.bak -e /tmp/d",
+      "a path that climbs out of the scratch directory" =>
+        "sed -i.bak s/old/new/ /tmp/../etc/hosts",
+      "a scratch path built from a variable" =>
+        "sed -i.bak s/old/new/ /tmp/$NAME/a.txt",
+      "a directory that only starts like the scratch one" =>
+        "sed -i.bak s/old/new/ /tmpfiles/a.txt"
+    }.each do |name, command|
+      define_method("test_in_place_edit_of_#{name.tr(" ", "_")}_is_blocked") do
+        assert_equal shell_edit_blocked(command), call(command)
+      end
+    end
+
     def test_sed_that_writes_to_stdout_is_allowed
       assert_equal [0, ""], call("sed 's/old/new/' file")
     end

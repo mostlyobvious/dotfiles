@@ -159,7 +159,8 @@ recorded in `blocks.jsonl`.
      attempt unlocks one hard reset or one push of `main` or `master`;
 3. (`unsupported-shell`) reject substitutions fed to inspected commands inside
    a script, after the Git rules so their more specific advice comes first;
-4. (`shell-edit`) reject in-place shell edits;
+4. (`shell-edit`) reject in-place shell edits, except when every edited file
+   is named by its literal path under `/tmp` or `/private/tmp`;
 5. (`production-exec`) reject `kubectl exec` that names `rails`, `rake`,
    `ruby` or `irb` unless `--context` names a cluster other than `production*`
    literally; a missing or substituted context counts as production;

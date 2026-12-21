@@ -277,7 +277,7 @@ module AgentHooks
     def shell_edit_blocked(command)
       [
         2,
-        "BLOCKED: '#{command}' edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites.\n"
+        "BLOCKED: '#{command}' edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites. A scratch file passes when every file is named by its literal path under /tmp or /private/tmp.\n"
       ]
     end
 
