@@ -53,6 +53,17 @@ When the user uses vague or overloaded terms, propose a precise canonical term. 
 
 When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
 
+### Look for missing concepts
+
+The concept that resolves a problem may have no name yet, in the code or among domain experts. Treat each signal below as a prompt to propose one, then test the proposal against a concrete scenario before adopting it.
+
+| Signal | Try |
+| --- | --- |
+| Values always travel together (`start`, `days`) | Name the whole: `ReportingPeriod` |
+| One term needs two definitions | Two terms, or two contexts with their own glossaries |
+| Different actors cause "the same" event | Two events: `PaymentWasMade`, `PaymentWasRegistered` |
+| A setter or generic `update` changes state | A domain verb: `pay`, `promote` |
+
 ### Cross-reference with code
 
 When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
