@@ -150,7 +150,8 @@ recorded in `blocks.jsonl`.
 2. (`git`) protect Git and merge-request operations:
    - reject a worktree added to dotfiles, an MR description passed inline to
      `glab mr create` or `update`, branch switching inside a linked worktree
-     (`git checkout <ref> -- <paths>` still restores files), commits with
+     (`git checkout <ref> -- <paths>` still restores files, and `--ours` or
+     `--theirs` still resolves a conflict), commits with
      `--no-verify`, and force pushes;
    - require approval to delete remote branches, to push `main` or `master`,
      and to discard work: a hard reset, `git checkout .`, or `git restore .`
@@ -169,8 +170,8 @@ recorded in `blocks.jsonl`.
    literally; a missing or substituted context counts as production;
 6. (`devenv`) check these in order:
    - `uv run` in a main checkout must use both `--no-sync` and `--locked`,
-     including commands wrapped by `devenv`; the dotfiles main checkout is
-     exempt;
+     including commands wrapped by `devenv`; `uv run --help` and the dotfiles
+     main checkout are exempt;
    - Python project commands in managed worktrees must run through
      `devenv shell --` when the repository has `devenv.nix` and the current
      path belongs to a `pyproject.toml` or `uv.lock` project; a script passed

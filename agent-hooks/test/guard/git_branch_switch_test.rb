@@ -72,6 +72,19 @@ module AgentHooks
       end
     end
 
+    def test_taking_one_side_of_a_conflict_inside_a_linked_worktree_is_allowed
+      with_backend_worktree do |feature, home|
+        %w[--ours --theirs].each do |side|
+          assert_equal [0, ""],
+                       call(
+                         "git checkout #{side} Gemfile.lock",
+                         cwd: feature,
+                         home: home
+                       )
+        end
+      end
+    end
+
     def test_switching_another_linked_worktree_is_blocked
       with_two_backend_worktrees do |feature, _other, home|
         command = "git -C ~/Code/worktrees/backend/other switch feature"

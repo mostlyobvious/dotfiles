@@ -222,6 +222,21 @@ module AgentHooks
       end
     end
 
+    def test_uv_run_help_in_the_main_checkout_is_allowed
+      with_python_main_checkout do |root, home|
+        ["uv run --help", "uv run -h"].each do |command|
+          assert_equal [0, ""], call(command, cwd: root, home: home)
+        end
+      end
+    end
+
+    def test_help_of_a_command_run_by_uv_in_the_main_checkout_is_guarded
+      with_python_main_checkout do |root, home|
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call("uv run pytest --help", cwd: root, home: home)
+      end
+    end
+
     def test_no_sync_alone_does_not_protect_the_lockfile
       with_python_main_checkout do |root, home|
         assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],

@@ -239,7 +239,7 @@ module AgentHooks
 
         def self.branch_switch_decision(context, command)
           return unless %w[switch checkout].include?(command.git_subcommand)
-          return if command.git_arguments.include?("--")
+          return if command.git_arguments.intersect?(%w[-- --ours --theirs])
           return unless linked_worktree?(command.directory)
 
           Policies.blocked(context, Policies.worktree_switch_reason(context))
@@ -558,6 +558,7 @@ module AgentHooks
           arguments = command.arguments
           File.basename(command.executable.to_s) == "uv" &&
             arguments.first == "run" &&
+            !%w[--help -h].include?(arguments.at(1)) &&
             !(arguments.include?("--no-sync") && arguments.include?("--locked"))
         end
 
