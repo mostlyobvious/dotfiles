@@ -8,9 +8,10 @@ import {
 	isWriteToolResult,
 	SessionManager,
 } from "@earendil-works/pi-coding-agent";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { worktreeEventForToolResult } from "./lib/agent-worktree-events.mjs";
+import { nestedNotes } from "./lib/nested-notes.mjs";
 
 const guardedSkillPath = /(?:^|\/)skills\/(change-writing|merge-request|commit)\/SKILL\.md$/;
 const linearToolName = /^mcp__.*linear__/i;
@@ -24,6 +25,7 @@ function run(executable: string, event: Record<string, unknown>) {
 
 export default function (pi: ExtensionAPI) {
 	const sessionId = `pi-${process.pid}-${Math.trunc(performance.timeOrigin)}`;
+	const notes = nestedNotes();
 	let pendingWorktree: string | undefined;
 	let enteringWorktree = false;
 
@@ -141,13 +143,12 @@ export default function (pi: ExtensionAPI) {
 		});
 		if (result.status === 0) return;
 
-		return {
-			block: true,
-			reason: result.stderr.trim().replace(/^BLOCKED:\s*/, "") || "agent-guard failed",
-		};
+		const reason = result.stderr.trim().replace(/^BLOCKED:\s*/, "") || "agent-guard failed";
+		if (event.parentToolCallId) notes.add(event.parentToolCallId, reason);
+		return { block: true, reason };
 	});
 
-	pi.on("tool_result", (event, ctx) => {
+	function reminderFor(event: ToolResultEvent, ctx: ExtensionContext): string | undefined {
 		let toolName: string;
 		let toolInput: Record<string, unknown>;
 		if (isBashToolResult(event)) {
@@ -189,9 +190,17 @@ export default function (pi: ExtensionAPI) {
 
 		const output = JSON.parse(result.stdout);
 		const reminder = output.hookSpecificOutput?.additionalContext;
-		if (typeof reminder !== "string") return;
+		return typeof reminder === "string" ? reminder : undefined;
+	}
 
-		return { content: [...event.content, { type: "text", text: reminder }] };
+	pi.on("tool_result", (event, ctx) => {
+		const added = notes.settle(event, reminderFor(event, ctx));
+		if (added.length === 0) return;
+
+		return {
+			content: [...event.content, ...added.map((text) => ({ type: "text" as const, text }))],
+			structuredContent: event.structuredContent,
+		};
 	});
 
 	pi.on("agent_settled", (_event, ctx) => {

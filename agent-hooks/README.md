@@ -66,6 +66,8 @@ events into the same JSON the Claude Code hooks send: the prompt, Bash and
 Linear MCP calls, successful Bash, Write and Edit results, a read of the change-writing,
 merge-request, or commit skill as a Skill result, and session end. It invokes the
 appropriate executable by name and injects guard reminders into tool results.
+When a codemode script makes the call, its blocks and reminders go to the
+codemode result, because the script may drop what a nested call returns.
 Its `enter_worktree` tool creates or reuses the managed worktree, then forks
 the current pi session there so later commands start in the worktree. The
 guard's facts survive that move.
