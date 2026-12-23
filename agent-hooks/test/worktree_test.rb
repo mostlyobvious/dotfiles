@@ -204,6 +204,22 @@ module AgentHooks
       )
     end
 
+    def test_repository_is_looked_up_from_the_session_directory
+      worktree = managed_root("current")
+      outside = "#{@home}/missing"
+
+      [worktree, outside].each do |cwd|
+        run_worktree_source(
+          { hook_event_name: "WorktreeCreate", name: "feature", cwd: cwd },
+          "GIT_COMMON_STATUS" => "1"
+        )
+      end
+
+      lookup = "rev-parse --path-format=absolute --git-common-dir"
+      assert_equal ["-C #{worktree} #{lookup}", "-C #{outside} #{lookup}"],
+                   git_log
+    end
+
     def test_session_in_a_removed_worktree_enters_another_one
       main = "#{@home}/Code/backend"
       FileUtils.mkdir_p("#{main}/.git")

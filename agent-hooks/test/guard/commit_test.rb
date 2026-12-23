@@ -183,6 +183,64 @@ module AgentHooks
       AFTER
     end
 
+    def test_long_paragraph_stays_apart_from_its_neighbours
+      assert_rewrapped <<~BEFORE, <<~AFTER
+        Document hook policy
+
+        Short paragraph.
+
+        The guard checks every commit message before the command runs, and it counts:
+        * characters
+      BEFORE
+        Document hook policy
+
+        Short paragraph.
+
+        The guard checks every commit message before the command runs, and it
+        counts:
+        * characters
+      AFTER
+    end
+
+    def test_text_beside_a_long_bullet_stays_outside_it
+      assert_rewrapped <<~BEFORE, <<~AFTER
+        Document hook policy
+
+        * The guard checks every commit message before the command runs, and it counts.
+        Outside
+      BEFORE
+        Document hook policy
+
+        * The guard checks every commit message before the command runs, and it
+          counts.
+        Outside
+      AFTER
+    end
+
+    def test_long_indented_paragraph_keeps_its_indent
+      assert_rewrapped "Document hook policy\n\n  #{"a" * 40} #{"b" * 40}\n",
+                       "Document hook policy\n\n  #{"a" * 40}\n  #{"b" * 40}\n"
+    end
+
+    def test_paragraph_filling_seventy_two_characters_keeps_its_lines
+      message = "Document hook policy\n\n#{"a" * 35} #{"b" * 36}\nc\nd\n"
+
+      assert_rewrapped message, message
+    end
+
+    def test_line_of_seventy_three_characters_is_broken
+      assert_rewrapped "Document hook policy\n\n#{"a" * 36} #{"b" * 36}\n",
+                       "Document hook policy\n\n#{"a" * 36}\n#{"b" * 36}\n"
+    end
+
+    def test_well_formed_message_file_can_be_read_only
+      with_commit_message("Document hook policy\n") do |path|
+        File.chmod(0o444, path)
+
+        assert_equal [0, ""], call("git commit -F #{path}", skills: true)
+      end
+    end
+
     def test_rewrapped_line_fills_seventy_two_characters
       assert_rewrapped "Document hook policy\n\n#{"a" * 35} #{"b" * 36} c",
                        "Document hook policy\n\n#{"a" * 35} #{"b" * 36}\nc"
