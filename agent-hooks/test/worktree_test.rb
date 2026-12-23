@@ -204,6 +204,33 @@ module AgentHooks
       )
     end
 
+    def test_session_in_a_removed_worktree_enters_another_one
+      main = "#{@home}/Code/backend"
+      FileUtils.mkdir_p("#{main}/.git")
+
+      result =
+        run_worktree_source(
+          {
+            hook_event_name: "WorktreeCreate",
+            host: "pi",
+            name: "feature",
+            cwd: "#{@home}/Code/worktrees/backend/removed/app"
+          },
+          "GIT_COMMON_DIR" => "#{main}/.git"
+        )
+
+      assert_equal(
+        {
+          status: 0,
+          stdout: "#{@home}/Code/worktrees/backend/feature\n",
+          stderr: ""
+        },
+        result
+      )
+      assert_equal "-C #{main} rev-parse --path-format=absolute --git-common-dir",
+                   git_log.first
+    end
+
     def test_existing_worktree_is_reused
       main = "#{@home}/Code/backend"
       destination = "#{@home}/Code/worktrees/backend/feature"

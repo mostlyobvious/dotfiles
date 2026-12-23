@@ -398,7 +398,8 @@ without an MR or PR uses `origin/HEAD` and is looked up again after a minute:
 Worktree creation follows these rules:
 
 - Resolve the main checkout through Git's common directory instead of assuming
-  the current directory is the main checkout.
+  the current directory is the main checkout. When the session's managed
+  worktree was removed, use `~/Code/<repository>` from its path.
 - Keep the `dotfiles` repository in its main checkout.
 - Start new branches from `origin/HEAD` when available, falling back to `HEAD`.
 - Attach an existing local branch instead of trying to recreate it.

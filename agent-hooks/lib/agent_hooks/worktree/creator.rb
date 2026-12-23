@@ -15,12 +15,19 @@ module AgentHooks
           else
             "call EnterWorktree with {\"name\":\"#{name}\"} again"
           end
+        worktrees = "#{home}/Code/worktrees/"
+        checkout =
+          if cwd.start_with?(worktrees) && !File.exist?(cwd)
+            "#{home}/Code/#{cwd.delete_prefix(worktrees).split("/").first}"
+          else
+            cwd
+          end
         common_dir =
           capture(
             [
               "git",
               "-C",
-              cwd,
+              checkout,
               "rev-parse",
               "--path-format=absolute",
               "--git-common-dir"
