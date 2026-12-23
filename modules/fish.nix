@@ -278,7 +278,14 @@ in
     plugins = [
       {
         name = "hydro";
-        inherit (pkgs.fishPlugins.hydro) src;
+        # diff-index reads a touched but unchanged file as modified.
+        src = pkgs.applyPatches {
+          inherit (pkgs.fishPlugins.hydro) src;
+          postPatch = ''
+            substituteInPlace conf.d/hydro.fish \
+              --replace-fail "git diff-index --quiet HEAD" "git diff --quiet HEAD"
+          '';
+        };
       }
     ];
 
