@@ -16,7 +16,6 @@
       ];
       casks = [
         "discord"
-        "figma"
         "ghostty"
         "logseq"
         "onyx"
