@@ -169,6 +169,7 @@
   "feedbackDrafts": "off",
   "bashEditDiffEnabled": true,
   "spinnerTipsEnabled": false,
+  "promptSuggestionEnabled": false,
   "prefersReducedMotion": true,
   "terminalProgressBarEnabled": false,
   "awaySummaryEnabled": false,
