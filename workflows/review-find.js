@@ -51,7 +51,7 @@ const intent = args?.intent
 const limits = ` Skip mutation testing, the full test suite and CI logs; the pipeline runs them once at the end. ` +
   `Run project commands through \`devenv shell --\` when the repository has devenv.nix. ` +
   `Change no tracked files; leave tool caches such as mutants/ in place. ` +
-  `Keep each field within its maxLength: problem at most 280 characters and failure_scenario at most 200; the report is rejected otherwise.`
+  `A report with a field over its maxLength is rejected, so aim a fifth under each field's maxLength.`
 
 const results = await pipeline(
   REVIEWS,
