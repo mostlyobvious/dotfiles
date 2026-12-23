@@ -765,12 +765,12 @@ module AgentHooks
                 paragraphs << [line]
               end
             end
-          lines = head + paragraphs.flat_map { |paragraph| wrap(paragraph) }
-          lines.join("\n") + (message.end_with?("\n") ? "\n" : "")
+          paragraphs.each { |paragraph| head.concat(wrap(paragraph)) }
+          head.join("\n") + (message.end_with?("\n") ? "\n" : "")
         end
 
         def self.continues?(previous, line)
-          return false if previous.strip.empty? || line.strip.empty?
+          return false if previous.empty? || line.empty?
           return false if LIST_MARKER.match?(line) || TRAILER.match?(line)
 
           line[/\A */].length == margin(previous).length
@@ -787,8 +787,7 @@ module AgentHooks
           paragraph
             .join(" ")
             .delete_prefix(line)
-            .split
-            .each do |word|
+            .split do |word|
               if room && line.length + 1 + word.length > 72
                 lines << line
                 line = " " * margin(first).length
