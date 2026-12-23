@@ -34,6 +34,7 @@
         "iA Writer" = 775737590;
         "Photomator" = 1444636541;
         "Amphetamine" = 937984704;
+        "uBlock Origin Lite" = 6745342698;
       };
     };
   };
