@@ -23,7 +23,7 @@ function run(executable: string, event: Record<string, unknown>) {
 }
 
 export default function (pi: ExtensionAPI) {
-	const sessionId = `pi-${process.pid}`;
+	const sessionId = `pi-${process.pid}-${Math.trunc(performance.timeOrigin)}`;
 	let pendingWorktree: string | undefined;
 
 	pi.registerCommand("enter-worktree-session", {
