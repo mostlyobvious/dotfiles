@@ -67,7 +67,8 @@ Linear MCP calls, successful Bash, Write and Edit results, a read of the change-
 merge-request, or commit skill as a Skill result, and session end. It invokes the
 appropriate executable by name and injects guard reminders into tool results.
 Its `enter_worktree` tool creates or reuses the managed worktree, then forks
-the current pi session there so later commands start in the worktree.
+the current pi session there so later commands start in the worktree. The
+guard's facts survive that move.
 
 [`packages/agent-guard.nix`](../packages/agent-guard.nix),
 [`packages/agent-worktree.nix`](../packages/agent-worktree.nix), and

@@ -25,6 +25,7 @@ function run(executable: string, event: Record<string, unknown>) {
 export default function (pi: ExtensionAPI) {
 	const sessionId = `pi-${process.pid}-${Math.trunc(performance.timeOrigin)}`;
 	let pendingWorktree: string | undefined;
+	let enteringWorktree = false;
 
 	pi.registerCommand("enter-worktree-session", {
 		description: "Move this session into its prepared worktree",
@@ -40,13 +41,20 @@ export default function (pi: ExtensionAPI) {
 			const sessionFile = target.getSessionFile();
 			if (!sessionFile) throw new Error("The worktree session has no file");
 
-			await ctx.switchSession(sessionFile, {
+			enteringWorktree = true;
+			const { cancelled } = await ctx.switchSession(sessionFile, {
 				withSession: async (replacementCtx) => {
-					await replacementCtx.sendUserMessage(
-						`Continue the current task from ${destination}. The session now runs in that worktree.`,
+					await replacementCtx.sendMessage(
+						{
+							customType: "worktree-session",
+							content: `Continue the current task from ${destination}. The session now runs in that worktree.`,
+							display: true,
+						},
+						{ triggerTurn: true },
 					);
 				},
 			});
+			if (cancelled) enteringWorktree = false;
 		},
 	});
 
@@ -204,7 +212,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("session_shutdown", (event) => {
-		if (event.reason !== "reload") {
+		if (event.reason !== "reload" && !enteringWorktree) {
 			run("agent-guard", {
 				hook_event_name: "SessionEnd",
 				session_id: sessionId,
