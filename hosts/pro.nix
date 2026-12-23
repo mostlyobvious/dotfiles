@@ -19,7 +19,6 @@
         "ghostty"
         "logseq"
         "onyx"
-        "autodesk-fusion"
         "blender"
         "cadcraft"
         "materialcraft"
