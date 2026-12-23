@@ -31,6 +31,6 @@ The change-writing skill loads with this one; apply it before drafting the messa
 2. Draft the subject and body. Count the subject's characters and shorten it until it has at most 50.
 3. Write the exact message to a temporary file with Write.
 4. Commit with `git commit -F <message-file>` and no `--no-verify`; do not amend a published commit.
-5. Verify that `git show -s --format=%B HEAD` matches the draft exactly.
+5. Verify that `git show -s --format=%B HEAD` matches the draft; the commit hook may have rewrapped body lines over 72 characters.
 6. For a rewritten commit series, verify the final order and subjects against the agreed series, and confirm every change belongs to exactly one commit.
 7. Report the commit hash and subject.

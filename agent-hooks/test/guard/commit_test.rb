@@ -144,6 +144,94 @@ module AgentHooks
       end
     end
 
+    def test_long_paragraph_is_rewrapped_through_its_last_line
+      assert_rewrapped <<~BEFORE, <<~AFTER
+        Document hook policy
+
+        The guard checks every commit message before the command runs, and it counts
+        the characters. Agents cannot count them.
+
+        Short paragraphs
+        keep their lines.
+      BEFORE
+        Document hook policy
+
+        The guard checks every commit message before the command runs, and it
+        counts the characters. Agents cannot count them.
+
+        Short paragraphs
+        keep their lines.
+      AFTER
+    end
+
+    def test_long_bullet_keeps_its_hanging_indent
+      assert_rewrapped <<~BEFORE, <<~AFTER
+        Document hook policy
+
+        * The guard checks every commit message before the command runs, and it counts
+          the characters.
+        * Short bullet
+        1. The guard checks every commit message before the command runs, and it counts.
+      BEFORE
+        Document hook policy
+
+        * The guard checks every commit message before the command runs, and it
+          counts the characters.
+        * Short bullet
+        1. The guard checks every commit message before the command runs, and it
+           counts.
+      AFTER
+    end
+
+    def test_rewrapped_line_fills_seventy_two_characters
+      assert_rewrapped "Document hook policy\n\n#{"a" * 35} #{"b" * 36} c",
+                       "Document hook policy\n\n#{"a" * 35} #{"b" * 36}\nc"
+    end
+
+    def test_trailer_after_a_long_paragraph_stays_on_its_own_line
+      assert_rewrapped <<~BEFORE, <<~AFTER
+        Document hook policy
+
+        The guard checks every commit message before the command runs, and it counts.
+        Reviewed-by: Ada
+      BEFORE
+        Document hook policy
+
+        The guard checks every commit message before the command runs, and it
+        counts.
+        Reviewed-by: Ada
+      AFTER
+    end
+
+    {
+      "code" => "    run #{"word " * 20}",
+      "a table row" => "| #{"word " * 20}",
+      "a quote" => "> #{"word " * 20}",
+      "a trailer" => "Reviewed-by: #{"word " * 20}"
+    }.each do |name, line|
+      define_method(
+        "test_long_line_of_#{name.tr(" ", "_")}_is_left_to_the_agent"
+      ) do
+        message = "Document hook policy\n\n#{line}\n"
+        with_commit_message(message) do |path|
+          assert_equal commit_format(
+                         "line 3 has #{line.length} characters (at most 72)"
+                       ),
+                       call("git commit -F #{path}", skills: true)
+          assert_equal message, File.read(path)
+        end
+      end
+    end
+
+    def test_message_with_a_fenced_block_is_left_to_the_agent
+      message = "Document hook policy\n\n```\nrun #{"word " * 20}\n```\n"
+      with_commit_message(message) do |path|
+        assert_equal commit_format("line 4 has 104 characters (at most 72)"),
+                     call("git commit -F #{path}", skills: true)
+        assert_equal message, File.read(path)
+      end
+    end
+
     def test_every_broken_rule_is_named
       message = "fix the hook policy check for scripts and shell strings.\n"
       with_commit_message(message) do |path|
@@ -190,6 +278,13 @@ module AgentHooks
     end
 
     private
+
+    def assert_rewrapped(before, after)
+      with_commit_message(before) do |path|
+        assert_equal [0, ""], call("git commit -F #{path}", skills: true)
+        assert_equal after, File.read(path)
+      end
+    end
 
     def unchecked_message(path)
       "BLOCKED: agent-guard checks the commit message before the command runs, so #{path} must already exist at a literal path. Write the message file first, then run git commit -F with that literal path in a separate command.\n"

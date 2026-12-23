@@ -699,6 +699,10 @@ module AgentHooks
       end
 
       module Commit
+        LIST_MARKER = /\A *(?:[*-]|\d+\.) +/
+        TRAILER = /\A[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: /
+        VERBATIM = /\A(?: {4}|[|>])/
+
         def self.call(context)
           command =
             context.program.commands.find do |candidate|
@@ -720,7 +724,10 @@ module AgentHooks
               )
             )
           end
-          problems = problems(File.read(file))
+          message = File.read(file)
+          wrapped = rewrap(message)
+          File.write(file, wrapped) unless wrapped == message
+          problems = problems(wrapped)
           return if problems.empty?
 
           Decision.new(
@@ -740,6 +747,60 @@ module AgentHooks
             end
           end
           nil
+        end
+
+        def self.rewrap(message)
+          return message if message.include?("```")
+
+          head = message.lines(chomp: true).take(2)
+          paragraphs = []
+          message
+            .lines(chomp: true)
+            .drop(2)
+            .each do |line|
+              if paragraphs.any? && continues?(paragraphs.last.last, line)
+                paragraphs.last << line
+              else
+                paragraphs << [line]
+              end
+            end
+          lines = head + paragraphs.flat_map { |paragraph| wrap(paragraph) }
+          lines.join("\n") + (message.end_with?("\n") ? "\n" : "")
+        end
+
+        def self.continues?(previous, line)
+          return false if previous.strip.empty? || line.strip.empty?
+          return false if LIST_MARKER.match?(line) || TRAILER.match?(line)
+
+          line[/\A */].length == margin(previous).length
+        end
+
+        def self.wrap(paragraph)
+          first = paragraph.first
+          return paragraph if paragraph.all? { |line| line.length <= 72 }
+          return paragraph if VERBATIM.match?(first) || TRAILER.match?(first)
+
+          lines = []
+          line = margin(first)
+          room = false
+          paragraph
+            .join(" ")
+            .delete_prefix(line)
+            .split
+            .each do |word|
+              if room && line.length + 1 + word.length > 72
+                lines << line
+                line = " " * margin(first).length
+                room = false
+              end
+              line += room ? " #{word}" : word
+              room = true
+            end
+          lines << line
+        end
+
+        def self.margin(line)
+          line[LIST_MARKER] || line[/\A */]
         end
 
         def self.problems(message)
@@ -767,7 +828,8 @@ module AgentHooks
           problems
         end
 
-        private_class_method :problems
+        private_class_method :rewrap, :continues?, :wrap, :margin, :problems
+        private_constant :LIST_MARKER, :TRAILER, :VERBATIM
       end
 
       module Attribution

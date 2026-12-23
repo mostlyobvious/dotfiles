@@ -190,7 +190,10 @@ recorded in `blocks.jsonl`.
    title or description, and a command with `--help` or `-h` never does;
 8. (`merge-request`) require GitLab MR creation through a script that passes
    the description with `--description-file` and disables squash;
-9. (`commit`) require commit message files and validate their format;
+9. (`commit`) require commit message files and validate their format, after
+   rewrapping in the file any body paragraph or list item with a line over 72
+   characters; indented code, tables, quotes, trailers, and messages with a
+   fenced block stay as written, so their long lines still block;
 10. (`attribution`) reject Claude or Anthropic credit (co-author trailers,
    "Generated with Claude Code") in a commit command, in a commit message file
    (`-F`, `--file`, or a combined flag such as `-aF`), in the file given to
