@@ -9,9 +9,6 @@
     # Homebrew installs are machine-wide, so each host declares its own.
     homebrew = {
       brews = [
-        "cadcraft-cli"
-        "materialcraft-cli"
-        "texturecraft-cli"
         "vectorcraft-cli"
       ];
       casks = [
@@ -20,9 +17,6 @@
         "logseq"
         "onyx"
         "blender"
-        "cadcraft"
-        "materialcraft"
-        "texturecraft"
         "vectorcraft"
         "openscad@snapshot"
         "bambu-studio"
