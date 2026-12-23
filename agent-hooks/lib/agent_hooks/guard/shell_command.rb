@@ -27,6 +27,28 @@ module AgentHooks
         "glab" => %w[view diff list],
         "gh" => %w[view diff list]
       }.freeze
+      DEVENV_OPTION_VALUES = {
+        "--user-config" => 1,
+        "--from" => 1,
+        "-o" => 2,
+        "--override-input" => 2,
+        "-O" => 2,
+        "--option" => 2,
+        "-j" => 1,
+        "--max-jobs" => 1,
+        "-u" => 1,
+        "--cores" => 1,
+        "-s" => 1,
+        "--system" => 1,
+        "--nix-option" => 2,
+        "-P" => 1,
+        "--profile" => 1,
+        "--shell" => 1,
+        "--secretspec-provider" => 1,
+        "--secretspec-profile" => 1,
+        "--trace-to" => 1,
+        "--tui" => 1
+      }.freeze
       STATIC = %w[Lit SglQuoted DblQuoted ParamExp].freeze
       MARKER = "$(...)"
 
@@ -54,10 +76,9 @@ module AgentHooks
               case argv.take(3)
               in ["command" | "exec" | "nohup", *]
                 1
-              in ["devenv", "shell" | "exec", "--"]
-                3
               in ["devenv", "shell" | "exec", *]
-                2
+                rest = without_devenv_options(command_entries.drop(2))
+                argv.length - rest.length + (rest.first&.first == "--" ? 1 : 0)
               else
                 nil
               end
@@ -155,6 +176,17 @@ module AgentHooks
             while (word = remaining.first&.first) &&
                     (word == "env" || ASSIGNMENT.match?(word))
               remaining.shift
+            end
+            return remaining unless File.basename(word.to_s) == "devenv"
+
+            [remaining.first] + without_devenv_options(remaining.drop(1))
+          end
+
+          def without_devenv_options(entries)
+            remaining = entries.dup
+            while (option = remaining.first&.first) &&
+                    option.start_with?("-") && option != "--"
+              remaining.shift(1 + DEVENV_OPTION_VALUES.fetch(option, 0))
             end
             remaining
           end
@@ -354,6 +386,7 @@ module AgentHooks
       private_constant :SHFMT,
                        :SHELLS,
                        :INSPECTED,
+                       :DEVENV_OPTION_VALUES,
                        :STATIC,
                        :MARKER,
                        :Program,

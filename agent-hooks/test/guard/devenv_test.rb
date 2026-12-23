@@ -144,6 +144,13 @@ module AgentHooks
       assert_equal [0, ""], call("devenv up")
     end
 
+    def test_devenv_options_do_not_hide_an_attached_start
+      with_worktree do |root, home|
+        assert_equal [2, DEVENV_DETACH_MESSAGE],
+                     call("devenv -q up", cwd: root, home: home)
+      end
+    end
+
     def test_devenv_after_another_command_is_guarded
       with_worktree do |root, home|
         assert_equal [2, DEVENV_DETACH_MESSAGE],

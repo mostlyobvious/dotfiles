@@ -126,7 +126,7 @@ as commands of their own. Words keep quoting resolved, `$var` as a literal
 assignments, and `git -C` are normalized away for policy checks, and a guarded
 tool called by path, such as `/usr/bin/git`, counts as the tool itself.
 `command`, `exec`, `nohup`, `devenv shell` and `devenv exec` are unwrapped to
-the command they run. The string given to `bash`, `sh`, or `zsh` with `-c` is
+the command they run, past any devenv options such as `-q`. The string given to `bash`, `sh`, or `zsh` with `-c` is
 parsed as more commands, and so is a `.sh` script the command runs, found
 relative to the working directory and read once even when scripts call each
 other. Every policy sees a script's commands; only the worktree rules, which

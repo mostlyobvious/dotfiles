@@ -188,6 +188,27 @@ module AgentHooks
                    program.commands.map { [it.executable, it.wrapper] }
     end
 
+    {
+      "before the subcommand" => "devenv -q shell -- git push",
+      "after the subcommand" => "devenv shell --quiet -- git push",
+      "without a separator" => "devenv --no-tui shell -v git push",
+      "with a value" => "devenv --profile ci shell -- git push",
+      "with two values" => "devenv shell -O a:string b -- git push",
+      "with an attached value" => "devenv --profile=ci shell -- git push"
+    }.each do |name, source|
+      define_method("test_devenv_options_#{name.tr(" ", "_")}_are_skipped") do
+        command = parse(source).commands.first
+
+        assert_equal %w[git push], command.words
+        assert_equal "devenv", command.wrapper
+      end
+    end
+
+    def test_a_devenv_shell_with_only_options_runs_no_command
+      assert_equal [%w[devenv shell -q]],
+                   parse("devenv -v shell -q").commands.map(&:argv)
+    end
+
     def test_a_nested_shell_c_string_keeps_the_outermost_wrapper
       program = parse(%q(devenv shell -- sh -c "bash -c 'pytest -q'"))
 
