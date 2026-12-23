@@ -33,7 +33,6 @@ const result = await agent(
   `leave other uncommitted changes untouched. Do not push.\n` +
   `When a fix needs a decision the finding does not settle, or checks fail after a reasonable ` +
   `attempt, revert that finding's edits, report it blocked with the reason, and go on to the next.\n` +
-  `Start services once when the checks need them, and stop them after the last finding.\n` +
   `Return one outcome per finding, in order.`,
   {
     label: 'fix',
