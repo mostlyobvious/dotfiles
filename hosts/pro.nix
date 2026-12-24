@@ -23,6 +23,7 @@
         "brave-browser"
         "slack"
         "signal"
+        "syntax-highlight"
         "affinity"
         "deckset"
         "claude"
@@ -45,6 +46,12 @@
       admin = true;
       modules = [
         ../modules/profiles/darwin-home.nix
+        {
+          targets.darwin.defaults."org.sbarex.SourceCodeSyntaxHighlight" = {
+            about = false;
+            "uti-settings"."dyn.ah62d4rv4ge81k55rru".syntax = "toml";
+          };
+        }
         ../modules/history.nix # iCloud-backed; this account only
         ../modules/lima.nix
         {
