@@ -16,7 +16,7 @@ The change-writing skill loads with this one; apply it before drafting the messa
 ```
 
 - Subject: Capitalized imperative ("Fix bug", not "Fixed"). No trailing period.
-- Blank line between subject and body. Body wrapped at 72 cols.
+- Blank line between subject and body. Body wrapped at 72 cols, except for an unsplittable URL on its own line.
 - Prefer `*` bullet points in the body over prose paragraphs. Hanging indent for wrapped lines. Blank lines between points.
 - Body explains **why** (and, when non-obvious, **how** and **what effects** — benchmarks, side effects, risks, follow-ups). Skip questions that don't apply. Never restate the diff.
 - Write for the next maintainer: record the problem or decision, the expected outcome, and any operational or compatibility impact.

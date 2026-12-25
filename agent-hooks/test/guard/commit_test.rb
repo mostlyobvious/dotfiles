@@ -144,6 +144,19 @@ module AgentHooks
       end
     end
 
+    def test_long_url_is_allowed_on_its_own_line
+      url = "https://example.com/#{"a" * 80}"
+      with_commit_message("Document hook policy\n\n#{url}\n") do |path|
+        assert_equal [0, ""], call("git commit -F #{path}", skills: true)
+      end
+    end
+
+    def test_long_url_is_rewrapped_onto_its_own_line
+      url = "https://example.com/#{"a" * 80}"
+      assert_rewrapped "Document hook policy\n\nSource: #{url}\n",
+                       "Document hook policy\n\nSource:\n#{url}\n"
+    end
+
     def test_long_paragraph_is_rewrapped_through_its_last_line
       assert_rewrapped <<~BEFORE, <<~AFTER
         Document hook policy

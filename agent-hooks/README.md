@@ -193,8 +193,9 @@ recorded in `blocks.jsonl`.
    the description with `--description-file` and disables squash;
 9. (`commit`) require commit message files and validate their format, after
    rewrapping in the file any body paragraph or list item with a line over 72
-   characters; indented code, tables, quotes, trailers, and messages with a
-   fenced block stay as written, so their long lines still block;
+   characters; an unsplittable HTTP or HTTPS URL may occupy its own line;
+   indented code, tables, quotes, trailers, and messages with a fenced block
+   stay as written, so their long lines still block;
 10. (`attribution`) reject Claude or Anthropic credit (co-author trailers,
    "Generated with Claude Code") in a commit command, in a commit message file
    (`-F`, `--file`, or a combined flag such as `-aF`), in the file given to

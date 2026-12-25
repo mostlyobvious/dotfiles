@@ -703,6 +703,7 @@ module AgentHooks
         LIST_MARKER = /\A *(?:[*-]|\d+\.) +/
         TRAILER = /\A[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: /
         VERBATIM = /\A(?: {4}|[|>])/
+        URL = %r{\A *(?:(?:[*-]|\d+\.) +)?https?://\S+\z}
 
         def self.call(context)
           command =
@@ -821,7 +822,7 @@ module AgentHooks
           body
             .each
             .with_index(3) do |line, number|
-              next if line.length <= 72
+              next if line.length <= 72 || URL.match?(line)
 
               problems << "line #{number} has #{line.length} characters (at most 72)"
             end
@@ -829,7 +830,7 @@ module AgentHooks
         end
 
         private_class_method :rewrap, :continues?, :wrap, :margin, :problems
-        private_constant :LIST_MARKER, :TRAILER, :VERBATIM
+        private_constant :LIST_MARKER, :TRAILER, :VERBATIM, :URL
       end
 
       module Attribution
