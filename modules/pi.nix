@@ -20,6 +20,7 @@ in
       collapseChangelog = true;
       defaultProvider = "openai-codex";
       defaultModel = "gpt-6.2-sol";
+      defaultTools = [ "+codemode" ];
       packages = [
         "npm:@juancrg90/nightfox-themes"
         "npm:@jordyvanvorselen/pi-claude-hooks@0.1.2"
