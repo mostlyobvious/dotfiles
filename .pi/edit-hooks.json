@@ -1,5 +1,5 @@
 {
   "onStop": {
-    "*": ".claude/hooks/check-on-stop.sh </dev/null"
+    "*": ".claude/hooks/check-on-stop.sh make check"
   }
 }
