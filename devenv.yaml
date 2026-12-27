@@ -1,5 +1,11 @@
 # yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
 reload: false
+nixpkgs:
+  permitted_unfree_packages:
+    - claude-code
+    - berkeley-mono
+    - pragmatapro
+    - vault
 inputs:
   nixpkgs:
     url: github:NixOS/nixpkgs/nixos-unstable

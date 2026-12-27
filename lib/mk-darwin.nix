@@ -1,15 +1,12 @@
-{
-  nix-darwin,
-  determinate,
-  allowUnfreePred,
-  lib,
-}:
+{ inputs, pkgs }:
 
-# Builds one host's nix-darwin system from its tree entry (arch, system
-# module, users map). Every account's home is standalone (see mk-home.nix);
+# Builds one host's nix-darwin system from its tree entry (system module,
+# users map). Every account's home is standalone (see mk-home.nix);
 # this only wires the OS-level system + account provisioning.
 hostName: host:
 let
+  inherit (pkgs) lib;
+
   admins = lib.filterAttrs (_: u: u.admin or false) host.users;
   adminNames = builtins.attrNames admins;
 
@@ -30,16 +27,15 @@ let
       builtins.head primaries;
 
 in
-nix-darwin.lib.darwinSystem {
-  system = host.arch;
+inputs.nix-darwin.lib.darwinSystem {
   specialArgs = {
     username = primaryUser;
     hostname = hostName;
     allAccounts = builtins.attrNames host.users;
   };
   modules = [
-    determinate.darwinModules.default
-    { nixpkgs.config.allowUnfreePredicate = allowUnfreePred; }
+    inputs.determinate.darwinModules.default
+    { nixpkgs.pkgs = pkgs; }
     host.system
   ];
 }

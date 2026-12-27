@@ -1,6 +1,4 @@
 {
-  arch = "aarch64-darwin";
-
   system = {
     imports = [
       ../modules/profiles/darwin-system.nix

@@ -6,31 +6,13 @@
 }:
 
 let
-  # Only the unfree packages we knowingly accept, not a blanket allowUnfree.
-  allowUnfreePred =
-    pkg:
-    builtins.elem (lib.getName pkg) [
-      "claude-code"
-      "berkeley-mono"
-      "pragmatapro"
-      "vault"
-    ];
-
   hosts = {
     pro = import ./hosts/pro.nix;
     cm = import ./hosts/cm.nix { inherit inputs; };
   };
 
-  mkHome = import ./lib/mk-home.nix {
-    inherit (inputs) nixpkgs home-manager;
-    inherit inputs allowUnfreePred;
-  };
-
-  mkDarwin = import ./lib/mk-darwin.nix {
-    inherit (inputs) nix-darwin determinate;
-    inherit (inputs.nixpkgs) lib;
-    inherit allowUnfreePred;
-  };
+  mkHome = import ./lib/mk-home.nix { inherit inputs pkgs; };
+  mkDarwin = import ./lib/mk-darwin.nix { inherit inputs pkgs; };
 
   rubyEnv = pkgs.bundlerEnv {
     name = "agent-hooks-ruby-env";
@@ -122,7 +104,6 @@ in
         (mkHome {
           inherit user;
           inherit (account) modules;
-          system = host.arch;
         }).activationPackage
       ) host.users;
     }) hosts
