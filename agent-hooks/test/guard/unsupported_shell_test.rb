@@ -4,7 +4,7 @@ module AgentHooks
   class UnsupportedShellPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::UnsupportedShell*"
-    cover "AgentHooks::Guard::ShellCommand*"
+    cover "AgentHooks::ShellCommand*"
 
     def test_environment_assignment_is_allowed
       assert_equal [0, ""], call("FOO=bar")

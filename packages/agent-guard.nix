@@ -21,6 +21,7 @@ let
       ../agent-hooks/lib/agent_hooks/cold_read.rb
       ../agent-hooks/lib/agent_hooks/guard.rb
       ../agent-hooks/lib/agent_hooks/guard
+      ../agent-hooks/lib/agent_hooks/shell_command.rb
     ];
   };
 in
@@ -32,7 +33,7 @@ stdenv.mkDerivation {
   nativeBuildInputs = [ spinel ];
 
   postPatch = ''
-    substituteInPlace lib/agent_hooks/guard/shell_command.rb \
+    substituteInPlace lib/agent_hooks/shell_command.rb \
       --replace-fail 'SHFMT = "shfmt"' 'SHFMT = "${lib.getExe shfmt}"'
     substituteInPlace bin/agent-guard \
       --replace-fail 'lint: "change-writing-lint"' 'lint: "${lib.getExe lint}"'

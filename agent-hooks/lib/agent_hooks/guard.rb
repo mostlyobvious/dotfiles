@@ -1,6 +1,6 @@
 require_relative "cold_read"
+require_relative "shell_command"
 require_relative "guard/facts"
-require_relative "guard/shell_command"
 require_relative "guard/git_repository"
 require_relative "guard/policies"
 

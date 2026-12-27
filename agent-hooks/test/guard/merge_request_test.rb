@@ -5,7 +5,7 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::MergeRequest*"
     cover "AgentHooks::Guard::Policies.help?"
-    cover "AgentHooks::Guard::ShellCommand*"
+    cover "AgentHooks::ShellCommand*"
 
     def test_reading_gitlab_merge_request_creation_help_runs_inline
       assert_equal [0, ""], call("glab mr create -h", skills: true)

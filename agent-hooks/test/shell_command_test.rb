@@ -1,13 +1,11 @@
 require "minitest/autorun"
 require "mutant/minitest/coverage"
 require "tmpdir"
-require_relative "../lib/agent_hooks/guard"
+require_relative "../lib/agent_hooks/shell_command"
 
 module AgentHooks
   class ShellCommandTest < Minitest::Test
-    cover "AgentHooks::Guard::ShellCommand*"
-
-    ShellCommand = Guard.const_get(:ShellCommand)
+    cover "AgentHooks::ShellCommand*"
 
     def test_assignments_and_env_prefix_stay_in_words_but_leave_argv
       command = parse("FOO=1 env BAR=2 git -C /r push").commands.first

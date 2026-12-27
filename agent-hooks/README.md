@@ -119,7 +119,7 @@ and replaced atomically, and are deleted when the session ends. An event
 without a session id runs against empty facts, so it blocks whatever needs an
 approval or the skill.
 
-[`guard/shell_command.rb`](lib/agent_hooks/guard/shell_command.rb) turns shell
+[`shell_command.rb`](lib/agent_hooks/shell_command.rb) turns shell
 source into normalized command invocations. It parses with `shfmt --to-json`
 and walks the tree, so every simple command is found wherever it sits: in
 chains and pipelines, loops and conditionals, subshells, functions, heredocs,

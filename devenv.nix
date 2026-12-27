@@ -95,7 +95,7 @@ in
   tasks."agent-hooks:mutant" = {
     cwd = "agent-hooks";
     showOutput = true;
-    exec = "env -u MUTANT_JOBS mutant run --since HEAD^ 'AgentHooks::ColdRead*' 'AgentHooks::Guard*' 'AgentHooks::Worktree*'";
+    exec = "env -u MUTANT_JOBS mutant run --since HEAD^ 'AgentHooks::ColdRead*' 'AgentHooks::Guard*' 'AgentHooks::ShellCommand*' 'AgentHooks::Worktree*'";
   };
 
   outputs =

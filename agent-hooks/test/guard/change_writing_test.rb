@@ -8,7 +8,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.change_writing?"
     cover "AgentHooks::Guard::Facts.merge_request?"
     cover "AgentHooks::Guard::Facts.description_edited?"
-    cover "AgentHooks::Guard::ShellCommand*"
+    cover "AgentHooks::ShellCommand*"
     cover "AgentHooks::Guard::Policies.written_commit?"
     cover "AgentHooks::Guard::Policies.help?"
     cover "AgentHooks::Guard::Policies.description_files"
