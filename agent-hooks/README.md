@@ -423,6 +423,9 @@ Worktree creation follows these rules:
   A shell `cd` would affect only one command and leave later commands in the
   original checkout.
 
+The `wtc <branch>` Fish function in [`modules/fish.nix`](../modules/fish.nix)
+sends the same `WorktreeCreate` event and changes to the printed destination.
+
 ### Worktree removal
 
 Removal happens from the shell, through Fish functions in
