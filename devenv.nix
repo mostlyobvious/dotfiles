@@ -156,7 +156,10 @@ in
           pkgs.runCommand "agent-hooks-check"
             {
               nativeBuildInputs = [
+                agentGuard
+                agentWorktree
                 pkgs.git
+                (pkgs.extend inputs.llm-agents.overlays.shared-nixpkgs).llm-agents.pi
                 pkgs.nodejs
                 pkgs.shfmt
                 rubyEnv

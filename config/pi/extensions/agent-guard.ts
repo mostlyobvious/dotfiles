@@ -67,6 +67,7 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "enter_worktree",
 		label: "Enter Worktree",
+		exposure: "model-only",
 		description: "Create or reuse a managed worktree for the current repository and move this session into it",
 		parameters: Type.Object({
 			name: Type.String({
@@ -114,6 +115,7 @@ export default function (pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "exit_worktree",
 		label: "Exit Worktree",
+		exposure: "model-only",
 		description:
 			"Move this session from its worktree back to the repository's main checkout. Leaves the worktree in place; call it before removing the worktree",
 		parameters: Type.Object({}),
