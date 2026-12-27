@@ -1,9 +1,9 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
+import { formatGitStatus, readGitStatus } from "./lib/footer-git.mjs";
 
 type CodexRateWindow = {
 	reset_at?: number;
@@ -29,12 +29,6 @@ type CodexCredentials = {
 type Quota = {
 	usedPercent: number;
 	resetAt?: number;
-};
-
-type GitStatus = {
-	location: string;
-	ahead: number;
-	behind: number;
 };
 
 function loadCodexCredentials(): CodexCredentials | undefined {
@@ -142,28 +136,6 @@ function modelName(id: string): string {
 	return `${family.toLowerCase()} ${version}`;
 }
 
-function git(cwd: string, ...args: string[]): string {
-	return execFileSync("git", ["-C", cwd, "--no-optional-locks", ...args], {
-		encoding: "utf8",
-		stdio: ["ignore", "pipe", "ignore"],
-	}).trim();
-}
-
-function readGitStatus(cwd: string): GitStatus {
-	try {
-		const output = git(cwd, "rev-parse", "--path-format=absolute", "--git-common-dir", "--git-dir", "--show-toplevel");
-		const [commonDir = "", gitDir = "", topLevel = ""] = output.split("\n");
-		const repository = basename(commonDir.replace(/\/\.git$/, ""));
-		const worktree = gitDir !== commonDir ? basename(topLevel) : "";
-		const location = worktree && worktree !== repository ? `${repository}/${worktree}` : repository;
-		const counts = git(cwd, "rev-list", "--count", "--left-right", "@{upstream}...@");
-		const [behind = "0", ahead = "0"] = counts.split("\t");
-		return { location, ahead: Number(ahead), behind: Number(behind) };
-	} catch {
-		return { location: basename(cwd), ahead: 0, behind: 0 };
-	}
-}
-
 function usageColor(percent: number): "error" | "warning" | "dim" {
 	return percent >= 80 ? "error" : percent >= 50 ? "warning" : "dim";
 }
@@ -223,10 +195,9 @@ export default function (pi: ExtensionAPI) {
 
 		void refreshCodexQuota();
 		quotaTimer = setInterval(() => void refreshCodexQuota(), 5 * 60_000);
-		const cwd = ctx.sessionManager.getCwd();
-		let gitStatus = readGitStatus(cwd);
+		let gitStatus = readGitStatus(ctx.sessionManager.getCwd());
 		const refreshGitStatus = () => {
-			gitStatus = readGitStatus(cwd);
+			gitStatus = readGitStatus(ctx.sessionManager.getCwd());
 			requestRender?.();
 		};
 		gitTimer = setInterval(refreshGitStatus, 5_000);
@@ -265,11 +236,7 @@ export default function (pi: ExtensionAPI) {
 						}
 					}
 
-					const branch = footerData.getGitBranch();
-					const arrows = [gitStatus.ahead > 0 ? `↑${gitStatus.ahead}` : "", gitStatus.behind > 0 ? `↓${gitStatus.behind}` : ""]
-						.filter(Boolean)
-						.join(" ");
-					items.push(theme.fg("dim", [gitStatus.location, branch, arrows].filter(Boolean).join(" ")));
+					items.push(theme.fg("dim", formatGitStatus(gitStatus)));
 
 					const statuses = Array.from(footerData.getExtensionStatuses().entries())
 						.filter(([name]) => name !== "mcp")
