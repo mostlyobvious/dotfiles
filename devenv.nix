@@ -81,12 +81,9 @@ in
 
   claude.code = {
     enable = true;
-    # Built together, the uncacheable checks keep the hosts out of devenv's cache.
     hooks.check = {
       hookType = "Stop";
-      command = ''input=$(cat); cd "$CLAUDE_PROJECT_DIR" || exit 1; devenv build ${
-        toString (map (host: "outputs.${host}") (lib.attrNames hosts))
-      } >&2 && devenv build outputs.checks >&2 && exit 0; jq -e .stop_hook_active <<< "$input" >/dev/null && exit 1; exit 2'';
+      command = ''input=$(cat); cd "$CLAUDE_PROJECT_DIR" || exit 1; devenv build outputs.checks >&2 && exit 0; jq -e .stop_hook_active <<< "$input" >/dev/null && exit 1; exit 2'';
     };
     mcpServers.devenv = {
       type = "stdio";
