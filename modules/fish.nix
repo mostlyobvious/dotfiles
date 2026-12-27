@@ -340,7 +340,7 @@ in
 
   # Prompt-time devenv activation must run before hydro starts async git jobs.
   xdg.configFile."fish/conf.d/00-devenv.fish".text = ''
-    status is-interactive; and ${pkgs.devenv}/bin/devenv hook fish | source
+    status is-interactive; and devenv hook fish | source
   '';
 
   # Named to sort before plugin-hydro.fish: hydro bakes hydro_symbol_prompt
