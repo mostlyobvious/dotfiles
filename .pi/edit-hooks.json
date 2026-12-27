@@ -1,5 +1,5 @@
 {
   "onStop": {
-    "*": "cd {projectRoot} && make check"
+    "*": "make check"
   }
 }
