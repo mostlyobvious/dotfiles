@@ -66,13 +66,9 @@
         ../modules/history.nix # iCloud-backed; this account only
         ../modules/lima.nix
         {
-          my.limaVms = [ "nixden" ]; # aliased in ssh config; declared in vms below
+          my.limaVms = [ "nixden" ]; # aliased in ssh config
         }
       ];
     };
-  };
-
-  vms = {
-    # nixden = import ../vms/nixden.nix;
   };
 }

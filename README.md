@@ -1,15 +1,14 @@
 # dotfiles
 
 Nix-managed: nix-darwin for macOS system state and home-manager for every
-account. This flake owns machine orchestration and pins every input in
-`flake.lock`.
+account. `devenv.nix` owns machine orchestration, `devenv.yaml` declares the
+inputs, and `devenv.lock` pins them.
 
 ## Layout
 
 - `hosts/`: the root of the tree, with one file per machine containing
   its system modules, Homebrew casks, and accounts.
-- `lib/`: turns the host tree into flake outputs through `mk-darwin.nix`,
-  `mk-home.nix`, and `apps.nix`.
+- `lib/`: builds each host's system and homes for the devenv outputs.
 - `modules/`: nix-darwin and home-manager modules selected by each host
   and account in `hosts/`; `modules/profiles/` groups the ones every Mac
   gets.
@@ -19,18 +18,18 @@ account. This flake owns machine orchestration and pins every input in
   `agent-guard` and `agent-worktree` hooks and the `mr-cold-read` command.
 - `evals/`: synthetic cases and scripts that measure how agent skills perform.
 
-Outputs mirror the tree: `darwinConfigurations.<host>` and
-`homeConfigurations."<host>-<user>"`. `make check` builds each of them and
-also runs nixfmt, deadnix, the agent-hooks tests, the `change-writing` Vale
-checks, and a check that keeps private material out of the merge-request
-writing evals.
+Outputs mirror the tree: `outputs.<host>.system` and
+`outputs.<host>.homes.<user>`. `devenv build` builds each of them along with
+`outputs.checks`: nixfmt, deadnix, the agent-hooks tests, the
+`change-writing` Vale checks, and a check that keeps private material out of
+the merge-request writing evals.
 
 ## Apply
 
 ```sh
-make         # = nix run .#switch
-make check   # = nix flake check
-make mutant  # mutation-test agent-hooks code changed since HEAD^
+devenv shell -- switch               # apply this host
+devenv build                         # build every host and run the checks
+devenv tasks run agent-hooks:mutant  # mutation-test code changed since HEAD^
 ```
 
 `switch` derives the host from `scutil --get LocalHostName` and converges
@@ -39,16 +38,17 @@ invoking user directly, other accounts via `sudo -u`).
 
 ## Bootstrap fresh Mac
 
+Install the Xcode Command Line Tools with `xcode-select --install`, clone this
+repository, and run from its root:
+
 ```sh
-make bootstrap HOST=<host>   # one of hosts/
+curl -fsSL https://install.determinate.systems/nix | sh -s -- install --determinate
+/nix/var/nix/profiles/default/bin/nix run nixpkgs#devenv -- shell -- switch <host>
 ```
 
-A pre-Nix shim only: when the Xcode Command Line Tools are missing, it
-starts their installer and exits; run it again once they finish. It then
-installs Determinate Nix and delegates to
-`nix run .#bootstrap -- <host>`, which installs Homebrew and runs the same
-convergence as switch. Open a new terminal afterwards; from then on plain
-`make`.
+`<host>` is one of `hosts/`. The private inputs need an SSH key that can read
+them. `switch` installs Homebrew and devenv; open a new terminal afterwards
+and run it without the host.
 
 ## Design
 
@@ -59,24 +59,24 @@ nix-darwin runs with `nix.enable = false` so the two never fight. Extra
 daemon settings go through `determinateNix.customSettings`, which lands in
 `nix.custom.conf`.
 
-### The dotfiles flake owns switching
+### The dotfiles own switching
 
 `hosts/cm.nix` keeps the work machine in the same host tree and imports the
 private Chattermill Home Manager and Darwin modules for work requirements.
-The `chattermill` repository remains a separate pinned flake input. Evaluating
+The `chattermill` repository remains a separate pinned input. Evaluating
 or switching the `cm` configuration requires SSH access to that repository.
 
 ### Unstable everywhere
 
 All outputs use `nixos-unstable`. `home-manager` and `nix-darwin` follow
 the root nixpkgs, so shared modules evaluate against the same packages on
-every host and VM. `flake.lock` provides determinism; `nix flake update`
-performs deliberate upgrades.
+every host and in the development shell. `devenv.lock` provides determinism;
+`devenv update` performs deliberate upgrades.
 
 ### Dotfile delivery defaults to the Nix store
 
 Config lives inline in `modules/` as program options or Nix strings. The
-Nix store delivers read-only files that match the flake revision and can
+Nix store delivers read-only files that match the checkout and can
 be rolled back. `config/` holds only exceptions where an application owns
 the file, rewrites it through its UI, or needs a live edit loop, such as
 Neovim and agent settings.
@@ -99,11 +99,11 @@ Nix provides the remaining CLI tooling. ArtCraft installs its desktop apps
 as casks and its agent-facing CLIs as formulae. `cleanup = "zap"` makes the
 declared lists the single source of truth. Automatic updates and upgrades
 remain disabled to keep switching fast. nix-darwin manages an existing
-Homebrew installation; bootstrap and switch install Homebrew when absent.
+Homebrew installation; `switch` installs Homebrew when absent.
 
 Apple's `container` CLI is installed from its signed package, not the
 Homebrew formula. The formula's binaries are ad hoc signed; the signed
-package places the CLI at `/usr/local/bin/container`. `make switch`
+package places the CLI at `/usr/local/bin/container`. `switch`
 installs the pinned 1.6.0 package when the CLI is missing or a different
 version is installed, stopping any running container services first. The
 package requires macOS 26 or later. Each account's launch agent starts
@@ -128,11 +128,9 @@ tools, and agent UI. Match new tool config to
 
 ## Linux VMs
 
-A host can declare Lima guests under `vms`; none is enabled now. Each guest
-lives in `vms/` with its NixOS configuration and `lima.yaml`, and adds
-`nixosConfigurations.<vm>` and `homeConfigurations."<vm>"` outputs.
-`switch` starts each declared guest after the accounts and rebuilds it from
-the read-only `/mnt/dotfiles` mount.
+`vms/` keeps the definition of the disabled `nixden` Lima guest: its NixOS
+configuration, home modules, and `lima.yaml`. No output builds it and `switch`
+does not start it.
 
 Nothing credential- or host-bound crosses into modules shared with VMs.
 SSH keys and config stay on the host; the VM uses its own. Commit

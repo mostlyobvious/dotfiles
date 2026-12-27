@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); set -o pipefail; cd \"$CLAUDE_PROJECT_DIR\" || exit 1; make check 2>&1 | sed '/^✅/d' >&2 && exit 0; jq -e .stop_hook_active <<< \"$input\" >/dev/null && exit 1; exit 2"
+            "command": "input=$(cat); cd \"$CLAUDE_PROJECT_DIR\" || exit 1; devenv build >&2 && exit 0; jq -e .stop_hook_active <<< \"$input\" >/dev/null && exit 1; exit 2"
           }
         ]
       }

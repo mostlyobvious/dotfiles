@@ -479,11 +479,11 @@ matters directly and permit both concurrency and eventual cleanup.
 
 The source remains ordinary Ruby for readable unit tests. Nix compiles each
 entry point with Spinel so installed hooks do not depend on a user Ruby runtime.
-The flake check runs the unit suite under CRuby, builds `agent-guard` and
+`devenv build` runs the unit suite under CRuby, builds `agent-guard` and
 `agent-worktree` and runs the process-level tests against them, runs the pi
 adapter's Node tests, and checks Syntax Tree formatting. `mr-cold-read` is
-built by the home configuration checks. Mutation testing runs
-separately through `make mutant`.
+built as part of each home configuration. Mutation testing runs
+separately through the `agent-hooks:mutant` task.
 
 ## Changing the hooks
 
@@ -494,10 +494,10 @@ side effects to the matching boundary module. Run the repository check from the
 dotfiles root:
 
 ```sh
-make check   # tests, formatting, and native binaries
-make mutant  # mutants in subjects changed since HEAD^
+devenv build                         # tests, formatting, and native binaries
+devenv tasks run agent-hooks:mutant  # mutants in subjects changed since HEAD^
 ```
 
-Run mutant with `MUTANT_JOBS` unset, as the target does: mutant 0.17.1
+Run mutant with `MUTANT_JOBS` unset, as the task does: mutant 0.17.1
 resets `coverage_criteria` to its defaults when that variable is set, so
 timeouts would pass as kills.

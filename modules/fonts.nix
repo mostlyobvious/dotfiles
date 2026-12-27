@@ -6,7 +6,7 @@
 }:
 
 let
-  # Purchased zips live in the private `fonts` flake input, never in this repo.
+  # Purchased zips live in the private `fonts` input, never in this repo.
   # find-based install so the packaging survives whatever layout the zip uses.
   fontPkg =
     { pname, zip }:

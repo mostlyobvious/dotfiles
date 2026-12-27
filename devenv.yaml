@@ -1,2 +1,29 @@
 # yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
 reload: false
+inputs:
+  nixpkgs:
+    url: github:NixOS/nixpkgs/nixos-unstable
+  home-manager:
+    url: github:nix-community/home-manager
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
+  nix-darwin:
+    url: github:nix-darwin/nix-darwin
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
+  determinate:
+    url: github:DeterminateSystems/determinate
+  llm-agents:
+    url: github:numtide/llm-agents.nix
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
+  devenv-nixpkgs:
+    url: github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f
+  chattermill:
+    url: git+ssh://git@github.com/mostlyobvious/chattermill.git
+  fonts:
+    url: git+ssh://git@github.com/mostlyobvious/fonts.git
+    flake: false
