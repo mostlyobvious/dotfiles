@@ -89,8 +89,8 @@ with git + neovim. Nix's job for nvim is the binary and the config tree.
 
 ### Ruby uses per-project development environments
 
-Projects declare Ruby in their own `devenv.nix`, which `direnv` loads on
-entry; these dotfiles install no global Ruby. `modules/ruby.nix` holds
+Projects declare Ruby in their own `devenv.nix`, which devenv's Fish hook
+loads on entry; these dotfiles install no global Ruby. `modules/ruby.nix` holds
 only gem and IRB settings.
 
 ### Homebrew manages GUI applications
