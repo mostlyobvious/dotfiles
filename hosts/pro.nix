@@ -8,9 +8,6 @@
 
     # Homebrew installs are machine-wide, so each host declares its own.
     homebrew = {
-      brews = [
-        "vectorcraft-cli"
-      ];
       casks = [
         "discord"
         "ghostty"
@@ -46,6 +43,20 @@
       admin = true;
       modules = [
         ../modules/profiles/darwin-home.nix
+        (
+          { pkgs, ... }:
+          let
+            vectorcraftCli = pkgs.writeShellApplication {
+              name = "vectorcraft-cli";
+              text = ''
+                exec /Applications/VectorCraft.app/Contents/MacOS/vectorcraft-cli "$@"
+              '';
+            };
+          in
+          {
+            home.packages = [ vectorcraftCli ];
+          }
+        )
         {
           targets.darwin.defaults."org.sbarex.SourceCodeSyntaxHighlight" = {
             about = false;
