@@ -17,7 +17,7 @@ switch:
 	$(NIX) run .#switch
 
 check:
-	$(NIX) flake check
+	$(NIX) flake check --quiet
 
 mutant:
 	cd agent-hooks && env -u MUTANT_JOBS mutant run --since HEAD^ 'AgentHooks::ColdRead*' 'AgentHooks::Guard*' 'AgentHooks::Worktree*'
