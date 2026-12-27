@@ -27,12 +27,13 @@ the merge-request writing evals.
 ## Apply
 
 ```sh
-devenv shell -- switch               # apply this host
+rebuild                              # apply this host
 devenv build                         # build every host and run the checks
 devenv tasks run agent-hooks:mutant  # mutation-test code changed since HEAD^
 ```
 
-`switch` derives the host from `scutil --get LocalHostName` and converges
+`rebuild` comes from the devenv shell, which Fish enters with the directory.
+It derives the host from `scutil --get LocalHostName` and converges
 everything in order: the nix-darwin system, then each account's home (the
 invoking user directly, other accounts via `sudo -u`).
 
@@ -43,12 +44,12 @@ repository, and run from its root:
 
 ```sh
 curl -fsSL https://install.determinate.systems/nix | sh -s -- install --determinate
-/nix/var/nix/profiles/default/bin/nix run nixpkgs#devenv -- shell -- switch <host>
+/nix/var/nix/profiles/default/bin/nix run nixpkgs#devenv -- shell -- rebuild <host>
 ```
 
 `<host>` is one of `hosts/`. The private inputs need an SSH key that can read
-them. `switch` installs Homebrew and devenv; open a new terminal afterwards
-and run it without the host.
+them. `rebuild` installs Homebrew and devenv. Afterwards open a new terminal
+and run `devenv allow` here, so Fish enters the shell from then on.
 
 ## Design
 
@@ -99,11 +100,11 @@ Nix provides the remaining CLI tooling. ArtCraft installs its desktop apps
 as casks and its agent-facing CLIs as formulae. `cleanup = "zap"` makes the
 declared lists the single source of truth. Automatic updates and upgrades
 remain disabled to keep switching fast. nix-darwin manages an existing
-Homebrew installation; `switch` installs Homebrew when absent.
+Homebrew installation; `rebuild` installs Homebrew when absent.
 
 Apple's `container` CLI is installed from its signed package, not the
 Homebrew formula. The formula's binaries are ad hoc signed; the signed
-package places the CLI at `/usr/local/bin/container`. `switch`
+package places the CLI at `/usr/local/bin/container`. `rebuild`
 installs the pinned 1.6.0 package when the CLI is missing or a different
 version is installed, stopping any running container services first. The
 package requires macOS 26 or later. Each account's launch agent starts
@@ -129,7 +130,7 @@ tools, and agent UI. Match new tool config to
 ## Linux VMs
 
 `vms/` keeps the definition of the disabled `nixden` Lima guest: its NixOS
-configuration, home modules, and `lima.yaml`. No output builds it and `switch`
+configuration, home modules, and `lima.yaml`. No output builds it and `rebuild`
 does not start it.
 
 Nothing credential- or host-bound crosses into modules shared with VMs.

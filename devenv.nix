@@ -64,7 +64,7 @@ in
 
   # A script, not a task: tasks run without a terminal, so sudo could not
   # ask for a password.
-  scripts.switch.exec = ''
+  scripts.rebuild.exec = ''
     set -euo pipefail
 
     host="''${1:-$(scutil --get LocalHostName)}"
