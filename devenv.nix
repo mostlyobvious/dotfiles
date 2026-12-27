@@ -20,6 +20,40 @@ let
     ruby = pkgs.ruby_3_4;
   };
 
+  # Not a task: tasks have no terminal for sudo's password prompt.
+  rebuild = pkgs.writeShellApplication {
+    name = "rebuild";
+    runtimeInputs = [ pkgs.jq ];
+    text = ''
+      host="''${1:-$(scutil --get LocalHostName)}"
+      built="$(devenv build "outputs.$host")"
+      system="$(jq -er --arg key "outputs.$host.system" '.[$key]' <<< "$built")"
+
+      # nix-darwin aborts when Homebrew is missing.
+      if ! test -x /opt/homebrew/bin/brew; then
+        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+      fi
+
+      # nix-darwin aborts on the stock file the Determinate installer writes.
+      if [ -f /etc/nix/nix.custom.conf ] && [ ! -L /etc/nix/nix.custom.conf ]; then
+        sudo mv /etc/nix/nix.custom.conf /etc/nix/nix.custom.conf.before-nix-darwin
+      fi
+
+      sudo -H /nix/var/nix/profiles/default/bin/nix-env -p /nix/var/nix/profiles/system --set "$system"
+      sudo -H "$system/activate"
+
+      backup="HOME_MANAGER_BACKUP_EXT=hm-bak-$(date +%Y%m%d-%H%M%S)-$$"
+      while IFS=$'\t' read -r user home <&3; do
+        if [ "$user" = "$(whoami)" ]; then
+          env "$backup" "$home/activate"
+        else
+          sudo -u "$user" -H env "$backup" "$home/activate"
+        fi
+      done 3< <(jq -r --arg prefix "outputs.$host.homes." \
+        'to_entries[] | select(.key | startswith($prefix)) | [(.key | ltrimstr($prefix)), .value] | @tsv' <<< "$built")
+    '';
+  };
+
   agentGuard = pkgs.callPackage ./packages/agent-guard.nix { };
   agentWorktree = pkgs.callPackage ./packages/agent-worktree.nix { };
 
@@ -39,43 +73,11 @@ in
     pkgs.nixfmt
     pkgs.shfmt
     pkgs.vale
+    rebuild
     rubyEnv
     rubyEnv.wrappedRuby
     (pkgs.callPackage ./packages/spinel.nix { })
   ];
-
-  # A script, not a task: tasks run without a terminal, so sudo could not
-  # ask for a password.
-  scripts.rebuild.exec = ''
-    set -euo pipefail
-
-    host="''${1:-$(scutil --get LocalHostName)}"
-    built="$(devenv build "outputs.$host")"
-    system="$(${lib.getExe pkgs.jq} -er --arg key "outputs.$host.system" '.[$key]' <<< "$built")"
-
-    # nix-darwin manages an existing Homebrew but aborts when brew is missing.
-    if ! test -x /opt/homebrew/bin/brew; then
-      /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    fi
-
-    # nix-darwin aborts on the stock file the Determinate installer writes.
-    if [ -f /etc/nix/nix.custom.conf ] && [ ! -L /etc/nix/nix.custom.conf ]; then
-      sudo mv /etc/nix/nix.custom.conf /etc/nix/nix.custom.conf.before-nix-darwin
-    fi
-
-    sudo -H /nix/var/nix/profiles/default/bin/nix-env -p /nix/var/nix/profiles/system --set "$system"
-    sudo -H "$system/activate"
-
-    backup="HOME_MANAGER_BACKUP_EXT=hm-bak-$(date +%Y%m%d-%H%M%S)-$$"
-    while IFS=$'\t' read -r user home <&3; do
-      if [ "$user" = "$(whoami)" ]; then
-        env "$backup" "$home/activate"
-      else
-        sudo -u "$user" -H env "$backup" "$home/activate"
-      fi
-    done 3< <(${lib.getExe pkgs.jq} -r --arg prefix "outputs.$host.homes." \
-      'to_entries[] | select(.key | startswith($prefix)) | [(.key | ltrimstr($prefix)), .value] | @tsv' <<< "$built")
-  '';
 
   claude.code = {
     enable = true;
