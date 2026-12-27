@@ -19,7 +19,7 @@ in
     settings = {
       collapseChangelog = true;
       defaultProvider = "openai-codex";
-      defaultModel = "gpt-5.6-sol";
+      defaultModel = "gpt-6.2-sol";
       packages = [
         "npm:@juancrg90/nightfox-themes"
         "npm:pi-edit-hooks"
