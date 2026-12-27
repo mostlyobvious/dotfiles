@@ -26,8 +26,6 @@ let
   );
   availableToolList = lib.concatMapStringsSep ", " (tool: "`${tool}`") availableTools;
 
-  # One instruction set for every coding agent. Imported by claude.nix and
-  # pi.nix (deduplicated).
   instructions = ''
     # Agent instructions
 

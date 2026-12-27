@@ -1,8 +1,5 @@
 { inputs, pkgs }:
 
-# Builds one host's nix-darwin system from its tree entry (system module,
-# users map). Every account's home is standalone (see mk-home.nix);
-# this only wires the OS-level system + account provisioning.
 hostName: host:
 let
   inherit (pkgs) lib;
@@ -10,8 +7,6 @@ let
   admins = lib.filterAttrs (_: u: u.admin or false) host.users;
   adminNames = builtins.attrNames admins;
 
-  # system.primaryUser is the sole admin automatically; a multi-admin host
-  # must mark exactly one account primary = true.
   primaryUser =
     if adminNames == [ ] then
       throw "host ${hostName} has no admin account"

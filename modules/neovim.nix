@@ -1,7 +1,6 @@
 { config, pkgs, ... }:
 
 {
-  # Plugins are managed by native vim.pack (config/nvim/nvim-pack-lock.json), not Nix.
   programs.neovim = {
     enable = true;
     defaultEditor = true;

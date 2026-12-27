@@ -4,7 +4,6 @@
       ../modules/profiles/darwin-system.nix
     ];
 
-    # Homebrew installs are machine-wide, so each host declares its own.
     homebrew = {
       casks = [
         "discord"
@@ -35,7 +34,6 @@
     };
   };
 
-  # the invoking admin activates directly, every other account via sudo -u
   users = {
     mostlyobvious = {
       admin = true;

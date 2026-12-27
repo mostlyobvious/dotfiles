@@ -40,7 +40,7 @@
 
     programs.home-manager.enable = true;
 
-    # Empty file; its mere existence suppresses the login banner.
+    # An empty file suppresses the login banner.
     home.file.".hushlogin".text = "";
 
     manual.manpages.enable = false;

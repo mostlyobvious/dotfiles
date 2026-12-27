@@ -6,7 +6,6 @@
 }:
 
 let
-  # writeShellApplication shellchecks scripts at build time and pins their tools.
   mrDescribe = pkgs.writeShellApplication {
     name = "mr-describe";
     runtimeInputs = [
@@ -43,7 +42,6 @@ in
     settings = builtins.fromJSON (builtins.readFile ../config/claude/settings.json);
   };
 
-  # Static scripts referenced by settings.json under stable ~/.claude paths.
   home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
   home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
   # Claude Code loads plugins found under ~/.claude/skills as <name>@skills-dir.

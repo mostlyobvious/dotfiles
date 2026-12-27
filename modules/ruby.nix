@@ -1,7 +1,6 @@
 { ... }:
 
 {
-  # No Ruby toolchain here: per-project Ruby comes from nix devshells via direnv.
   home.sessionVariables.DISABLE_SPRING = "true";
 
   home.file.".gemrc".text = "gem: --no-document\n";

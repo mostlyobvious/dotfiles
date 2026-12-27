@@ -6,8 +6,6 @@
 }:
 
 let
-  # Purchased zips live in the private `fonts` input, never in this repo.
-  # find-based install so the packaging survives whatever layout the zip uses.
   fontPkg =
     { pname, zip }:
     pkgs.stdenvNoCC.mkDerivation {
@@ -27,8 +25,6 @@ let
     };
 in
 {
-  # Per-user, not system-wide: home-manager rsyncs share/fonts from home.packages
-  # into ~/Library/Fonts/HomeManager, so each account keeps its own copy.
   home.packages = [
     (fontPkg {
       pname = "berkeley-mono";

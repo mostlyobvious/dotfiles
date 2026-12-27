@@ -273,8 +273,6 @@ in
       end
     '';
 
-    # Upstream hydro prompt; local deviations go through its public
-    # variables (see conf.d/hydro-theme.fish below), no forked functions.
     plugins = [
       {
         name = "hydro";
@@ -343,8 +341,7 @@ in
     status is-interactive; and devenv hook fish | source
   '';
 
-  # Named to sort before plugin-hydro.fish: hydro bakes hydro_symbol_prompt
-  # into _hydro_status as its conf.d loads, so the overrides must exist first.
+  # Must sort before plugin-hydro.fish, which reads hydro_symbol_prompt on load.
   xdg.configFile."fish/conf.d/hydro-theme.fish".text = ''
     set --global hydro_symbol_prompt \$
     set --global hydro_symbol_git_dirty ' ±'

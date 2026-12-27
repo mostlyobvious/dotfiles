@@ -16,15 +16,11 @@ let
   '';
 in
 {
-  # Host-only by design: no credentials/identity in the shared layer, so the VM
-  # uses its own keys. Public-safe hosts live here as settings blocks; private
-  # hosts (real IPs, internal users) go in ~/.ssh/config.local, pulled in via
-  # Include below. That file is outside the repo and never committed.
+  # Private hosts belong in ~/.ssh/config.local, outside this public repo.
   programs.ssh = {
     enable = true;
 
-    # home-manager's implicit Host * defaults are deprecated and will be removed,
-    # so opt out and pin the ones worth keeping explicitly below.
+    # home-manager deprecated its implicit `Host *` defaults.
     enableDefaultConfig = false;
 
     includes = [
@@ -41,10 +37,8 @@ in
         ControlMaster = "auto";
         ControlPath = "/tmp/ssh-%r@%h:%p";
         ControlPersist = "600";
-        # UseKeychain reads a stored passphrase but never writes one, and macOS
-        # starts the agent empty at boot. Seed each key into the login keychain
-        # once (per account): `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`.
-        # Then the first ssh after a reboot loads it with no prompt.
+        # Only reads the keychain; store each key once per account with
+        # `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`.
         UseKeychain = "yes";
         Compression = "no";
         HashKnownHosts = "no";
@@ -53,7 +47,6 @@ in
     };
   };
 
-  # Stable aliases for Lima VMs. The proxy reuses Lima's generated ssh.config,
-  # so changing forwarded ports after a restart do not require regenerating this.
+  # Lima changes forwarded ports on restart, so the proxy reads its generated config.
   home.file.".ssh/config.d/lima".text = lib.concatMapStrings limaHost config.my.limaVms;
 }
