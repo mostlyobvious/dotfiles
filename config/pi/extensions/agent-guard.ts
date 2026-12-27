@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { homedir } from "node:os";
 import { resolve } from "node:path";
 import {
 	isBashToolResult,
@@ -11,6 +12,7 @@ import {
 import type { ExtensionAPI, ExtensionContext, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { worktreeEventForToolResult } from "./lib/agent-worktree-events.mjs";
+import { mainCheckoutFor } from "./lib/main-checkout.mjs";
 import { nestedNotes } from "./lib/nested-notes.mjs";
 
 const guardedSkillPath = /(?:^|\/)skills\/(change-writing|merge-request|commit)\/SKILL\.md$/;
@@ -26,37 +28,39 @@ function run(executable: string, event: Record<string, unknown>) {
 export default function (pi: ExtensionAPI) {
 	const sessionId = `pi-${process.pid}-${Math.trunc(performance.timeOrigin)}`;
 	const notes = nestedNotes();
-	let pendingWorktree: string | undefined;
-	let enteringWorktree = false;
+	let pendingDestination: string | undefined;
+	let movingSession = false;
 
-	pi.registerCommand("enter-worktree-session", {
-		description: "Move this session into its prepared worktree",
+	pi.registerCommand("move-session", {
+		description: "Move this session to the checkout a worktree tool prepared",
 		handler: async (_args, ctx) => {
-			const destination = pendingWorktree;
-			pendingWorktree = undefined;
+			const destination = pendingDestination;
+			pendingDestination = undefined;
 			if (!destination) return;
 
 			const source = ctx.sessionManager.getSessionFile();
 			if (!source) throw new Error("The current session has no file to move");
 
+			// The old directory may be a removed worktree, where process.cwd() throws.
+			process.chdir(destination);
 			const target = SessionManager.forkFrom(source, destination);
 			const sessionFile = target.getSessionFile();
-			if (!sessionFile) throw new Error("The worktree session has no file");
+			if (!sessionFile) throw new Error("The moved session has no file");
 
-			enteringWorktree = true;
+			movingSession = true;
 			const { cancelled } = await ctx.switchSession(sessionFile, {
 				withSession: async (replacementCtx) => {
 					await replacementCtx.sendMessage(
 						{
 							customType: "worktree-session",
-							content: `Continue the current task from ${destination}. The session now runs in that worktree.`,
+							content: `Continue the current task from ${destination}. The session now runs there.`,
 							display: true,
 						},
 						{ triggerTurn: true },
 					);
 				},
 			});
-			if (cancelled) enteringWorktree = false;
+			if (cancelled) movingSession = false;
 		},
 	});
 
@@ -98,13 +102,45 @@ export default function (pi: ExtensionAPI) {
 				};
 			}
 
-			pendingWorktree = destination;
+			pendingDestination = destination;
 			return {
 				content: [{ type: "text", text: `Prepared ${destination}. Pi will continue there.` }],
 				details: { destination },
 				terminate: true,
 			};
 		},
+	});
+
+	pi.registerTool({
+		name: "exit_worktree",
+		label: "Exit Worktree",
+		description:
+			"Move this session from its worktree back to the repository's main checkout. Leaves the worktree in place; call it before removing the worktree",
+		parameters: Type.Object({}),
+		executionMode: "sequential",
+		async execute(_toolCallId, _params, _signal, _onUpdate, ctx) {
+			const destination = mainCheckoutFor(ctx.cwd, homedir());
+			if (!destination) {
+				return {
+					content: [{ type: "text", text: `${ctx.cwd} is not a managed worktree` }],
+					details: {},
+					isError: true,
+				};
+			}
+
+			pendingDestination = destination;
+			return {
+				content: [{ type: "text", text: `Pi will continue in ${destination}.` }],
+				details: { destination },
+				terminate: true,
+			};
+		},
+	});
+
+	// Extensions that resolve relative paths themselves use the process directory,
+	// which stays in the old checkout when a session moves.
+	pi.on("session_start", (_event, ctx) => {
+		process.chdir(ctx.cwd);
 	});
 
 	pi.on("before_agent_start", (event, ctx) => {
@@ -209,8 +245,8 @@ export default function (pi: ExtensionAPI) {
 			session_id: sessionId,
 			cwd: ctx.cwd,
 		});
-		if (!pendingWorktree) return;
-		pi.sendUserMessage("/enter-worktree-session", { expandPromptTemplates: true });
+		if (!pendingDestination) return;
+		pi.sendUserMessage("/move-session", { expandPromptTemplates: true });
 	});
 
 	pi.on("session_compact", () => {
@@ -221,7 +257,7 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("session_shutdown", (event) => {
-		if (event.reason !== "reload" && !enteringWorktree) {
+		if (event.reason !== "reload" && !movingSession) {
 			run("agent-guard", {
 				hook_event_name: "SessionEnd",
 				session_id: sessionId,

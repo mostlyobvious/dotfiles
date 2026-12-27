@@ -69,8 +69,11 @@ appropriate executable by name and injects guard reminders into tool results.
 When a codemode script makes the call, its blocks and reminders go to the
 codemode result, because the script may drop what a nested call returns.
 Its `enter_worktree` tool creates or reuses the managed worktree, then forks
-the current pi session there so later commands start in the worktree. The
-guard's facts survive that move.
+the current pi session there so later commands start in the worktree.
+`exit_worktree` moves the session back to the main checkout and keeps the
+worktree. The guard's facts survive both moves, and the pi process changes
+directory with the session, so other extensions resolve relative paths in the
+same checkout.
 
 [`packages/agent-guard.nix`](../packages/agent-guard.nix),
 [`packages/agent-worktree.nix`](../packages/agent-worktree.nix), and
