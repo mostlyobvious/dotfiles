@@ -35,6 +35,7 @@ in
   # The agent-guard extension already runs the hooks in ~/.claude/settings.json.
   home.file.".pi/agent/claude-hooks.json".text = builtins.toJSON {
     loadUserSettings = false;
+    startupSummary = "off";
   };
 
   home.file.".pi/agent/extensions".source =
