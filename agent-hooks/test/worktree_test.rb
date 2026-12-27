@@ -399,6 +399,50 @@ module AgentHooks
       assert_equal ["#{root} down"], devenv_log
     end
 
+    {
+      "with an assignment" => "FOO=1 devenv up -d",
+      "on a later line" => "true\ndevenv up -d",
+      "in an inline shell script" => "bash -c 'devenv up -d'",
+      "through devenv shell" => "devenv shell -- devenv up -d",
+      "with devenv processes" => "devenv processes up -d"
+    }.each do |form, command|
+      define_method("test_devenv_started_#{form}_stops_with_the_session") do
+        root = managed_root
+
+        post("one", root, command, at: 1)
+        finish("one", at: 2)
+
+        assert_equal ["#{root} down"], devenv_log
+      end
+    end
+
+    {
+      "a message that mentions devenv up" => "git commit -m 'x; devenv up'",
+      "another devenv command" => "devenv build",
+      "another processes command" => "devenv processes list"
+    }.each do |form, command|
+      define_method("test_#{form}_does_not_claim_a_worktree") do
+        root = managed_root
+
+        post("one", root, command, at: 1)
+        finish("one", at: 2)
+
+        assert_empty devenv_log
+      end
+    end
+
+    def test_only_commands_naming_devenv_pay_for_shell_parsing
+      root = managed_root
+
+      parsed =
+        logging_shfmt do
+          post("one", root, "git status", at: 1)
+          post("one", root, "devenv build", at: 2)
+        end
+
+      assert_equal ["devenv build"], parsed
+    end
+
     def test_main_checkout_devenv_is_not_owned
       root = "#{@home}/Code/backend"
       FileUtils.mkdir_p(root)
@@ -1227,6 +1271,22 @@ module AgentHooks
     end
 
     private
+
+    def logging_shfmt
+      path = ENV.fetch("PATH")
+      log = "#{@tmp}/shfmt.log"
+      File.write("#{@tmp}/shfmt", <<~SH)
+        #!/bin/sh
+        { cat; echo; } >> "#{log}"
+        echo '{}'
+      SH
+      FileUtils.chmod(0o755, "#{@tmp}/shfmt")
+      ENV["PATH"] = "#{@tmp}:#{path}"
+      yield
+      File.readlines(log, chomp: true)
+    ensure
+      ENV["PATH"] = path
+    end
 
     def review_targets(root: nil, at: Time.now.to_i, extra: {})
       run_worktree_source(

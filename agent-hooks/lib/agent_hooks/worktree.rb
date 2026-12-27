@@ -1,4 +1,5 @@
 require "digest"
+require "agent_hooks/shell_command"
 require "agent_hooks/worktree/command_runner"
 require "agent_hooks/worktree/creator"
 require "agent_hooks/worktree/devenv"

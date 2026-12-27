@@ -1,19 +1,11 @@
 module AgentHooks
   module Worktree
     module Devenv
-      START =
-        /
-        (?:\A | [&|;(]\s*)
-        devenv
-        (?:\s+ [^&|;\s]+)*
-        \s+ up
-        (?:\s | \z)
-      /x
       NO_PROCESS_MANAGER = "No process manager is running"
 
       def self.started_root(event, env)
         case [event.fetch("tool_input").dig("command"), event["cwd"]]
-        in [String => command, String => cwd] if START.match?(command)
+        in [String => command, String => cwd] if starts?(command)
           result =
             CommandRunner.run(
               ["git", "-C", cwd, "rev-parse", "--show-toplevel"],
@@ -22,6 +14,17 @@ module AgentHooks
           result.output.chomp if result.success
         else
         end
+      end
+
+      def self.starts?(source)
+        source.include?("devenv") &&
+          ShellCommand
+            .parse(source)
+            .commands
+            .any? do |command|
+              command.argv in
+                ["devenv", "up", *] | ["devenv", "processes", "up", *]
+            end
       end
 
       def self.stop(root, env, err)
@@ -36,7 +39,8 @@ module AgentHooks
           "Failed to stop devenv processes for #{root}: #{result.output}"
         )
       end
-      private_constant :START, :NO_PROCESS_MANAGER
+      private_class_method :starts?
+      private_constant :NO_PROCESS_MANAGER
     end
     private_constant :Devenv
   end

@@ -281,7 +281,8 @@ events and coordinates focused internal modules:
   and creates or reuses the named branch under
   `~/Code/worktrees/<repository>/<name>`.
 - [`Devenv`](lib/agent_hooks/worktree/devenv.rb) recognizes successful
-  `devenv up` commands and stops services with `devenv down`.
+  `devenv up` and `devenv processes up` commands with the guard's shell parser
+  and stops services with `devenv down`.
 - [`LeaseDecider`](lib/agent_hooks/worktree/lease_decider.rb) decides ownership
   transitions without reading files or running commands.
 - [`Presence`](lib/agent_hooks/worktree/presence.rb) records the managed
