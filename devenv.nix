@@ -95,6 +95,19 @@ in
       'to_entries[] | select(.key | startswith($prefix)) | [(.key | ltrimstr($prefix)), .value] | @tsv' <<< "$built")
   '';
 
+  claude.code = {
+    enable = true;
+    hooks.check = {
+      hookType = "Stop";
+      command = ''input=$(cat); cd "$CLAUDE_PROJECT_DIR" || exit 1; devenv build >&2 && exit 0; jq -e .stop_hook_active <<< "$input" >/dev/null && exit 1; exit 2'';
+    };
+    mcpServers.devenv = {
+      type = "stdio";
+      command = "devenv";
+      args = [ "mcp" ];
+    };
+  };
+
   tasks."agent-hooks:mutant" = {
     cwd = "agent-hooks";
     showOutput = true;
