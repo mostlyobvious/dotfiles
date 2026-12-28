@@ -18,7 +18,6 @@
         "slack"
         "signal"
         "syntax-highlight"
-        "affinity"
         "deckset"
         "claude"
         "insta360-studio"
