@@ -112,6 +112,51 @@ module AgentHooks
       end
     end
 
+    {
+      "a document rewrite with a heredoc" =>
+        "cat > wyniki.md <<'END'\n# Results\nEND",
+      "a document append in an inline shell" =>
+        "bash -c 'echo result >> wyniki.md'",
+      "a group that sends both streams to a file" =>
+        "{ echo result; } &> results.log",
+      "a file opened by a redirect alone" => "> wyniki.md",
+      "a path built from a variable" => 'echo result > "$output"',
+      "a path outside the scratch directory" =>
+        "echo result > /tmp/../etc/hosts"
+    }.each do |example, command|
+      define_method("test_redirecting_to_#{example.tr(" ", "_")}_is_blocked") do
+        status, message = call(command)
+
+        assert_equal 2, status
+        assert_includes message, "redirects shell output to a file"
+      end
+    end
+
+    {
+      "a scratch file" =>
+        "cat > /private/tmp/diagram.txt <<'END'\nworkflow\nEND",
+      "the null device and an open descriptor" => "report > /dev/null 2>&1",
+      "a process" => "report > >(wc -l)",
+      "read-only input" => "wc -l < wyniki.md",
+      "a quoted redirect example" => "printf '%s' 'cat > wyniki.md'",
+      "a repository generator without a redirect" => "./scripts/generate-report"
+    }.each do |example, command|
+      define_method("test_allowing_#{example.tr(" -", "_")}") do
+        assert_equal [0, ""], call(command)
+      end
+    end
+
+    def test_redirect_to_a_document_inside_a_shell_script_is_blocked
+      Dir.mktmpdir do |directory|
+        File.write("#{directory}/report.sh", "printf result > wyniki.md\n")
+
+        status, message = call("sh report.sh", cwd: directory)
+
+        assert_equal 2, status
+        assert_includes message, "redirects shell output to a file"
+      end
+    end
+
     def test_sed_that_writes_to_stdout_is_allowed
       assert_equal [0, ""], call("sed 's/old/new/' file")
     end

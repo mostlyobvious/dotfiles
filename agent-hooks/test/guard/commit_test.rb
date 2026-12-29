@@ -39,11 +39,15 @@ module AgentHooks
     end
 
     def test_commit_message_file_written_in_the_same_command_comes_first
-      assert_equal [2, unchecked_message("/missing/message")],
-                   call(
-                     "printf 'Ready\\n' > /missing/message && git commit -F /missing/message",
-                     skills: true
-                   )
+      Dir.mktmpdir("commit-draft", "/tmp") do |directory|
+        path = "#{directory}/message"
+
+        assert_equal [2, unchecked_message(path)],
+                     call(
+                       "printf 'Ready\\n' > #{path} && git commit -F #{path}",
+                       skills: true
+                     )
+      end
     end
 
     def test_commit_message_flag_can_close_a_group_of_short_options

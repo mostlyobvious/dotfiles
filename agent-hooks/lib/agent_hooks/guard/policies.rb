@@ -60,6 +60,8 @@ module AgentHooks
         "runs git in the main checkout from a linked worktree, which Claude Code refuses. From the worktree, run git fetch origin, then read with git show origin/<branch>:<path> or git ls-tree origin/<branch>."
       SHELL_EDIT_REASON =
         "edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites. A scratch file passes when every file is named by its literal path under /tmp or /private/tmp."
+      SHELL_REDIRECT_REASON =
+        "redirects shell output to a file. Use Edit for existing files or Write for new files and complete rewrites. Redirect temporary output to a literal path under /tmp or /private/tmp."
       PRODUCTION_EXEC_MESSAGE =
         "BLOCKED: kubectl exec runs Ruby (rails, rake, ruby, irb) in a production pod, which is the user's to run. Show the user the exact command instead. For another cluster, name it literally with --context.\n"
       ATTRIBUTION =
@@ -403,16 +405,25 @@ module AgentHooks
         SCRIPT_TAKEN = /#{SCRIPT_GIVEN}\z/
 
         def self.call(context)
-          edit =
-            context.program.commands.any? do |command|
-              in_place?(command) && !scratch?(command)
+          reason =
+            if context.program.output_paths.any? { |path| !safe_output?(path) }
+              SHELL_REDIRECT_REASON
+            elsif context.program.commands.any? do |command|
+                  in_place?(command) && !scratch?(command)
+                end
+              SHELL_EDIT_REASON
             end
-          if edit
-            Decision.new(
-              status: 2,
-              message: "BLOCKED: '#{context.command}' #{SHELL_EDIT_REASON}\n"
-            )
-          end
+          return unless reason
+
+          Decision.new(
+            status: 2,
+            message: "BLOCKED: '#{context.command}' #{reason}\n"
+          )
+        end
+
+        def self.safe_output?(path)
+          path == "/dev/null" ||
+            (scratch_path?(path) && !path.match?(%r{[*?\[\]{}]|/\.\.\z}))
         end
 
         def self.in_place?(command)
@@ -438,13 +449,17 @@ module AgentHooks
                 argument if plain && !SCRIPT_TAKEN.match?(option)
               end
           files = files.drop(1) if arguments.grep(SCRIPT_GIVEN).empty?
-          files.any? &&
-            files.all? do |file|
-              file.start_with?(*TEMPORARY) && !file.match?(%r{\$|/\.\./})
-            end
+          files.any? && files.all? { |file| scratch_path?(file) }
         end
 
-        private_class_method :in_place?, :scratch?
+        def self.scratch_path?(path)
+          path.start_with?(*TEMPORARY) && !path.match?(%r{\$|/\.\./})
+        end
+
+        private_class_method :in_place?,
+                             :scratch?,
+                             :scratch_path?,
+                             :safe_output?
         private_constant :TEMPORARY, :SCRIPT_GIVEN, :SCRIPT_TAKEN
       end
 
@@ -1076,6 +1091,7 @@ module AgentHooks
                        :PYTHON_PROJECT_EXECUTABLES,
                        :MAIN_CHECKOUT_REASON,
                        :SHELL_EDIT_REASON,
+                       :SHELL_REDIRECT_REASON,
                        :PRODUCTION_EXEC_MESSAGE,
                        :ATTRIBUTION,
                        :LINEAR_WRITE,

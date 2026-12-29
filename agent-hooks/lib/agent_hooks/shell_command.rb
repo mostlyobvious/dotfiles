@@ -50,7 +50,14 @@ module AgentHooks
     STATIC = %w[Lit SglQuoted DblQuoted ParamExp].freeze
     MARKER = "$(...)"
 
-    Program = Struct.new(:commands, :error, :script_error, keyword_init: true)
+    Program =
+      Struct.new(
+        :commands,
+        :output_paths,
+        :error,
+        :script_error,
+        keyword_init: true
+      )
     Invocation =
       Struct.new(
         :words,
@@ -198,7 +205,7 @@ module AgentHooks
       end
 
     def self.parse(source, cwd: nil, home: nil)
-      return Program.new(commands: []) unless source
+      return Program.new(commands: [], output_paths: []) unless source
 
       program = parse_source(source, nil)
       return program unless cwd
@@ -225,6 +232,7 @@ module AgentHooks
         return(
           Program.new(
             commands: [],
+            output_paths: [],
             error: "the shell parser reports #{error.chomp}"
           )
         )
@@ -234,13 +242,15 @@ module AgentHooks
     rescue SystemCallError => error
       Program.new(
         commands: [],
+        output_paths: [],
         error: "the shell parser is unavailable (#{error})"
       )
     end
 
     def self.program(tree, script)
       commands = []
-      collect(tree, commands)
+      output_paths = []
+      collect(tree, commands, output_paths)
       commands =
         commands.map do |command|
           inner = innermost(command)
@@ -257,6 +267,7 @@ module AgentHooks
         end
       Program.new(
         commands: commands + inline.flat_map(&:commands),
+        output_paths: output_paths + inline.flat_map(&:output_paths),
         error:
           (
             commands.filter_map { |command| reason(command) } +
@@ -281,6 +292,7 @@ module AgentHooks
         end
       Program.new(
         commands: program.commands + scripts.flat_map(&:commands),
+        output_paths: program.output_paths + scripts.flat_map(&:output_paths),
         error: program.error,
         script_error:
           scripts.filter_map { |inner| inner.error || inner.script_error }.first
@@ -300,14 +312,30 @@ module AgentHooks
       path if File.file?(path)
     end
 
-    def self.collect(node, commands)
+    def self.collect(node, commands, output_paths)
       case node
       when Hash
         commands << invocation(node) if node["Type"] == "CallExpr"
-        node.each_value { |child| collect(child, commands) }
+        output_paths.concat(
+          Array(node["Redirs"]).filter_map { |r| output_path(r) }
+        )
+        node.each_value { |child| collect(child, commands, output_paths) }
       when Array
-        node.each { |child| collect(child, commands) }
+        node.each { |child| collect(child, commands, output_paths) }
       end
+    end
+
+    def self.output_path(redirect)
+      op = redirect.fetch("Op")
+      return unless %w[> >> >| <> &> &>> >&].include?(op)
+
+      parts = redirect.fetch("Word").fetch("Parts")
+      return if parts.length == 1 && parts.first["Type"] == "ProcSubst"
+
+      path = text(parts)
+      return if op == ">&" && path.match?(/\A(?:\d+-? | -)\z/x)
+
+      path
     end
 
     def self.invocation(node)
@@ -371,6 +399,7 @@ module AgentHooks
                          :with_scripts,
                          :script_path,
                          :collect,
+                         :output_path,
                          :invocation,
                          :assignment,
                          :text,
