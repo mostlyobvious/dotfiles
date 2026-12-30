@@ -1,5 +1,4 @@
 {
-  config,
   inputs,
   pkgs,
   ...
@@ -21,16 +20,6 @@
     tui:
       emoji: false
   '';
-
-  programs.direnv = {
-    enable = true;
-    config = {
-      global.hide_env_diff = true;
-      whitelist.prefix = [ "${config.home.homeDirectory}/Code/worktrees" ];
-    };
-    nix-direnv.enable = true;
-    silent = true;
-  };
 
   programs.uv.enable = true;
 
