@@ -16,6 +16,12 @@
     yq
   ];
 
+  xdg.configFile."devenv/config.yaml".text = ''
+    version: 1
+    tui:
+      emoji: false
+  '';
+
   programs.direnv = {
     enable = true;
     config = {
