@@ -24,6 +24,8 @@ Use the repository's command prefix in place of `uv run` when it differs.
 
 Keep `mutants/` between runs: mutmut re-tests only mutants whose function or covering tests changed, and a cold run of a whole project can take 20 minutes. Delete it only when mutmut warns that a dependency file changed and that change affects the tests.
 
+mutmut tracks test files and `conftest.py`, but not the modules they import. List shared test helpers in `cache_invalidation_files` and set `on_dependency_change = "rerun"`; otherwise a changed helper keeps stale verdicts.
+
 `mutmut run` redraws a progress line many times a second and has no switch to quiet it. Send its output to a log and read the tail only when it exits non-zero; `results` and the gate checker report the outcome.
 
 mutmut starts one worker per CPU, efficiency cores included. Pass the performance-core count to every `mutmut run`.
@@ -86,7 +88,7 @@ Fix the scope or test placement when the behaviour should be covered. Do not mar
 
 Treat every non-killed status as unresolved unless the repository explicitly defines another policy.
 
-- `suspicious`: inspect the unknown pytest exit code and rerun the selected tests manually.
+- `suspicious`: inspect the unknown pytest exit code and rerun the selected tests manually. When many appear after statistics start running in parallel, look for mutated code that runs while a test file is imported, such as in parametrize values, and move it into the test body.
 - `timeout`: determine whether the mutant exposes missing termination behaviour or the timeout is too tight.
 - `segfault`: reproduce with the selected tests; consider `process_isolation = "forkserver"` when test setup is not fork-safe.
 - interrupted, skipped, or unchecked: complete the run before claiming coverage.
@@ -148,6 +150,18 @@ When bringing existing code under mutmut:
 6. Keep the gate-only configuration change in the final commit for that file.
 
 A new deterministic module should enter the gate with its first commit when practical. Do not expand scope and leave unexplained survivors behind a passing percentage threshold when the project requires a clean gate.
+
+## Make the gate faster
+
+For each mutant, mutmut runs the covering tests from fastest to slowest and stops at the first failure. A mutant therefore costs every test that runs before the one that kills it: a slow test is cheap while a faster one kills first, and deleting it saves little. The timings cover only the test body, so a test with expensive fixtures looks fast and runs early.
+
+Work in this order. Time a run without cached verdicts before and after each step, and keep a step only when it helps:
+
+1. With `type_check_command` set, annotate parameters and require arguments that every caller passes. A mutant the type checker rejects runs no tests.
+2. Move expensive setup from a fixture into a helper that the test calls, so the timings include it.
+3. Run tests that already killed a mutant of the same function first. A `conftest.py` hook can record each kill and reorder the collected tests; `MUTANT_UNDER_TEST` names the mutant.
+4. Run the clean and statistics passes in parallel through `pytest_add_cli_args_clean_run` and `pytest_add_cli_args_stats_run`.
+5. Split a test file that covers most of the source. Changing a file retests every function its tests cover.
 
 ## Verify the real gate
 

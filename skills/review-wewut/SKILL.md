@@ -39,6 +39,7 @@ Review the named tests or the tests changed against the target branch. Change te
 - Prefer verified doubles for collaborators. Give each double the smallest interface the example needs.
 - Use solitary tests when real collaborators obscure the subject's decisions. Use sociable tests when collaboration itself forms the behaviour. Keep broad-stack tests deliberate and separate from focused tests.
 - Flag a test that runs a broad stack to check one rule. Propose the lowest level that shows the behaviour, and deletion when a lower test already covers it.
+- Before calling a test redundant, name the remaining test that shows the same behaviour. When a refactor deletes it, run the project's mutation gate: a new survivor means the test was needed, while a clean run only supports the named replacement.
 
 ### Make dependencies visible
 
