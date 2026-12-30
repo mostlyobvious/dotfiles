@@ -124,7 +124,7 @@ in
         quotepath = false;
         pager = "less -R";
       };
-      merge.tool = "nvim -d";
+      merge.tool = "nvimdiff";
       github.user = "mostlyobvious";
       push.default = "current";
       url."git@github.com:" = {

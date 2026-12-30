@@ -31,7 +31,6 @@ in
     settings = {
       "*" = {
         AddKeysToAgent = "yes";
-        ForwardAgent = true;
         ServerAliveInterval = 60;
         ServerAliveCountMax = 3;
         ControlMaster = "auto";
