@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=https://devenv.sh/devenv.schema.json
+impure: true
 reload: false
 nixpkgs:
   permitted_unfree_packages:
@@ -27,7 +28,7 @@ inputs:
       nixpkgs:
         follows: nixpkgs
   devenv-nixpkgs:
-    url: github:NixOS/nixpkgs/2786a2a72088ecf32aea5b3ec52099e6a7cff78f
+    url: github:NixOS/nixpkgs/0a961f2ba865a8881a7689536f72d7a37a9b0c9b
   chattermill:
     url: git+ssh://git@github.com/mostlyobvious/chattermill.git
   fonts:
