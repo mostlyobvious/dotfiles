@@ -201,13 +201,6 @@ Verification: <targeted mutant and relevant project checks>
 
 Use one of these classifications: **Killable**, **Simplification**, **Dead code**, **Equivalent exclusion**, **Configuration gap**, or **Infrastructure failure**.
 
-## Completion criteria
+## Completion criterion
 
-- Every configured mutant has a resolved status under the project's policy.
-- Every new test fails against the mutant it was added to kill.
-- Tests cover supported domain inputs rather than impossible shapes.
-- Accepted mutations make the implementation smaller or state a stronger invariant.
-- Dead code is removed instead of preserved by tests.
-- Every exclusion records why testing, applying the mutation, and clearer restructuring failed.
-- The full project mutation gate, tests, typechecking, and linting pass.
-- The report states the final killed and total counts and any remaining exclusions.
+The work is done when every configured mutant is resolved under the project's policy, the whole mutation gate passes with the tests, typechecker, and linter, and the report lists the remaining exclusions.
