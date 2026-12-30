@@ -32,16 +32,12 @@ in
       "*" = {
         AddKeysToAgent = "yes";
         ServerAliveInterval = 60;
-        ServerAliveCountMax = 3;
         ControlMaster = "auto";
         ControlPath = "/tmp/ssh-%r@%h:%p";
         ControlPersist = "600";
         # Only reads the keychain; store each key once per account with
         # `ssh-add --apple-use-keychain ~/.ssh/id_ed25519`.
         UseKeychain = "yes";
-        Compression = "no";
-        HashKnownHosts = "no";
-        UserKnownHostsFile = "~/.ssh/known_hosts";
       };
     };
   };

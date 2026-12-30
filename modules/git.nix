@@ -122,7 +122,6 @@ in
       core = {
         editor = "nvim";
         quotepath = false;
-        pager = "less -R";
       };
       merge.tool = "nvimdiff";
       github.user = "mostlyobvious";

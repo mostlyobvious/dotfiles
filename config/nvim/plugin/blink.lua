@@ -12,13 +12,8 @@ require("lazyload").on_vim_enter(function()
       ["<C-c>"] = { "cancel", "fallback" },
     },
     completion = {
-      documentation = { auto_show = false },
       list = { selection = { auto_insert = false } },
     },
-    sources = {
-      default = { "lsp", "path", "snippets", "buffer" },
-    },
-    -- fuzzy = { implementation = "prefer_rust_with_warning" },
     fuzzy = { implementation = "lua" },
   })
 end)

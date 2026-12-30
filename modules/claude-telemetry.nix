@@ -91,10 +91,8 @@ in
         "--config=${collectorConfig}"
       ];
       KeepAlive = true;
-      RunAtLoad = true;
       StandardOutPath = "${stateDir}/collector.log";
       StandardErrorPath = "${stateDir}/collector.log";
-      ThrottleInterval = 10;
     };
   };
 }

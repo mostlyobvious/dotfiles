@@ -5,8 +5,6 @@
     enable = true;
     defaultEditor = true;
     sideloadInitLua = true;
-    withPython3 = false;
-    withRuby = false;
   };
 
   home.packages = with pkgs; [

@@ -38,10 +38,8 @@ in
         "--config-file=${serverConfig}"
       ];
       KeepAlive = true;
-      RunAtLoad = true;
       StandardOutPath = "${stateDir}/server.log";
       StandardErrorPath = "${stateDir}/server.log";
-      ThrottleInterval = 10;
     };
   };
 }

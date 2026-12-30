@@ -9,7 +9,6 @@
 
   networking.computerName = hostname;
   networking.hostName = hostname;
-  networking.localHostName = hostname;
 
   # Determinate owns the Nix daemon and /etc/nix/nix.conf.
   nix.enable = false;
@@ -20,8 +19,5 @@
   system.primaryUser = username;
   system.stateVersion = 7;
 
-  users.users.${username} = {
-    name = username;
-    home = "/Users/${username}";
-  };
+  users.users.${username}.home = "/Users/${username}";
 }

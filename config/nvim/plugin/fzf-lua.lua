@@ -17,7 +17,6 @@ require("lazyload").on_vim_enter(function()
       ["--prompt"] = "> ",
       ["--pointer"] = ">",
       ["--separator"] = "─",
-      ["--info"] = "inline-right",
     },
     fzf_colors = {
       hl = { "fg", "Special" },

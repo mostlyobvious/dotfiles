@@ -17,11 +17,9 @@
       window-width = 170;
       working-directory = "/Users/mostlyobvious/Code";
       tab-inherit-working-directory = false;
-      quick-terminal-position = "top";
       quick-terminal-size = "67%";
       quick-terminal-screen = "mouse";
       quick-terminal-animation-duration = 0.15;
-      quick-terminal-autohide = true;
       keybind = [
         "global:ctrl+backquote=toggle_quick_terminal"
         "global:ctrl+§=toggle_quick_terminal"

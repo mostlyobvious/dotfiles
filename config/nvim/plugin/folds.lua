@@ -3,7 +3,6 @@ local lsp_foldexpr = "v:lua.vim.lsp.foldexpr()"
 
 vim.o.foldmethod = "expr"
 vim.o.foldexpr = treesitter_foldexpr
-vim.o.foldlevel = 99
 vim.o.foldlevelstart = 99
 
 local function set_fold_provider(bufnr)
