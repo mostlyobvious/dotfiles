@@ -58,7 +58,7 @@ in
   programs.git = {
     enable = true;
 
-    signing = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+    signing = {
       format = "ssh";
       key = config.my.signingKey;
       signByDefault = true;

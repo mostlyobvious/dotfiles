@@ -41,10 +41,6 @@
       "rev": "d0eec75532054052517b493f70d9e804fb40a35c",
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
-    "vim-projectionist": {
-      "rev": "5ff7bf79a6ef741036d2038a226bcb5f8b1cd296",
-      "src": "https://github.com/tpope/vim-projectionist"
-    },
     "which-key.nvim": {
       "rev": "3aab2147e74890957785941f0c1ad87d0a44c15a",
       "src": "https://github.com/folke/which-key.nvim"

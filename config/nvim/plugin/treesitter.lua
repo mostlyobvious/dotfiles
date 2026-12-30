@@ -17,11 +17,8 @@ vim.pack.add({
 require("nvim-treesitter").install({
   "bash",
   "css",
-  "elm",
   "embedded_template",
   "fish",
-  "go",
-  "gomod",
   "html",
   "javascript",
   "json",

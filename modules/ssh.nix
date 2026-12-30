@@ -1,20 +1,5 @@
-{ config, lib, ... }:
+{ ... }:
 
-let
-  limaHost = name: ''
-    Host ${name}
-      HostName 127.0.0.1
-      Port 22
-      User mostlyobvious
-      IdentityFile ~/.lima/_config/user
-      StrictHostKeyChecking no
-      UserKnownHostsFile /dev/null
-      NoHostAuthenticationForLocalhost yes
-      PreferredAuthentications publickey
-      IdentitiesOnly yes
-      ProxyCommand ssh -F ~/.lima/${name}/ssh.config lima-${name} -W %h:%p
-  '';
-in
 {
   # Private hosts belong in ~/.ssh/config.local, outside this public repo.
   programs.ssh = {
@@ -23,10 +8,7 @@ in
     # home-manager deprecated its implicit `Host *` defaults.
     enableDefaultConfig = false;
 
-    includes = [
-      "config.local"
-      "config.d/lima"
-    ];
+    includes = [ "config.local" ];
 
     settings = {
       "*" = {
@@ -41,7 +23,4 @@ in
       };
     };
   };
-
-  # Lima changes forwarded ports on restart, so the proxy reads its generated config.
-  home.file.".ssh/config.d/lima".text = lib.concatMapStrings limaHost config.my.limaVms;
 }

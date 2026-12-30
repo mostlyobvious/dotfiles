@@ -126,14 +126,3 @@ also records, so prompt text stays out of ClickHouse.
 Nightfox (Duskfox dark, Dawnfox light) across terminals, editors, CLI
 tools, and agent UI. Match new tool config to
 <https://github.com/EdenEast/nightfox.nvim> when it supports theming.
-
-## Linux VMs
-
-`vms/` keeps the definition of the disabled `nixden` Lima guest: its NixOS
-configuration, home modules, and `lima.yaml`. No output builds it and `rebuild`
-does not start it.
-
-Nothing credential- or host-bound crosses into modules shared with VMs.
-SSH keys and config stay on the host; the VM uses its own. Commit
-identity (name, email) does cross, deliberately: work done in a VM
-should be attributable.

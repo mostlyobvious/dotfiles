@@ -39,8 +39,6 @@ vim.diagnostic.config({
 })
 
 vim.lsp.enable({
-  "elmls",
-  "gopls",
   "jsonls",
   "lua_ls",
   "pyright",

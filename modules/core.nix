@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   username,
   ...
 }:
@@ -25,17 +24,9 @@
     description = "Email address used as the git commit author.";
   };
 
-  options.my.limaVms = lib.mkOption {
-    type = lib.types.listOf lib.types.str;
-    default = [ ];
-    description = "Lima VM instance names to alias in SSH config; set by the host file that declares the VMs.";
-  };
-
   config = {
     home.username = username;
-    home.homeDirectory = lib.mkDefault (
-      if pkgs.stdenv.hostPlatform.isDarwin then "/Users/${username}" else "/home/${username}"
-    );
+    home.homeDirectory = "/Users/${username}";
     home.stateVersion = "26.11";
 
     programs.home-manager.enable = true;
