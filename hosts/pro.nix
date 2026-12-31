@@ -49,7 +49,10 @@
             };
           in
           {
-            home.packages = [ vectorcraftCli ];
+            home.packages = [
+              pkgs.llama-cpp
+              vectorcraftCli
+            ];
           }
         )
         {
