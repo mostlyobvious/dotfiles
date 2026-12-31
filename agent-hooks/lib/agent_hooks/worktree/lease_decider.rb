@@ -1,6 +1,13 @@
 module AgentHooks
   module Worktree
     module LeaseDecider
+      STALE_AFTER = 7 * 24 * 60 * 60
+
+      def self.record_activity(state, session:, at:)
+        apply(state, type: :record_activity, session: session, at: at)
+        apply(state, type: :expire_leases, before: at - STALE_AFTER)
+      end
+
       def self.apply(state, command)
         decide(state, command).each { |event| evolve(state, event) }
       end
@@ -62,6 +69,7 @@ module AgentHooks
       end
 
       private_class_method :decide, :evolve
+      private_constant :STALE_AFTER
     end
     private_constant :LeaseDecider
   end

@@ -10,7 +10,6 @@ require "agent_hooks/worktree/state_file"
 
 module AgentHooks
   module Worktree
-    STALE_AFTER = 7 * 24 * 60 * 60
     STATUS = {
       "Heartbeat" => "working",
       "UserPromptSubmit" => "working",
@@ -45,17 +44,7 @@ module AgentHooks
 
       StateFile.update(env) do |state|
         announce(state, event, env, timestamp, "working")
-        LeaseDecider.apply(
-          state,
-          type: :record_activity,
-          session: session,
-          at: timestamp
-        )
-        LeaseDecider.apply(
-          state,
-          type: :expire_leases,
-          before: timestamp - STALE_AFTER
-        )
+        LeaseDecider.record_activity(state, session: session, at: timestamp)
 
         root = Devenv.started_root(event, env)
         if root&.start_with?("#{env.fetch("HOME")}/Code/worktrees/")
@@ -78,17 +67,7 @@ module AgentHooks
 
       StateFile.update(env) do |state|
         announce(state, event, env, timestamp, status)
-        LeaseDecider.apply(
-          state,
-          type: :record_activity,
-          session: session,
-          at: timestamp
-        )
-        LeaseDecider.apply(
-          state,
-          type: :expire_leases,
-          before: timestamp - STALE_AFTER
-        )
+        LeaseDecider.record_activity(state, session: session, at: timestamp)
         reconcile(state, env, err)
       end
     end
@@ -189,6 +168,6 @@ module AgentHooks
                          :review_targets,
                          :explicit_root,
                          :active_targets
-    private_constant :STALE_AFTER, :STATUS
+    private_constant :STATUS
   end
 end
