@@ -4,31 +4,12 @@ module AgentHooks
   class GitPolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Git.call"
-    cover "AgentHooks::Guard::Policies::Git.worktree_decision"
     cover "AgentHooks::Guard::Policies::Git.description_decision"
     cover "AgentHooks::Guard::Policies::Git.commit_decision"
     cover "AgentHooks::Guard::Policies.blocked"
 
     def test_unrelated_git_command_is_allowed
       assert_equal [0, ""], call("git -C ~/Code/backend/backend status --short")
-    end
-
-    def test_dotfiles_worktree_from_main_checkout_is_blocked
-      command = "git worktree add ../feature"
-      reason =
-        "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
-
-      assert_equal policy_blocked(command, reason),
-                   call(command, cwd: "/Users/agent/Code/dotfiles")
-    end
-
-    def test_dotfiles_worktree_named_in_command_is_blocked
-      command =
-        "git -C ~/Code/backend/backend worktree add ~/Code/dotfiles/feature"
-      reason =
-        "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
-
-      assert_equal policy_blocked(command, reason), call(command)
     end
 
     def test_inline_merge_request_description_is_blocked
@@ -88,58 +69,6 @@ module AgentHooks
 
     def test_noncommit_no_verify_option_is_allowed
       assert_equal [0, ""], call("git fetch --no-verify")
-    end
-
-    def test_dotfiles_cwd_does_not_block_unrelated_command
-      assert_equal [0, ""],
-                   call("git status", cwd: "/Users/agent/Code/dotfiles")
-    end
-
-    def test_dotfiles_cwd_allows_worktree_listing
-      assert_equal [0, ""],
-                   call("git worktree list", cwd: "/Users/agent/Code/dotfiles")
-    end
-
-    def test_dotfiles_cwd_allows_other_add_subcommands
-      assert_equal [0, ""],
-                   call("git branch add", cwd: "/Users/agent/Code/dotfiles")
-    end
-
-    def test_dotfiles_worktree_under_worktrees_directory_is_blocked
-      command = "git worktree add ~/worktrees/dotfiles/feature"
-      reason =
-        "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
-
-      assert_equal policy_blocked(command, reason), call(command)
-    end
-
-    def test_dotfiles_worktree_from_subdirectory_is_blocked
-      command = "git worktree add ../feature"
-      reason =
-        "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
-
-      assert_equal policy_blocked(command, reason),
-                   call(command, cwd: "/Users/agent/Code/dotfiles/modules")
-    end
-
-    def test_worktree_outside_dotfiles_is_left_to_the_worktree_policy
-      assert_equal blocked, call("git worktree add ../feature")
-    end
-
-    def test_other_repository_worktree_from_dotfiles_is_left_to_the_worktree_policy
-      command =
-        "git -C ~/Code/backend/backend worktree add ~/Code/worktrees/backend/feature"
-
-      assert_equal blocked, call(command, cwd: "/Users/agent/Code/dotfiles")
-    end
-
-    def test_dotfiles_worktree_named_by_git_directory_is_blocked
-      command = "git -C ../dotfiles worktree add ../feature"
-      reason =
-        "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
-
-      assert_equal policy_blocked(command, reason),
-                   call(command, cwd: "/Users/agent/Code/backend")
     end
 
     def test_description_file_is_not_an_inline_description

@@ -195,8 +195,6 @@ module AgentHooks
           context.program.commands.each do |command|
             decision =
               case command.git_subcommand
-              when "worktree"
-                worktree_decision(context, command)
               when "checkout", "switch"
                 branch_switch_decision(context, command)
               when "commit"
@@ -210,25 +208,6 @@ module AgentHooks
             return decision if decision
           end
           nil
-        end
-
-        def self.worktree_decision(context, command)
-          return unless command.git_arguments.first == "add"
-
-          dotfiles = "#{context.home}/Code/dotfiles"
-          directory = command.directory
-          unless directory == dotfiles ||
-                   directory.start_with?("#{dotfiles}/") ||
-                   command.words.any? { |word|
-                     %r{(?:Code|worktrees)/dotfiles}.match?(word)
-                   }
-            return
-          end
-
-          Policies.blocked(
-            context,
-            "adds a worktree to dotfiles. Edit dotfiles in its main checkout instead."
-          )
         end
 
         def self.description_decision(context, command)
@@ -392,8 +371,7 @@ module AgentHooks
           !repository.root.eql?(repository.main_root)
         end
 
-        private_class_method :worktree_decision,
-                             :description_decision,
+        private_class_method :description_decision,
                              :branch_switch_decision,
                              :commit_decision,
                              :push_decision,
@@ -550,7 +528,6 @@ module AgentHooks
           code = "#{File.realpath(context.home)}/Code/"
           return false unless root.start_with?(code)
           return false if root.start_with?("#{code}worktrees/")
-          return false if root == "#{code}dotfiles"
 
           context.repository.main_root == root
         end

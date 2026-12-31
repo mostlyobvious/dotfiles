@@ -378,14 +378,6 @@ module AgentHooks
       end
     end
 
-    def test_dotfiles_keeps_its_main_checkout_exception
-      with_repository("dotfiles", branch: "main") do |root, home|
-        File.write("#{root}/pyproject.toml", "[project]\nname = 'dotfiles'\n")
-
-        assert_equal [0, ""], call("uv run pytest", cwd: root, home: home)
-      end
-    end
-
     def test_bare_uv_is_blocked_in_a_python_worktree
       with_python_worktree do |root, home|
         assert_equal [2, PYTHON_DEVENV_MESSAGE],
