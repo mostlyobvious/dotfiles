@@ -28,7 +28,7 @@ const preserve = local
   : ''
 
 const result = await agent(
-  `Fix these review findings in the current checkout, one at a time, in the order given:\n\n` +
+  `Fix these review findings in the checkout selected under the worktree rules, one at a time, in the order given:\n\n` +
   `${JSON.stringify(findings, null, 2)}\n${note}\n` +
   preserve + `For each finding:\n` +
   `1. Confirm the problem still exists; an earlier fix may have resolved it. ` +

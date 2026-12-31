@@ -25,6 +25,8 @@ Ask which findings to fix with AskUserQuestion:
 
 ## Fix
 
+Before delegating or applying local fixes, choose the checkout under the shared worktree rules. Stay in the reviewed checkout when those rules permit it, including for `~/Code/dotfiles`. Otherwise, for a clean checkout, enter a linked worktree at the reviewed commit and verify `HEAD` before continuing there. If the reviewed files include local edits or the commit differs, stop and ask where to apply the fixes. Leave the original edits in place.
+
 Run `review-fix` with `args: { findings, note, effort }`, adding `local: true` only in local mode. Pass the chosen findings exactly as returned. Keep one outcome per finding for the final report.
 
 ## Without workflows
@@ -33,4 +35,4 @@ In Pi, follow the same rounds and selection rules in this session:
 
 - Apply `codebase-design` for design, `review-cc` for correctness and consistency, and the `test-design` review procedure for tests. Verify each finding against the code or a focused test. Leave full checks and mutation testing to the final step. Only in branch mode, compare with the base to mark findings `introduced` or `pre_existing`.
 - Ask in plain text, offering all, a list of IDs, skip or stop. Wait for the reply.
-- Fix chosen findings in order. Verify each with focused tests and commit it separately using the commit skill. Preserve existing edits and staged changes. If a local fix cannot be committed in isolation, leave it uncommitted and report why. Report blocked fixes and findings already resolved by earlier fixes.
+- Choose the checkout as in Fix above, then fix chosen findings in order. Verify each with focused tests and commit it separately using the commit skill. Preserve existing edits and staged changes. If a local fix cannot be committed in isolation, leave it uncommitted and report why. Report blocked fixes and findings already resolved by earlier fixes.
