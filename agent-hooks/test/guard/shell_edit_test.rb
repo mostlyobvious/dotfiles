@@ -65,8 +65,29 @@ module AgentHooks
     end
 
     {
+      "a backup suffix" => "perl -pi.bak -e 's/old/new/' file",
+      "a separate backup option" => "perl -i.orig -pe 's/old/new/' file"
+    }.each do |form, command|
+      define_method("test_perl_in_place_edit_with_#{form}_is_blocked") do
+        assert_equal shell_edit_blocked(command), call(command)
+      end
+    end
+
+    {
+      "a module" => "perl -Mstrict -e 'print 1'",
+      "a library directory" => "perl -Ilib report.pl",
+      "an attached program" => "perl -ne'print if /x/' file"
+    }.each do |form, command|
+      define_method("test_perl_option_with_#{form}_is_not_an_edit") do
+        assert_equal [0, ""], call(command)
+      end
+    end
+
+    {
       "a scratch file" =>
         "sed -i.bak '1s/.*/Subject/' /private/tmp/claude/scratchpad/message",
+      "perl with a backup of a scratch file" =>
+        "perl -pi.bak -e 's/old/new/' /tmp/notes.txt",
       "a scratch file with an empty suffix" =>
         "sed -i '' 's/old/new/' /tmp/notes.txt",
       "several scratch files" => "sed -i.bak s/old/new/ /tmp/a.txt /tmp/b.txt",

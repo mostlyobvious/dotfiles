@@ -440,7 +440,7 @@ module AgentHooks
             end
           when "perl"
             command.arguments.any? do |argument|
-              argument.match?(/\A-[0-9A-Za-z]*i[0-9A-Za-z]*\z/)
+              argument.match?(/\A-[^-CDEFIMemx]*i/)
             end
           end
         end
