@@ -21,7 +21,8 @@ for path in [config, hooks]:
 config.parent.mkdir(parents=True, exist_ok=True)
 original = config.read_text() if config.exists() else ""
 settings = tomlkit.parse(original)
-settings["approval_policy"] = "on-request"
+if settings.get("approval_policy") == "on-request":
+    del settings["approval_policy"]
 settings["approvals_reviewer"] = "auto_review"
 settings.setdefault("auto_review", {})["policy"] = upstream.read_text() + "\n" + rules.read_text()
 

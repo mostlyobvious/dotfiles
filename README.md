@@ -57,8 +57,9 @@ and pi. The last session that started devenv in a managed worktree stops
 it on exit. If the hooks are inactive, check for other sessions before
 running `devenv down` yourself.
 
-Each rebuild sets `approval_policy` to `on-request` and `approvals_reviewer`
-to `auto_review` in `~/.codex/config.toml`. It replaces `auto_review.policy`
+Each rebuild sets `approvals_reviewer` to `auto_review` in
+`~/.codex/config.toml` and removes the redundant `on-request` approval
+setting. It replaces `auto_review.policy`
 with the [pinned OpenAI policy](packages/codex-reviewer.nix) followed by
 [the Git and publishing rules](config/codex/review-policy.md). Other
 settings and hooks stay in place. The reviewer sees only actions that
