@@ -63,14 +63,17 @@ test('a path filter alone cannot turn a branch review into a local review', asyn
   await assert.rejects(workflow('find', { reviews: ['cc'], scope: 'billing' }), /requires a base/)
 })
 
-test('only a local fix can stay uncommitted when mixed with existing edits', async () => {
-  const findings = [{ id: 'F1', title: 'Handle partial refunds' }]
-  for (const local of [true, false]) {
+for (const { name, local, status } of [
+  { name: 'a local fix mixed with existing edits can stay uncommitted', local: true, status: 'uncommitted' },
+  { name: 'a branch fix must not report an uncommitted outcome', local: false, status: 'committed' },
+]) {
+  test(name, async () => {
+    const findings = [{ id: 'F1', title: 'Handle partial refunds' }]
     const result = await workflow('fix', { findings, local }, (_, { schema }) => {
       const statuses = schema.properties.outcomes.items.properties.status.enum
-      assert.equal(statuses.includes('uncommitted'), local)
-      return { outcomes: [{ id: 'F1', status: local ? 'uncommitted' : 'committed', checks: 'passed' }] }
+      assert.equal(statuses.includes('uncommitted'), status === 'uncommitted')
+      return { outcomes: [{ id: 'F1', status, checks: 'passed' }] }
     })
-    assert.equal(result.outcomes[0].status, local ? 'uncommitted' : 'committed')
-  }
-})
+    assert.equal(result.outcomes[0].status, status)
+  })
+}
