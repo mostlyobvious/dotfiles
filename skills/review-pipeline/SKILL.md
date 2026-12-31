@@ -31,6 +31,6 @@ A leading `low`, `medium`, `high`, `xhigh` or `max` in the arguments sets the ag
 
 When the Workflow tool is missing (pi), keep the steps and rounds, and do the workflow work in this session:
 
-- Find: apply each review skill named for the round in turn (`design` is codebase-design, `cc` is review-cc, `tests` is review-wewut), and keep only findings you checked, marked `introduced` or `pre_existing` against the base.
+- Find: apply each review skill named for the round in turn (`design` is codebase-design, `cc` is review-cc, `tests` uses the `test-design` review procedure), and keep only findings you checked, marked `introduced` or `pre_existing` against the base.
 - Pick: list the findings as above and ask in plain text which to fix, offering all, a list of ids, skip, or stop; wait for the reply.
 - Fix: fix the chosen findings one at a time, each verified and committed through the commit skill before the next.

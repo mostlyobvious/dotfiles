@@ -24,7 +24,7 @@ Review the code the branch changes against its target. Read the diff and, for cl
 ## Rules
 
 - Read the instruction files in force for the repository: `~/.claude/CLAUDE.md`, then the repository's `CLAUDE.md` and `AGENTS.md`, honouring exclusions they state.
-- Check the diff against each rule a diff can break: comments, config defaults, dead code, dependency scope, files outside the change's purpose, and the repository's own conventions. Leave test style to review-wewut and commit structure to review-wc.
+- Check the diff against each rule a diff can break: comments, config defaults, dead code, dependency scope, files outside the change's purpose, and the repository's own conventions. Leave test style to test-design and commit structure to review-wc.
 - Quote the rule word for word in each rule finding.
 
 ## Report

@@ -11,7 +11,7 @@ export const meta = {
 const REVIEWS = [
   { key: 'design', skill: 'codebase-design', focus: 'module depth, seams and interfaces in the changed code' },
   { key: 'cc', skill: 'review-cc', focus: 'correctness and consistency of the changed code', effort: 'high' },
-  { key: 'tests', skill: 'review-wewut', focus: 'design of the tests the branch adds or changes' },
+  { key: 'tests', skill: 'test-design', focus: 'design of the tests the branch adds or changes' },
 ].filter(review => (args?.reviews ?? []).includes(review.key))
 
 if (REVIEWS.length === 0) throw new Error('args.reviews names none of: design, cc, tests')
