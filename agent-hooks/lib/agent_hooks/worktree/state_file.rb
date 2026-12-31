@@ -3,6 +3,12 @@ require "json"
 
 module AgentHooks
   module Worktree
+    def self.service_roots(home)
+      env = { "HOME" => home, "XDG_STATE_HOME" => ENV["XDG_STATE_HOME"] }
+      path = File.join(StateFile.state_home(env), "agent-worktree/state.json")
+      StateFile.load(path).fetch("roots").keys
+    end
+
     module StateFile
       def self.update(env)
         locked(env) do |directory|
@@ -51,7 +57,7 @@ module AgentHooks
         { "roots" => roots }
       end
 
-      private_class_method :load, :normalize
+      private_class_method :normalize
     end
     private_constant :StateFile
   end

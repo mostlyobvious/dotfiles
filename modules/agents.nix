@@ -30,7 +30,7 @@ let
   availableToolList = lib.concatMapStringsSep ", " (tool: "`${tool}`") availableTools;
 
   claude = {
-    finishWorktree = "leave the worktree with `ExitWorktree` and `keep`; run `git merge --ff-only <branch>` in the main checkout; then remove the worktree and delete the branch.";
+    finishWorktree = "leave the worktree with `ExitWorktree` and `keep`; run `git merge --ff-only <branch>` in the main checkout; then remove the worktree and delete the branch unless a session still owns its services.";
     editing = ''
       - Use Edit for targeted changes to existing files.
       - Use Write for new files and complete rewrites.
@@ -43,12 +43,12 @@ let
     git = "In a worktree session, keep Git inside that worktree and give it literal arguments, outside loops and command substitution; Claude Code refuses git it cannot trace to the worktree.";
   };
   pi = claude // {
-    finishWorktree = "leave the worktree with `exit_worktree`, run `git merge --ff-only <branch>` in the main checkout, then remove the worktree and delete the branch.";
+    finishWorktree = "leave the worktree with `exit_worktree`, run `git merge --ff-only <branch>` in the main checkout, then remove the worktree and delete the branch unless a session still owns its services.";
     git = "Use `enter_worktree` to create or reuse the task worktree and move this session there.";
     wait = "Start long-running commands detached and check their results before reporting completion.";
   };
   codex = {
-    finishWorktree = "run `git -C <main-checkout> merge --ff-only <branch>`. If this session started in the worktree, keep it and its branch for cleanup from a later session. Otherwise remove the worktree and delete the merged branch.";
+    finishWorktree = "set the command working directory to the main checkout and run `git merge --ff-only <branch>`. If this session started in the worktree or services still have an owner, keep it and its branch for cleanup from a later session. Otherwise remove the worktree and delete the merged branch.";
     editing = ''
       - Use `apply_patch` for manual edits and the shell for inspection and verification. Repository-owned formatters, generators, and dependency commands may update files.
       - For commit, merge-request and change-writing, read each skill with a standalone `cat ~/.agents/skills/<name>/SKILL.md` so the guard sees the invocation. Read change-writing again after editing an MR description. Use a temporary file and `git commit -F` for the commit message.

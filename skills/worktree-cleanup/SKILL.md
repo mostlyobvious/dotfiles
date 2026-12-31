@@ -18,7 +18,7 @@ Worktrees live under `~/Code/worktrees/<repo>/<name>`.
 
 4. Remove without asking when the MR is merged or closed and the worktree is clean. Ask about dirty worktrees, branches with no MR, and anything the user did not name.
 5. In Codex, keep the worktree where the session started and its branch. When this session runs in a worktree to remove, leave it first: `exit_worktree` in pi, `ExitWorktree` with `{"action":"keep"}` in Claude Code. Then, for each removal, from the main checkout:
-   - run `devenv down` in the worktree when it has devenv processes running
+   - keep the worktree and branch while an agent owns its services. Let the last session stop them. Run `devenv down` only for leftover processes with no owner
    - `git worktree remove <path>`, adding `--force` only for a dirty worktree the user approved
    - `git branch -D <branch>`
 6. Run `git worktree prune` in each main checkout touched.

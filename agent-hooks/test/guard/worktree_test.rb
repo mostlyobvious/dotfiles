@@ -45,6 +45,50 @@ module AgentHooks
       assert_equal blocked, call("printf ready && git worktree add ../feature")
     end
 
+    def test_codex_merges_from_the_main_checkout
+      with_backend_worktree do |_feature, home|
+        assert_equal [0, ""],
+                     call(
+                       "git merge --ff-only feature",
+                       cwd: "#{home}/Code/backend",
+                       home: home,
+                       host: "codex"
+                     )
+      end
+    end
+
+    def test_a_service_owner_keeps_the_worktree_until_cleanup
+      with_backend_worktree do |feature, home|
+        directory = "#{home}/.local/state/agent-worktree"
+        FileUtils.mkdir_p(directory)
+        state = "#{directory}/state.json"
+        File.write(
+          state,
+          JSON.generate(roots: { feature => { owners: { "pi-1" => 100 } } })
+        )
+        %w[claude pi codex].each do |host|
+          [feature, "feature"].each do |target|
+            status, message =
+              call(
+                "git worktree remove --force #{target}",
+                cwd: "#{home}/Code/backend",
+                home: home,
+                host: host
+              )
+            assert_equal 2, status
+            assert_includes message, "before service cleanup"
+          end
+        end
+        File.write(state, JSON.generate(roots: {}))
+        assert_equal [0, ""],
+                     call(
+                       "git worktree remove #{feature}",
+                       home: home,
+                       host: "codex"
+                     )
+      end
+    end
+
     def test_worktree_list_is_allowed
       assert_equal [0, ""], call("git worktree list")
     end

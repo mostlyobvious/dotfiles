@@ -20,6 +20,7 @@ let
       ../agent-hooks/bin/agent-guard
       ../agent-hooks/lib/agent_hooks/cold_read.rb
       ../agent-hooks/lib/agent_hooks/guard.rb
+      ../agent-hooks/lib/agent_hooks/worktree/state_file.rb
       ../agent-hooks/lib/agent_hooks/guard
       ../agent-hooks/lib/agent_hooks/codex.rb
       ../agent-hooks/lib/agent_hooks/shell_command.rb

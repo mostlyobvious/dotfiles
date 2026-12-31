@@ -1,3 +1,5 @@
+require_relative "../worktree/state_file"
+
 module AgentHooks
   module Guard
     Decision =
@@ -1021,6 +1023,41 @@ module AgentHooks
       module Worktree
         def self.call(context)
           return enter(context) if context.event["tool_name"] == "EnterWorktree"
+
+          context.program.commands.each do |command|
+            unless command.git_subcommand == "worktree" &&
+                     command.git_arguments.first == "remove"
+              next
+            end
+            target =
+              command
+                .git_arguments
+                .drop(1)
+                .find { |word| !word.start_with?("-") }
+            next unless target
+            root = ShellCommand.expand(target, context.home, command.directory)
+            repository =
+              File.basename(GitRepository.current(command.directory).main_root)
+            held =
+              AgentHooks::Worktree
+                .service_roots(context.home)
+                .find do |path|
+                  path == root ||
+                    (
+                      File.dirname(path) ==
+                        "#{context.home}/Code/worktrees/#{repository}" &&
+                        path.end_with?("/#{target}")
+                    )
+                end
+            if held
+              return(
+                Policies.blocked(
+                  context,
+                  "would remove #{held} before service cleanup. Keep the worktree and branch until the last session stops devenv."
+                )
+              )
+            end
+          end
 
           typed = context.program.commands.reject(&:script)
           if typed.any? { |command|
