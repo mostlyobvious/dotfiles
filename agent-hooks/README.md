@@ -273,7 +273,11 @@ calls to the nested policy modules when it compiles the native executable.
 ### Cold read
 
 [`AgentHooks::ColdRead`](lib/agent_hooks/cold_read.rb) gives an MR description
-to Sonnet with no session, diff, tools, or settings. The model reports what to
+to Claude Sonnet by default. To choose another reader, set
+`MR_COLD_READ_READER` to `pi:<provider>/<model>`, `codex:<model>` or
+`claude:<model>`. The reader starts in an empty directory with a fresh
+session. Changing the reader, model, prompt or schema requires a new
+report even for unchanged text. The model reports what to
 cut, what points at the author's work, what it could not follow, and prose it
 had to simulate, then replays one concrete input through the old and new
 behaviour. The report must match a JSON schema; findings never block.
@@ -281,10 +285,10 @@ behaviour. The report must match a JSON schema; findings never block.
 ```text
 mr-cold-read mr-description.md
         │
-        ├── file equals copy ──► print saved report, append cold-reads.jsonl
+        ├── cache matches ──► print saved report, append cold-reads.jsonl
         │
         ▼
-Sonnet sees the description only
+Reader receives the description
         │
         ├── valid report ──► print report, save copy and report,
         │                    append cold-reads.jsonl

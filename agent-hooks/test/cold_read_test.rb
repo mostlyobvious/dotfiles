@@ -63,6 +63,42 @@ module AgentHooks
       "a change that is a list" => REPORT.merge("change" => [])
     }.freeze
 
+    %w[pi codex].each do |reader|
+      define_method("test_#{reader}_reads_without_the_authors_session") do
+        read(
+          JSON.generate(REPORT),
+          reader: reader,
+          model: "test-model"
+        ) do |result, home, description, args|
+          assert_equal 0, result.first
+          assert_includes result[1], "KEEP 3 of 4"
+          assert_includes args, "test-model"
+          assert_includes args,
+                          reader == "pi" ? "--no-context-files" : "--ephemeral"
+          assert_includes args.last, DESCRIPTION
+          assert_equal reader, last_record(home).fetch("reader")
+          assert ColdRead.read?(home, description)
+        end
+      end
+    end
+
+    def test_switching_model_or_reader_requires_a_fresh_report
+      read(response(REPORT)) do |_, home, description|
+        reader_fails
+        [%w[pi sonnet], %w[claude opus]].each do |reader, model|
+          result =
+            ColdRead.run(
+              description,
+              home,
+              executable: CLAUDE,
+              reader: reader,
+              model: model
+            )
+          assert_equal 1, result.first
+        end
+      end
+    end
+
     def test_a_complete_report_counts_the_read
       read(response(REPORT)) do |result, home, description|
         assert_equal 0, result.first
@@ -86,7 +122,7 @@ module AgentHooks
                      ColdRead.run(
                        description,
                        home,
-                       claude: CLAUDE,
+                       executable: CLAUDE,
                        session: "session-2"
                      )
         assert_equal(
@@ -109,7 +145,8 @@ module AgentHooks
         File.write(description, "The importer stops at bad rows.\n")
         reader_fails
 
-        assert_equal 1, ColdRead.run(description, home, claude: CLAUDE).first
+        assert_equal 1,
+                     ColdRead.run(description, home, executable: CLAUDE).first
       end
     end
 
@@ -118,7 +155,8 @@ module AgentHooks
         File.delete("#{ColdRead.copy(home, description)}.report")
         reader_fails
 
-        assert_equal 1, ColdRead.run(description, home, claude: CLAUDE).first
+        assert_equal 1,
+                     ColdRead.run(description, home, executable: CLAUDE).first
       end
     end
 
@@ -173,6 +211,8 @@ module AgentHooks
         assert_equal(
           {
             "session" => "session-1",
+            "reader" => "claude",
+            "model" => "sonnet",
             "file" => description,
             "outcome" => "ok",
             "cut" => 1,
@@ -194,6 +234,8 @@ module AgentHooks
         assert_equal(
           {
             "session" => "session-1",
+            "reader" => "claude",
+            "model" => "sonnet",
             "file" => description,
             "outcome" => "reader_failed"
           },
@@ -204,7 +246,7 @@ module AgentHooks
 
     def test_a_read_outside_claude_code_records_no_session
       read(response(REPORT)) do |_, home, description|
-        ColdRead.run(description, home, claude: CLAUDE)
+        ColdRead.run(description, home, executable: CLAUDE)
 
         assert_nil last_record(home).fetch("session")
       end
@@ -214,7 +256,7 @@ module AgentHooks
       read(response(REPORT)) do |_, home, description|
         link = "#{File.dirname(home)}/link"
         File.symlink(File.dirname(description), link)
-        ColdRead.run("#{link}/mr-description.md", home, claude: CLAUDE)
+        ColdRead.run("#{link}/mr-description.md", home, executable: CLAUDE)
 
         assert_equal description, last_record(home).fetch("file")
       end
@@ -230,7 +272,7 @@ module AgentHooks
       read(response(REPORT)) do |_, home, description|
         File.write(description, "The importer stops at bad rows.\n")
         before = Time.now.tv_sec
-        ColdRead.run(description, home, claude: CLAUDE)
+        ColdRead.run(description, home, executable: CLAUDE)
         lines =
           File.readlines("#{home}/.local/state/agent-guard/cold-reads.jsonl")
         record = JSON.parse(lines.last)
@@ -318,7 +360,7 @@ module AgentHooks
         File.write(description, "")
 
         assert_equal not_sent(description),
-                     ColdRead.run(description, directory, claude: "false")
+                     ColdRead.run(description, directory, executable: "false")
       end
     end
 
@@ -327,7 +369,7 @@ module AgentHooks
         description = "#{directory}/mr-description.md"
 
         assert_equal not_sent(description),
-                     ColdRead.run(description, directory, claude: "false")
+                     ColdRead.run(description, directory, executable: "false")
       end
     end
 
@@ -359,7 +401,7 @@ module AgentHooks
       JSON.generate("is_error" => is_error, "structured_output" => report)
     end
 
-    def read(output, status: 0)
+    def read(output, status: 0, reader: "claude", model: "sonnet")
       Dir.mktmpdir do |directory|
         directory = File.realpath(directory)
         description = "#{directory}/mr-description.md"
@@ -372,7 +414,9 @@ module AgentHooks
           ColdRead.run(
             description,
             "#{directory}/home",
-            claude: CLAUDE,
+            executable: CLAUDE,
+            reader: reader,
+            model: model,
             session: "session-1"
           )
         yield(

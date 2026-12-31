@@ -1,3 +1,5 @@
+require "digest"
+require "tmpdir"
 require "fileutils"
 require "json"
 require "open3"
@@ -40,6 +42,7 @@ module AgentHooks
       "type" => "array",
       "items" => {
         "type" => "object",
+        "additionalProperties" => false,
         "properties" => {
           "quote" => TEXT,
           "reason" => TEXT
@@ -49,6 +52,7 @@ module AgentHooks
     }.freeze
     SCHEMA = {
       "type" => "object",
+      "additionalProperties" => false,
       "properties" => {
         "cut" => FINDINGS,
         "history" => FINDINGS,
@@ -65,6 +69,7 @@ module AgentHooks
         },
         "replay" => {
           "type" => "object",
+          "additionalProperties" => false,
           "properties" => {
             "input" => TEXT,
             "before" => TEXT,
@@ -80,58 +85,131 @@ module AgentHooks
         LISTS + %w[kept total comparison_required replay problem change]
     }.freeze
 
-    def self.run(file, home, claude:, session: nil)
+    def self.invoke(reader, model, executable, text)
+      schema = JSON.generate(SCHEMA)
+      Dir.mktmpdir("mr-cold-read") do |dir|
+        input = text
+        args =
+          case reader
+          when "claude"
+            [
+              "-p",
+              "--model",
+              model,
+              "--tools",
+              "",
+              "--no-session-persistence",
+              "--disable-slash-commands",
+              "--setting-sources",
+              "",
+              "--output-format",
+              "json",
+              "--json-schema",
+              schema,
+              "--system-prompt",
+              PROMPT
+            ]
+          when "pi"
+            [
+              "--print",
+              "--model",
+              model,
+              "--no-session",
+              "--no-tools",
+              "--no-extensions",
+              "--no-mcp",
+              "--no-skills",
+              "--no-context-files",
+              "--no-prompt-templates",
+              "--system-prompt",
+              "#{PROMPT}\nReturn only JSON matching this schema:\n#{schema}"
+            ]
+          when "codex"
+            File.write("#{dir}/schema.json", schema)
+            input = "#{PROMPT}\n\nMerge request description:\n#{text}"
+            [
+              "exec",
+              "--model",
+              model,
+              "--ephemeral",
+              "--skip-git-repo-check",
+              "--ignore-user-config",
+              "--no-read-memories",
+              "--no-subagents",
+              "--sandbox",
+              "read-only",
+              "--web-search",
+              "disabled",
+              "--disable",
+              "shell_tool",
+              "--disable",
+              "apps",
+              "--disable",
+              "plugins",
+              "-c",
+              "project_doc_max_bytes=0",
+              "--output-schema",
+              "#{dir}/schema.json",
+              "-"
+            ]
+          end
+        output, _, status =
+          Open3.capture3(executable, *args, chdir: dir, stdin_data: input)
+        return "reader_failed", nil unless status.success?
+        report = parse(output, reader)
+        return report ? "ok" : "invalid_report", report
+      end
+    rescue Errno::ENOENT
+      ["reader_failed", nil]
+    end
+
+    def self.run(
+      file,
+      home,
+      reader: "claude",
+      model: "sonnet",
+      executable: nil,
+      session: nil
+    )
+      unless %w[claude pi codex].include?(reader) && model && !model.empty?
+        return [
+          64,
+          "",
+          "mr-cold-read: set MR_COLD_READ_READER to claude:<model>, pi:<model> or codex:<model>\n"
+        ]
+      end
+      executable ||= reader == "claude" ? CLAUDE : reader
       unless File.file?(file) && !File.zero?(file)
         return 1, "", "mr-cold-read: #{file} is missing or empty\n"
       end
 
+      text = File.read(file)
       saved = "#{copy(home, file)}.report"
+      key =
+        Digest::SHA256.hexdigest(
+          JSON.generate([reader, model, PROMPT, SCHEMA, text])
+        )
+      identity = { "reader" => reader, "model" => model, "session" => session }
       if read?(home, file) && File.file?(saved)
-        record(home, file, session, "cached", nil, 0)
-        return 0, File.read(saved), ""
+        signature, _, rendered = File.read(saved).partition("\n")
+        if signature == key && !rendered.empty?
+          record(home, file, identity, "cached", nil, 0)
+          return 0, rendered, ""
+        end
       end
 
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)
-      text = File.read(file)
-      output, _, status =
-        Open3.capture3(
-          claude,
-          "-p",
-          "--model",
-          "sonnet",
-          "--tools",
-          "",
-          "--no-session-persistence",
-          "--disable-slash-commands",
-          "--setting-sources",
-          "",
-          "--output-format",
-          "json",
-          "--json-schema",
-          JSON.generate(SCHEMA),
-          "--system-prompt",
-          PROMPT,
-          stdin_data: text
-        )
-      report = parse(output)
-      outcome =
-        if !status.success?
-          "reader_failed"
-        elsif report
-          "ok"
-        else
-          "invalid_report"
-        end
+      outcome, report = invoke(reader, model, executable, text)
       record(
         home,
         file,
-        session,
+        identity,
         outcome,
         report,
         Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond) - started
       )
 
-      unless status.success?
+      if outcome == "reader_failed"
         return [
           1,
           "",
@@ -150,14 +228,15 @@ module AgentHooks
       copy = copy(home, file)
       FileUtils.mkdir_p(File.dirname(copy))
       File.write(copy, text)
-      File.write(saved, render(report))
-      [0, File.read(saved), ""]
+      rendered = render(report)
+      File.write(saved, "#{key}\n#{rendered}")
+      [0, rendered, ""]
     end
 
-    def self.record(home, file, session, outcome, report, duration)
+    def self.record(home, file, identity, outcome, report, duration)
       entry = {
         "at" => Time.now.tv_sec,
-        "session" => session,
+        **identity,
         "file" => File.realpath(file),
         "outcome" => outcome,
         "duration_ms" => duration
@@ -189,10 +268,13 @@ module AgentHooks
       "#{home}/.local/state/agent-guard/cold-read#{File.realpath(file)}"
     end
 
-    def self.parse(output)
+    def self.parse(output, reader)
       response = JSON.parse(output)
-      report = response["structured_output"]
-      report if response["is_error"] == false && valid?(report)
+      if reader == "claude"
+        return unless response.is_a?(Hash) && response["is_error"] == false
+        response = response["structured_output"]
+      end
+      response if valid?(response)
     rescue JSON::ParserError
       nil
     end

@@ -7,12 +7,16 @@ unless ARGV.length == 1
   exit 64
 end
 
+reader, model = ENV.fetch("MR_COLD_READ_READER", "claude:sonnet").split(":", 2)
 status, report, message =
   AgentHooks::ColdRead.run(
     ARGV.fetch(0),
     ENV.fetch("HOME"),
-    claude: AgentHooks::ColdRead::CLAUDE,
-    session: ENV["CLAUDE_CODE_SESSION_ID"]
+    reader: reader,
+    model: model,
+    session:
+      ENV["CLAUDE_CODE_SESSION_ID"] || ENV["CODEX_THREAD_ID"] ||
+        ENV["PI_SESSION_ID"]
   )
 $stderr.write(message)
 $stdout.write(report)
