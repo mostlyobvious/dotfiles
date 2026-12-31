@@ -40,6 +40,22 @@ module AgentHooks
           "#{home}/Code/worktrees/#{File.basename(main_root)}/#{slug}"
         if File.exist?(destination)
           if git(destination, COMMON_DIR, env) == common_dir
+            # Sessions also name a worktree by its directory. A rebase leaves no
+            # current branch.
+            branch =
+              if name == slug
+                name
+              else
+                git(destination, %w[branch --show-current], env).to_s
+              end
+            unless ["", name].include?(branch)
+              return(
+                fail_with(
+                  "Worktree #{destination} holds the branch #{branch}, not #{name}. Choose a different name.",
+                  err
+                )
+              )
+            end
             out.puts(destination)
             return 0
           end

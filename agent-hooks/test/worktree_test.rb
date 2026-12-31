@@ -240,6 +240,39 @@ module AgentHooks
       refute git_log.any? { |command| command.include?("worktree add") }
     end
 
+    def test_directory_held_by_a_similar_branch_name_is_reported
+      result = enter_existing("fix-cart", name: "fix/cart", branch: "fix-cart")
+
+      assert_equal(
+        {
+          status: 1,
+          stdout: "",
+          stderr:
+            "Worktree #{@home}/Code/worktrees/backend/fix-cart holds the branch fix-cart, not fix/cart. Choose a different name.\n"
+        },
+        result
+      )
+    end
+
+    {
+      "its_branch" => %w[fix/cart fix/cart],
+      "its_branch_during_a_rebase" => ["fix/cart", ""],
+      "its_directory" => %w[fix-cart fix/cart]
+    }.each do |form, (name, branch)|
+      define_method("test_existing_worktree_is_reused_by_#{form}") do
+        result = enter_existing("fix-cart", name: name, branch: branch)
+
+        assert_equal(
+          {
+            status: 0,
+            stdout: "#{@home}/Code/worktrees/backend/fix-cart\n",
+            stderr: ""
+          },
+          result
+        )
+      end
+    end
+
     def test_existing_path_from_another_repository_is_reported
       main = "#{@home}/Code/backend"
       destination = "#{@home}/Code/worktrees/backend/feature"
@@ -1323,6 +1356,19 @@ module AgentHooks
     end
 
     private
+
+    def enter_existing(directory, name:, branch:)
+      managed_root(directory)
+      run_worktree_source(
+        {
+          hook_event_name: "WorktreeCreate",
+          name: name,
+          cwd: "#{@home}/Code/worktrees/backend/#{directory}"
+        },
+        "GIT_COMMON_DIR" => "#{@home}/Code/backend/.git",
+        "GIT_CURRENT_BRANCH" => branch
+      )
+    end
 
     def logging_shfmt
       path = ENV.fetch("PATH")

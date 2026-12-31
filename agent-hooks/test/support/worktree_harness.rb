@@ -177,6 +177,9 @@ module WorktreeHarness
           fi
           printf '%s\n' "${GIT_ROOT:-$2}"
           ;;
+        *"branch --show-current"*)
+          printf '%s\n' "${GIT_CURRENT_BRANCH:-}"
+          ;;
         *"symbolic-ref --quiet refs/remotes/origin/HEAD"*)
           if [ "${GIT_ORIGIN_RECOVER:-0}" -eq 1 ] && [ ! -e "$GIT_ORIGIN_MARKER" ]; then
             touch "$GIT_ORIGIN_MARKER"
