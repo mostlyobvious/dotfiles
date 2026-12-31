@@ -8,7 +8,21 @@ module MutantSelection
       else
         reached.select { |test| test.expressions.include?(subject.expression) }
       end
-    direct.empty? ? reached : direct
+    tests = direct.empty? ? reached : direct
+    table = context_map.tables[File.expand_path(subject.source_path)]
+    return tests unless table
+
+    # In Mutant's coverage map, bit zero represents source line one.
+    lines = subject.source_lines
+    unseen = (1 << lines.end) - (1 << (lines.begin - 1))
+    first, rest =
+      tests.partition do |test|
+        covered = table.fetch(context_map.normalize(test.location), 0)
+        new_lines = unseen & covered
+        unseen &= ~covered
+        !new_lines.zero?
+      end
+    first + rest
   end
 end
 
