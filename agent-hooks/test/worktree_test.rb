@@ -338,19 +338,14 @@ module AgentHooks
       FileUtils.mkdir_p("#{main}/.git")
       trust = "#{@tmp}/allowed"
 
-      %w[one two]
-        .map do |name|
-          fork do
-            run_worktree_source(
-              { hook_event_name: "WorktreeCreate", name: name, cwd: main },
-              "GIT_COMMON_DIR" => "#{main}/.git",
-              "CREATE_DEVENV_NIX" => "1",
-              "DEVENV_TRUST" => trust
-            )
-            exit!(0)
-          end
-        end
-        .each { |pid| Process.wait(pid) }
+      concurrently("one", "two") do |name|
+        run_worktree_source(
+          { hook_event_name: "WorktreeCreate", name: name, cwd: main },
+          "GIT_COMMON_DIR" => "#{main}/.git",
+          "CREATE_DEVENV_NIX" => "1",
+          "DEVENV_TRUST" => trust
+        )
+      end
 
       assert_equal(
         %W[
@@ -443,7 +438,17 @@ module AgentHooks
     def test_concurrent_sessions_keep_ownership_of_their_own_worktrees
       first = managed_root("one")
       second = managed_root("two")
-      observe_concurrently({ "one" => first, "two" => second }, at: 1)
+      concurrently(["one", first], ["two", second]) do |session, root|
+        post(
+          session,
+          root,
+          "devenv up",
+          at: 1,
+          extra: {
+            "GIT_ROOT_DELAY" => "0.2"
+          }
+        )
+      end
 
       finish("one", at: 2)
       finish("two", at: 3)

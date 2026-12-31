@@ -94,10 +94,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1wfnqyfayx9n9j7x871v2ars4hjhfisi1dl24fa64ylq3mns6ghm";
+      sha256 = "0vh733a365lw2dpa8zvdmr35715kfrm9hqsli8g67248maakadzz";
       type = "gem";
     };
-    version = "6.0.6";
+    version = "6.1.0";
   };
   mutant = {
     dependencies = [
@@ -284,6 +284,17 @@
       type = "gem";
     };
     version = "0.4.1";
+  };
+  simplecov = {
+    dependencies = [ "prism" ];
+    groups = [ "default" ];
+    platforms = [ ];
+    source = {
+      remotes = [ "https://rubygems.org" ];
+      sha256 = "1x3b6w96bhn97zak5h8igk00f3qcfhigczhjm9ps5wy58dva0yqi";
+      type = "gem";
+    };
+    version = "1.4.0";
   };
   sorbet-runtime = {
     groups = [ "default" ];

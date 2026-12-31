@@ -13,9 +13,9 @@ GEM
       reline (>= 0.4.2)
     language_server-protocol (3.17.0.6)
     logger (1.7.0)
-    minitest (6.0.6)
+    minitest (6.1.0)
       drb (~> 2.0)
-      prism (~> 1.5)
+      prism (>= 1.5, < 3)
     mutant (0.17.1)
       diff-lcs (>= 1.6, < 3)
       irb (~> 1.15)
@@ -55,6 +55,8 @@ GEM
       prism (>= 1.2, < 2.0)
       rbs (>= 3, < 5)
     securerandom (0.4.1)
+    simplecov (1.4.0)
+      prism (>= 1.5, < 3)
     sorbet-runtime (0.6.13610)
     syntax_tree (6.3.0)
       prettier_print (>= 1.2.0)
@@ -73,6 +75,7 @@ DEPENDENCIES
   mutant (~> 0.17.1)
   mutant-minitest (~> 0.17.1)
   ruby-lsp (~> 0.26.11)
+  simplecov (~> 1.4)
   syntax_tree (~> 6.3)
 
 BUNDLED WITH

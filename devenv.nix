@@ -20,6 +20,8 @@ let
     ruby = pkgs.ruby_3_4;
   };
 
+  hookTests = ''Dir["test/**/*_test.rb"].sort.each { |file| require File.expand_path(file) }'';
+
   # Not a task: tasks have no terminal for sudo's password prompt.
   rebuild = pkgs.writeShellApplication {
     name = "rebuild";
@@ -115,7 +117,25 @@ in
   tasks."agent-hooks:mutant" = {
     cwd = "agent-hooks";
     showOutput = true;
-    exec = "env -u MUTANT_JOBS mutant run --since HEAD^ 'AgentHooks::ColdRead*' 'AgentHooks::Guard*' 'AgentHooks::ShellCommand*' 'AgentHooks::Worktree*'";
+    exec = ''
+      set -e
+      recording=$(mktemp -d)
+      trap 'rm -rf "$recording"' EXIT
+      ruby -Itest -Ilib -rsimplecov -e '
+        SimpleCov.start do
+          track_tests
+          formats :json
+          # Nearly every command reaches the policy chain. Keep its explicit Minitest cover declarations.
+          skip "/lib/agent_hooks/guard/policies.rb"
+          coverage_dir ARGV.shift
+        end
+        ${hookTests}
+      ' "$recording/raw"
+      # Mutant 0.17 matches generated Minitest cases by file:line, without SimpleCov's [Class#test] suffix.
+      ${lib.getExe pkgs.jq} '.contexts |= map(sub("\\[.*$"; ""))' "$recording/raw/coverage.json" > "$recording/coverage.json"
+      env -u MUTANT_JOBS TMPDIR="$recording" mutant run --selection context_map --selection-path "$recording" --since HEAD^ \
+        'AgentHooks::ColdRead*' 'AgentHooks::Guard*' 'AgentHooks::ShellCommand*' 'AgentHooks::Worktree*'
+    '';
   };
 
   outputs =
@@ -196,7 +216,7 @@ in
 
               node --test ${./config/pi}/test/*.test.mjs ${./workflows}/test/*.test.mjs
               stree check bin/* $(find lib test -type f -name '*.rb' | sort)
-              ruby -Itest -Ilib -e 'Dir["test/**/*_test.rb"].sort.each { |file| require File.expand_path(file) }'
+              ruby -Itest -Ilib -e '${hookTests}'
               AGENT_GUARD=${lib.getExe agentGuard} ruby -Itest -e 'Dir["test/agent_guard*_test.rb"].sort.each { |file| require File.expand_path(file) }'
               AGENT_WORKTREE=${lib.getExe agentWorktree} ruby -Itest test/agent_worktree_test.rb
               touch $out

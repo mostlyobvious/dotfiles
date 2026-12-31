@@ -5,6 +5,7 @@ module AgentHooks
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Git.call"
     cover "AgentHooks::Guard::Policies::Git.push_decision"
+    cover "AgentHooks::Guard::Policies::Git.push_positionals"
     cover "AgentHooks::Guard::Policies::Git.protected_branch"
     cover "AgentHooks::Guard::Policies::Git.chattermill_main?"
     cover "AgentHooks::Guard::GitRepository.branch"

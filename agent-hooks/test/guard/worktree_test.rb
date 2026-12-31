@@ -4,6 +4,7 @@ module AgentHooks
   class WorktreePolicyTest < Minitest::Test
     include GuardHelpers
     cover "AgentHooks::Guard::Policies::Worktree*"
+    cover "AgentHooks::Guard::Policies::Worktree.call"
     cover "AgentHooks::Guard.run"
     cover "AgentHooks::Guard::Policies.worktree_creation_message"
     cover "AgentHooks::Guard::Policies.worktree_entry_message"
@@ -484,6 +485,13 @@ module AgentHooks
       assert_equal blocked,
                    call("git worktree add ../feature", tool_name: "Bash")
     end
+  end
+
+  class EnterWorktreePolicyTest < Minitest::Test
+    include GuardHelpers
+    cover "AgentHooks::Guard.run"
+    cover "AgentHooks::Guard::Policies::Worktree.call"
+    cover "AgentHooks::Guard::Policies::Worktree.enter"
 
     def test_entering_a_managed_worktree_by_path_uses_its_name
       with_repositories do |backend, home|
