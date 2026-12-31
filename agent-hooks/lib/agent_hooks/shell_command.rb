@@ -47,6 +47,12 @@ module AgentHooks
       "--trace-to" => 1,
       "--tui" => 1
     }.freeze
+    # Git ignores an alias named like one of its own commands.
+    GIT_COMMANDS =
+      (
+        READ_ONLY.fetch("git") +
+          %w[checkout clean commit push reset restore switch worktree]
+      ).freeze
     GIT_VALUE_OPTIONS = %w[
       -C
       -c
@@ -132,6 +138,13 @@ module AgentHooks
           return [] unless git?
 
           git_parts.drop(1)
+        end
+
+        def expand_subcommand(expansion)
+          self.words =
+            argv.take(argv.length - git_parts.length) + expansion +
+              git_arguments
+          self.dynamic = []
         end
 
         def starts_services?
@@ -242,8 +255,28 @@ module AgentHooks
         if command.changes_directory? && !command.script
           directories[command.scope] = command.directory
         end
+        expand_alias(command)
       end
       program
+    end
+
+    def self.expand_alias(command)
+      name = command.git_subcommand
+      return if name.nil? || GIT_COMMANDS.include?(name)
+
+      output, _, status =
+        Open3.capture3(
+          "git",
+          "-C",
+          command.directory,
+          "config",
+          "--get",
+          "alias.#{name}"
+        )
+      return if !status.success? || output.start_with?("!")
+
+      expansion = parse_source("git #{output}", nil).commands.first
+      command.expand_subcommand(expansion.arguments) if expansion
     end
 
     def self.entered(directories, scope)
@@ -434,6 +467,7 @@ module AgentHooks
     end
 
     private_class_method :entered,
+                         :expand_alias,
                          :parse_source,
                          :innermost,
                          :with_scripts,
@@ -449,6 +483,7 @@ module AgentHooks
                      :SHELLS,
                      :INSPECTED,
                      :DEVENV_OPTION_VALUES,
+                     :GIT_COMMANDS,
                      :GIT_VALUE_OPTIONS,
                      :STATIC,
                      :SUBSHELLS,

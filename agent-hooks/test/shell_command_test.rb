@@ -133,6 +133,48 @@ module AgentHooks
       assert_equal "/work/r", program.commands.first.directory
     end
 
+    {
+      "a plain alias" => [
+        "reset --hard",
+        "git x HEAD",
+        %w[git reset --hard HEAD]
+      ],
+      "an alias after other options" => [
+        "reset --hard",
+        "git --no-pager x HEAD",
+        %w[git --no-pager reset --hard HEAD]
+      ],
+      "an alias with quoted words" => [
+        "commit -m 'two words'",
+        "git x",
+        ["git", "commit", "-m", "two words"]
+      ],
+      "an alias that runs a shell command" => ["!make", "git x", %w[git x]],
+      "an alias of another name" => ["status", "git other", %w[git other]]
+    }.each do |name, (value, source, argv)|
+      define_method("test_#{name.tr(" ", "_")}_is_read_as_git_reads_it") do
+        with_alias("x", value) do |directory|
+          program =
+            ShellCommand.parse(
+              "cd repo && #{source}",
+              cwd: directory,
+              home: "/"
+            )
+
+          assert_equal argv, program.commands.last.argv
+        end
+      end
+    end
+
+    def test_an_alias_cannot_rename_a_git_command
+      with_alias("push", "status") do |directory|
+        program =
+          ShellCommand.parse("cd repo && git push", cwd: directory, home: "/")
+
+        assert_equal %w[git push], program.commands.last.argv
+      end
+    end
+
     def test_quoting_is_resolved_and_escapes_are_dropped
       command = parse(%q{printf 'a b' "c $d" \$\(e\) $'n\n'}).commands.first
 
@@ -333,6 +375,16 @@ module AgentHooks
     end
 
     private
+
+    def with_alias(name, value)
+      Dir.mktmpdir do |directory|
+        repository = "#{directory}/repo"
+        system("git", "init", "--quiet", repository) or raise "git init failed"
+        system("git", "-C", repository, "config", "alias.#{name}", value) or
+          raise "git config failed"
+        yield directory
+      end
+    end
 
     def parser
       ENV

@@ -126,6 +126,18 @@ module AgentHooks
       end
     end
 
+    def test_tracked_change_requires_go_for_an_alias_of_a_hard_reset
+      with_changed_file do |backend, home|
+        git("-C", backend, "config", "alias.rh", "reset --hard")
+
+        assert_equal needs_go(
+                       "git rh",
+                       "matches dangerous pattern 'git reset --hard'."
+                     ),
+                     call("git rh", cwd: backend, home: home)
+      end
+    end
+
     def test_staged_change_requires_go_for_a_hard_reset
       with_changed_file(staged: true) do |backend, home|
         command = "git reset --hard HEAD"
