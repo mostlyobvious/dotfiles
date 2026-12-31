@@ -161,40 +161,6 @@ module AgentHooks
       "#{home}/.local/state/agent-guard/#{session}.json"
     end
 
-    def with_repository(name, branch:)
-      Dir.mktmpdir do |home|
-        root = "#{home}/Code/#{name}"
-        FileUtils.mkdir_p(root)
-        system(
-          "git",
-          "init",
-          "--quiet",
-          "--initial-branch=#{branch}",
-          root,
-          out: File::NULL,
-          err: File::NULL
-        ) or raise "git init failed"
-        yield root, home
-      end
-    end
-
-    def with_worktree
-      Dir.mktmpdir do |home|
-        root = "#{home}/Code/worktrees/backend/feature"
-        FileUtils.mkdir_p(root)
-        system(
-          "git",
-          "init",
-          "--quiet",
-          "--initial-branch=feature",
-          root,
-          out: File::NULL,
-          err: File::NULL
-        ) or raise "git init failed"
-        yield root, home
-      end
-    end
-
     def create_worktree(cwd, name)
       [
         2,
