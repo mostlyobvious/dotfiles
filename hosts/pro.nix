@@ -52,6 +52,8 @@
       admin = true;
       modules = [
         ../modules/profiles/darwin-home.nix
+        ../modules/clickhouse.nix
+        ../modules/agent-telemetry.nix
         (
           { pkgs, ... }:
           let

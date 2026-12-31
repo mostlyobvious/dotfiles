@@ -149,7 +149,7 @@ the container service from the package path at login. See
 
 ### Agent telemetry stays local
 
-On `cm`, Claude Code and Codex send logs, metrics and traces to the local
+On both hosts, Claude Code and Codex send logs, metrics and traces to the local
 OpenTelemetry collector. Pi exports turn and tool spans and token counts.
 Filter by the `agent.harness` resource attribute to compare agents.
 `modules/agent-telemetry.nix` runs the collector as a launch agent.
