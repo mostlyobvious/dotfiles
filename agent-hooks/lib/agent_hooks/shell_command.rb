@@ -48,6 +48,7 @@ module AgentHooks
       "--tui" => 1
     }.freeze
     STATIC = %w[Lit SglQuoted DblQuoted ParamExp].freeze
+    SUBSHELLS = %w[Subshell CmdSubst ProcSubst].freeze
     MARKER = "$(...)"
 
     Program =
@@ -64,6 +65,7 @@ module AgentHooks
         :dynamic,
         :script,
         :wrapper,
+        :scope,
         :directory,
         keyword_init: true
       ) do
@@ -211,14 +213,19 @@ module AgentHooks
       return program unless cwd
 
       program = with_scripts(program, cwd, home, [])
-      program
-        .commands
-        .reduce(cwd) do |directory, command|
-          from = command.script ? cwd : directory
-          command.directory = expand(command.target.to_s, home, from)
-          command.changes_directory? ? command.directory : directory
+      directories = { "" => cwd }
+      program.commands.each do |command|
+        from = command.script ? cwd : entered(directories, command.scope)
+        command.directory = expand(command.target.to_s, home, from)
+        if command.changes_directory? && !command.script
+          directories[command.scope] = command.directory
         end
+      end
       program
+    end
+
+    def self.entered(directories, scope)
+      directories[scope] || entered(directories, scope.sub(%r{[^/]+/\z}, ""))
     end
 
     def self.expand(path, home, cwd)
@@ -250,18 +257,22 @@ module AgentHooks
     def self.program(tree, script)
       commands = []
       output_paths = []
-      collect(tree, commands, output_paths)
+      collect(tree, commands, output_paths, "")
       commands =
         commands.map do |command|
           inner = innermost(command)
           inner.script = script
+          inner.scope = command.scope
           inner
         end
       inline =
-        commands.filter_map do |command|
+        commands.each_with_index.filter_map do |command, index|
           command.inline_source&.then do |source|
             inner = parse_source(source, script)
-            inner.commands.each { |nested| nested.wrapper ||= command.wrapper }
+            inner.commands.each do |nested|
+              nested.wrapper ||= command.wrapper
+              nested.scope = "#{command.scope}inline-#{index}/#{nested.scope}"
+            end
             inner
           end
         end
@@ -312,16 +323,21 @@ module AgentHooks
       path if File.file?(path)
     end
 
-    def self.collect(node, commands, output_paths)
+    def self.collect(node, commands, output_paths, scope)
       case node
       when Hash
-        commands << invocation(node) if node["Type"] == "CallExpr"
+        if SUBSHELLS.include?(node["Type"])
+          scope = "#{scope}#{node.fetch("Pos")["Offset"]}/"
+        end
+        commands << invocation(node, scope) if node["Type"] == "CallExpr"
         output_paths.concat(
           Array(node["Redirs"]).filter_map { |r| output_path(r) }
         )
-        node.each_value { |child| collect(child, commands, output_paths) }
+        node.each_value do |child|
+          collect(child, commands, output_paths, scope)
+        end
       when Array
-        node.each { |child| collect(child, commands, output_paths) }
+        node.each { |child| collect(child, commands, output_paths, scope) }
       end
     end
 
@@ -338,13 +354,14 @@ module AgentHooks
       path
     end
 
-    def self.invocation(node)
+    def self.invocation(node, scope)
       parts =
         Array(node["Assigns"]).map { |assign| assignment(assign) } +
           Array(node["Args"]).map { |word| word.fetch("Parts") }
       Invocation.new(
         words: parts.map { |part| text(part) },
-        dynamic: parts.map { |part| dynamic?(part) }
+        dynamic: parts.map { |part| dynamic?(part) },
+        scope: scope
       )
     end
 
@@ -394,7 +411,8 @@ module AgentHooks
       "#{File.basename(command.executable)} takes a value from a substitution"
     end
 
-    private_class_method :parse_source,
+    private_class_method :entered,
+                         :parse_source,
                          :innermost,
                          :with_scripts,
                          :script_path,
@@ -410,6 +428,7 @@ module AgentHooks
                      :INSPECTED,
                      :DEVENV_OPTION_VALUES,
                      :STATIC,
+                     :SUBSHELLS,
                      :MARKER,
                      :Program,
                      :Invocation

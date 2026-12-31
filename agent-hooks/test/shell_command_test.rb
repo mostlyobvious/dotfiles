@@ -34,7 +34,31 @@ module AgentHooks
         "/work"
       ],
       "the home directory after a bare cd" => ["cd && git push", "/home"],
-      "the last directory entered" => ["cd /r; cd s; git push", "/r/s"]
+      "the last directory entered" => ["cd /r; cd s; git push", "/r/s"],
+      "the directory entered inside its subshell" => [
+        "cd /r; (cd s && git push)",
+        "/r/s"
+      ],
+      "the directory held before a subshell" => [
+        "cd /r; (cd s && make); git push",
+        "/r"
+      ],
+      "the directory held before a substitution" => [
+        "echo \"$(cd /r && pwd)\"; git push",
+        "/work"
+      ],
+      "the directory around a nested subshell" => [
+        "(cd /r; (cd s); git push)",
+        "/r"
+      ],
+      "the directory held before an inline script" => [
+        "bash -c 'cd /r'; bash -c 'git push'",
+        "/work"
+      ],
+      "the directory entered inside its inline script" => [
+        "cd /r; bash -c 'cd s && git push'",
+        "/r/s"
+      ]
     }.each do |name, (source, directory)|
       define_method("test_a_command_runs_in_#{name.tr(" ", "_")}") do
         program = ShellCommand.parse(source, cwd: "/work", home: "/home")
