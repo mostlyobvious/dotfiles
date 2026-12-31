@@ -6,7 +6,8 @@ module AgentHooks
       def self.service_changes(event, env)
         return [] if event["host"] == "codex" && !event["success"].equal?(true)
 
-        source = event.fetch("tool_input")["command"]
+        input = event.fetch("tool_input")
+        source = input["command"]
         cwd = event["cwd"]
         return [] unless source&.include?("devenv") && cwd
 
@@ -14,7 +15,10 @@ module AgentHooks
           .parse(source, cwd: cwd, home: env.fetch("HOME"))
           .commands
           .filter_map do |command|
-            next unless command.starts_services? || command.stops_services?
+            stopped =
+              command.stops_services? && command.proven &&
+                !input["run_in_background"]
+            next unless command.starts_services? || stopped
 
             # Claude Code reports the directory a relative cd entered, so
             # applying that cd again can lead outside any repository.

@@ -105,6 +105,7 @@ module AgentHooks
         :wrapper,
         :scope,
         :directory,
+        :proven,
         keyword_init: true
       ) do
         ASSIGNMENT = /\A[A-Za-z_][A-Za-z0-9_]*=/
@@ -365,12 +366,14 @@ module AgentHooks
     def self.program(tree, script)
       commands = []
       output_paths = []
+      mark_proven(tree["Stmts"]) unless script
       collect(tree, commands, output_paths, "")
       commands =
         commands.map do |command|
           inner = innermost(command)
           inner.script = script
           inner.scope = command.scope
+          inner.proven = command.proven
           inner
         end
       inline =
@@ -380,6 +383,7 @@ module AgentHooks
             inner.commands.each do |nested|
               nested.wrapper = "devenv" if command.wrapper == "devenv"
               nested.scope = "#{command.scope}inline-#{index}/#{nested.scope}"
+              nested.proven = false unless command.proven
             end
             inner
           end
@@ -393,6 +397,27 @@ module AgentHooks
               inline.filter_map(&:error)
           ).first
       )
+    end
+
+    # Marks each call that must have succeeded for the statements to succeed.
+    def self.mark_proven(statements)
+      last = Array(statements).last
+      return if last.nil? || last["Negated"] || last["Background"]
+
+      command = last["Cmd"]
+      return unless command
+
+      case command["Type"]
+      when "CallExpr"
+        command["Proven"] = true
+      when "Subshell", "Block"
+        mark_proven(command["Stmts"])
+      when "BinaryCmd"
+        if command["Op"] == "&&"
+          mark_proven([command["X"]])
+          mark_proven([command["Y"]])
+        end
+      end
     end
 
     def self.innermost(command)
@@ -469,7 +494,8 @@ module AgentHooks
       Invocation.new(
         words: parts.map { |part| text(part) },
         dynamic: parts.map { |part| dynamic?(part) },
-        scope: scope
+        scope: scope,
+        proven: node["Proven"]
       )
     end
 
@@ -522,6 +548,7 @@ module AgentHooks
     private_class_method :entered,
                          :expand_alias,
                          :parse_source,
+                         :mark_proven,
                          :innermost,
                          :with_scripts,
                          :script_path,

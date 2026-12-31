@@ -602,6 +602,72 @@ module AgentHooks
       assert_empty devenv_log
     end
 
+    {
+      "with a marker" => "devenv down && echo agent-ok",
+      "after a cd" => "cd . && devenv down",
+      "in a subshell" => "git status; (devenv down)",
+      "in an inline shell script" => "bash -c 'devenv down'",
+      "through devenv shell" => "devenv shell -- devenv down"
+    }.each do |form, command|
+      define_method("test_a_proven_stop_#{form}_clears_the_lease") do
+        root = managed_root
+        observe("one", root, at: 1)
+        post("one", root, command, at: 2)
+        finish("one", at: 3)
+
+        assert_empty devenv_log
+      end
+    end
+
+    {
+      "piped into tail" => "devenv down 2>&1 | tail -5",
+      "before another command" => "devenv down; git status",
+      "with failure ignored" => "devenv down || true",
+      "with failure expected" => "! devenv down",
+      "in the background" => "devenv down &",
+      "inside a condition" => "if devenv down; then git status; fi",
+      "in a masked inline script" => "bash -c 'devenv down' | tail -5"
+    }.each do |form, command|
+      define_method("test_an_unproven_stop_#{form}_keeps_the_lease") do
+        root = managed_root
+        observe("one", root, at: 1)
+        post("one", root, command, at: 2)
+        finish("one", at: 3)
+
+        assert_equal ["#{root} down"], devenv_log
+      end
+    end
+
+    def test_a_stop_inside_a_script_keeps_the_lease
+      root = managed_root
+      File.write("#{root}/devenv-stop.sh", "devenv down\n")
+      observe("one", root, at: 1)
+      post("one", root, "./devenv-stop.sh", at: 2)
+      finish("one", at: 3)
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
+    def test_a_stop_in_a_background_tool_call_keeps_the_lease
+      root = managed_root
+      observe("one", root, at: 1)
+      run_worktree_source(
+        {
+          hook_event_name: "PostToolUse",
+          session_id: "one",
+          cwd: root,
+          tool_input: {
+            command: "devenv down",
+            run_in_background: true
+          }
+        },
+        now: 2
+      )
+      finish("one", at: 3)
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
     def test_stopping_processes_leaves_the_process_manager_for_cleanup
       root = managed_root
       observe("one", root, at: 1)
