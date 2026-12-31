@@ -239,7 +239,11 @@ module AgentHooks
         end
 
         def self.commit_decision(context, command)
-          return unless command.git_arguments.include?("--no-verify")
+          skips =
+            command.git_arguments.any? do |argument|
+              argument == "--no-verify" || argument.match?(/\A-[^-CFScmtu]*n/)
+            end
+          return unless skips
 
           Policies.blocked(
             context,

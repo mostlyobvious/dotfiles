@@ -157,7 +157,7 @@ recorded in `blocks.jsonl`.
    - reject an MR description passed inline to `glab mr create` or `update`,
      branch switching inside a linked worktree (`git checkout <ref> -- <paths>`
      still restores files, and `--ours` or `--theirs` still resolves a
-     conflict), commits with `--no-verify`, and force pushes;
+     conflict), commits with `--no-verify` or `-n`, and force pushes;
    - require approval to delete remote branches, to push `main` or `master`,
      and to discard work: a hard reset, `git checkout .`, `git restore .`
      (also as `./` or `:/`), or a forced `git checkout` or `git switch`

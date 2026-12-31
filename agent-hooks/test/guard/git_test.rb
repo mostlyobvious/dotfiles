@@ -59,12 +59,21 @@ module AgentHooks
       assert_equal [0, ""], call("glab mr view 42 --description")
     end
 
-    def test_commit_cannot_skip_hooks
-      command = "git commit --no-verify -F /tmp/message"
-      reason =
-        "skips commit hooks with --no-verify. Fix what the hooks report, then commit again."
+    {
+      "the long option" => "git commit --no-verify -F /tmp/message",
+      "the short option" => "git commit -n -F /tmp/message",
+      "combined short options" => "git commit -anF /tmp/message"
+    }.each do |form, command|
+      define_method("test_commit_cannot_skip_hooks_with_#{form}") do
+        reason =
+          "skips commit hooks with --no-verify. Fix what the hooks report, then commit again."
 
-      assert_equal policy_blocked(command, reason), call(command)
+        assert_equal policy_blocked(command, reason), call(command)
+      end
+    end
+
+    def test_an_attached_option_value_with_an_n_does_not_skip_hooks
+      assert_equal [0, ""], call("git commit --no-edit -uno")
     end
 
     def test_noncommit_no_verify_option_is_allowed
