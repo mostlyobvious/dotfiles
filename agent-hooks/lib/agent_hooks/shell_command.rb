@@ -420,20 +420,20 @@ module AgentHooks
     # Marks each call that must have succeeded for the statements to succeed.
     def self.mark_proven(statements)
       last = Array(statements).last
-      return if last.nil? || last["Negated"] || last["Background"]
+      return if last.nil? || last.key?("Negated") || last.key?("Background")
 
       command = last["Cmd"]
       return unless command
 
-      case command["Type"]
+      case command.fetch("Type")
       when "CallExpr"
         command["Proven"] = true
       when "Subshell", "Block"
-        mark_proven(command["Stmts"])
+        mark_proven(command.fetch("Stmts"))
       when "BinaryCmd"
-        if command["Op"] == "&&"
-          mark_proven([command["X"]])
-          mark_proven([command["Y"]])
+        if command.fetch("Op") == "&&"
+          mark_proven([command.fetch("X")])
+          mark_proven([command.fetch("Y")])
         end
       end
     end
@@ -513,7 +513,7 @@ module AgentHooks
         words: parts.map { |part| text(part) },
         dynamic: parts.map { |part| dynamic?(part) },
         scope: scope,
-        proven: node["Proven"]
+        proven: node.key?("Proven")
       )
     end
 

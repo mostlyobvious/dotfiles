@@ -581,7 +581,7 @@ module AgentHooks
             end
 
             root = GitRepository.current(directory).root
-            if root.empty? || root != File.realpath(directory)
+            if root.empty? || !root.eql?(File.realpath(directory))
               DEVENV_ROOT_MESSAGE
             elsif started.include?(root) && !owned_by_another?(context, root)
               DEVENV_RUNNING_MESSAGE
