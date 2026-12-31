@@ -2,6 +2,19 @@
   system = {
     imports = [
       ../modules/profiles/darwin-system.nix
+      (
+        { pkgs, ... }:
+        {
+          environment.systemPackages = [
+            (pkgs.writeShellApplication {
+              name = "codex";
+              text = ''
+                exec /Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex "$@"
+              '';
+            })
+          ];
+        }
+      )
     ];
 
     homebrew = {
