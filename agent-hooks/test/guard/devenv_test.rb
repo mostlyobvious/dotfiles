@@ -7,20 +7,36 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.observe"
     cover "AgentHooks::Guard::Facts.devenv_roots"
 
-    def test_only_the_last_owner_can_stop_services
-      with_worktree do |root, home|
-        stop = -> do
-          call("devenv down", cwd: root, home: home, session_id: "one")
-        end
+    {
+      "a_co_owner" => %w[one two],
+      "a_non_owner" => %w[two]
+    }.each do |caller, owners|
+      define_method("test_#{caller}_cannot_stop_services") do
+        with_worktree do |root, home|
+          service_owners(home, root, *owners)
 
-        service_owners(home, root, "one", "two")
-        message =
-          "BLOCKED: another session owns services in #{File.realpath(root)}.\n"
-        assert_equal [2, message], stop.call
-        service_owners(home, root, "two")
-        assert_equal 2, stop.call.first
+          assert_equal(
+            [
+              2,
+              "BLOCKED: another session owns services in #{File.realpath(root)}.\n"
+            ],
+            call("devenv down", cwd: root, home: home, session_id: "one")
+          )
+        end
+      end
+    end
+
+    def test_the_last_owner_can_stop_services
+      with_worktree do |root, home|
         service_owners(home, root, "one")
-        assert_equal [0, ""], stop.call
+
+        assert_equal [0, ""],
+                     call(
+                       "devenv down",
+                       cwd: root,
+                       home: home,
+                       session_id: "one"
+                     )
       end
     end
 

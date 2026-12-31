@@ -84,17 +84,21 @@ module AgentHooks
       end
     end
 
-    def test_removal_checks_relative_and_home_paths_after_earlier_commands
-      with_backend_worktree do |feature, home|
-        hold_services(home, feature)
-        main = "#{home}/Code/backend"
-        [
-          "git status && git worktree remove ../worktrees/backend/feature",
-          "git worktree remove -h; git worktree remove ~/Code/worktrees/backend/feature",
-          "git worktree remove feature --force"
-        ].each do |command|
-          status, message = call(command, cwd: main, home: home)
-          assert_equal 2, status, command
+    {
+      "by_a_relative_path_after_another_command" =>
+        "git status && git worktree remove ../worktrees/backend/feature",
+      "by_a_home_path_after_a_help_request" =>
+        "git worktree remove -h; git worktree remove ~/Code/worktrees/backend/feature",
+      "by_name_before_an_option" => "git worktree remove feature --force"
+    }.each do |form, command|
+      define_method("test_removal_#{form}_finds_the_lease") do
+        with_backend_worktree do |feature, home|
+          hold_services(home, feature)
+
+          status, message =
+            call(command, cwd: "#{home}/Code/backend", home: home)
+
+          assert_equal 2, status
           assert_includes message, "would remove #{feature}"
         end
       end
@@ -116,13 +120,14 @@ module AgentHooks
       end
     end
 
-    def test_a_lease_allows_locking_the_worktree_and_removing_a_remote
-      with_backend_worktree do |feature, home|
-        hold_services(home, feature)
-        [
-          "git worktree lock feature",
-          "git remote remove feature"
-        ].each do |command|
+    {
+      "locking_the_worktree" => "git worktree lock feature",
+      "removing_a_remote_with_its_name" => "git remote remove feature"
+    }.each do |action, command|
+      define_method("test_a_lease_allows_#{action}") do
+        with_backend_worktree do |feature, home|
+          hold_services(home, feature)
+
           assert_equal [0, ""],
                        call(command, cwd: "#{home}/Code/backend", home: home)
         end

@@ -398,9 +398,16 @@ module AgentHooks
       assert_equal ["#{root} down"], devenv_log
     end
 
-    def test_codex_requires_confirmation_before_claiming_services
+    def test_codex_claims_no_services_without_a_result
       root = managed_root
       post("one", root, "devenv up -d", host: "codex")
+      finish("one")
+
+      assert_empty devenv_log
+    end
+
+    def test_codex_claims_no_services_when_the_result_is_text
+      root = managed_root
       post("one", root, "devenv up -d", host: "codex", success: "false")
       finish("one")
 
