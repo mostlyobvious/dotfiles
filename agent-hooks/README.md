@@ -215,7 +215,8 @@ recorded in `blocks.jsonl`.
      directory belongs to a `pyproject.toml` or `uv.lock` project; a script passed
      to `sh -c` or `bash -c` inside `devenv shell --` counts as wrapped;
    - devenv services start detached from the worktree root, once per session
-     and worktree until `devenv down`;
+     and worktree until `devenv down`; while another session holds a lease,
+     a session may repeat `devenv up -d` to recover crashed services;
    - `devenv down` and `devenv processes stop` need every lease on the
      worktree's services to belong to the calling session;
 7. (`change-writing`) require the change-writing skill before commits, MR/PR publication,

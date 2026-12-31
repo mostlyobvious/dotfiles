@@ -280,6 +280,21 @@ module AgentHooks
       end
     end
 
+    def test_a_shared_worktree_can_start_crashed_services_again
+      with_session_worktree do |root, home, session|
+        ran(home, session, root, "devenv up -d")
+        service_owners(home, root, session, "two")
+
+        assert_equal [0, ""],
+                     call(
+                       "devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
     def test_another_session_starts_its_own_devenv
       with_session_worktree do |root, home, session|
         ran(home, session, root, "devenv up -d")

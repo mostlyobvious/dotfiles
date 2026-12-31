@@ -556,7 +556,7 @@ module AgentHooks
                    protected_python_checkout?(context.home, directory)
                 MAIN_CHECKOUT_UV_MESSAGE
               elsif directory.start_with?(worktrees)
-                worktree_message(command, started)
+                worktree_message(context, command, started)
               end
             return Decision.new(status: 2, message: message) if message
           end
@@ -571,7 +571,7 @@ module AgentHooks
           )
         end
 
-        def self.worktree_message(command, started)
+        def self.worktree_message(context, command, started)
           directory = command.directory
           if python_project_command?(command)
             PYTHON_DEVENV_MESSAGE if python_project?(directory)
@@ -583,7 +583,7 @@ module AgentHooks
             root = GitRepository.current(directory).root
             if root.empty? || root != File.realpath(directory)
               DEVENV_ROOT_MESSAGE
-            elsif started.include?(root)
+            elsif started.include?(root) && !owned_by_another?(context, root)
               DEVENV_RUNNING_MESSAGE
             end
           end
