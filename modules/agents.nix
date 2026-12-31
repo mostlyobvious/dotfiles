@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   purposeBuiltTools = [
@@ -145,6 +150,12 @@ in
 {
   programs.claude-code.context = instructions claude;
   programs.pi-coding-agent.context = instructions claude;
+  home.activation.codexReviewer = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    run ${
+      (import ../packages/codex-reviewer.nix { inherit pkgs; }).configure
+    } "$HOME/.codex/config.toml"
+  '';
+
   programs.codex = {
     enable = true;
     package = null;

@@ -20,7 +20,7 @@ inputs, and `devenv.lock` pins them.
 
 Outputs mirror the tree: `outputs.<host>.system` and
 `outputs.<host>.homes.<user>`. `devenv build` builds each of them along with
-`outputs.checks`: nixfmt, deadnix, the agent-hooks tests, the
+`outputs.checks`: nixfmt, deadnix, the agent-hooks tests, the Codex reviewer check, the
 `change-writing` Vale checks, and a check that keeps private material out of
 the merge-request writing evals.
 
@@ -41,9 +41,15 @@ invoking user directly, other accounts via `sudo -u`).
 ## Codex
 
 Install Codex separately. `rebuild` writes `~/.codex/AGENTS.md` and links
-each skill under `~/.agents/skills/`. It leaves your Codex settings and
-hooks alone. The shared command guards and automatic worktree cleanup
-run only in Claude Code and pi.
+each skill under `~/.agents/skills/`. The shared command guards and automatic
+worktree cleanup run only in Claude Code and pi.
+
+Each rebuild sets `approval_policy` to `on-request` and `approvals_reviewer`
+to `auto_review` in `~/.codex/config.toml`. It replaces `auto_review.policy`
+with the [pinned OpenAI policy](packages/codex-reviewer.nix) followed by
+[the Git and publishing rules](config/codex/review-policy.md). Other
+settings and hooks stay in place. The reviewer sees only actions that
+require approval. Managed policy takes precedence.
 
 In a trusted checkout, `codex mcp get devenv` shows the server declared
 in `.codex/config.toml`.

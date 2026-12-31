@@ -151,6 +151,7 @@ in
     }) hosts
     // {
       checks = {
+        codex-reviewer = (import ./packages/codex-reviewer.nix { inherit pkgs; }).check;
         nixfmt = pkgs.runCommand "nixfmt-check" { nativeBuildInputs = [ pkgs.nixfmt ]; } ''
           find ${nixSource} -name '*.nix' -print0 | xargs -0 nixfmt --check
           touch $out
