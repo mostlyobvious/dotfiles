@@ -174,7 +174,7 @@ in
               export LC_ALL=C.UTF-8
               export RUBYOPT=-W0
 
-              node --test ${./config/pi}/test/*.test.mjs
+              node --test ${./config/pi}/test/*.test.mjs ${./workflows}/test/*.test.mjs
               stree check bin/* $(find lib test -type f -name '*.rb' | sort)
               ruby -Itest -Ilib -e 'Dir["test/**/*_test.rb"].sort.each { |file| require File.expand_path(file) }'
               AGENT_GUARD=${lib.getExe agentGuard} ruby -Itest -e 'Dir["test/agent_guard*_test.rb"].sort.each { |file| require File.expand_path(file) }'

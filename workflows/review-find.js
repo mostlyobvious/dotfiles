@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-find',
-  description: 'Run the named code reviews on a branch, then keep only findings backed by evidence',
-  whenToUse: 'Rounds 1 and 2 of the review-pipeline skill; args: { reviews: ["design"] or ["cc", "tests"], base, scope, intent, effort }',
+  description: 'Run the named code reviews in scope, then keep only findings backed by evidence',
+  whenToUse: 'Shared review rounds: review-wt requires local: true and scope, review-pr requires base; args: { reviews: ["design"] or ["cc", "tests"], local, base, scope, intent, effort }',
   phases: [
     { title: 'Review', detail: 'one agent per review skill' },
     { title: 'Check', detail: 'one skeptic per review drops unbacked findings' },
@@ -9,12 +9,17 @@ export const meta = {
 }
 
 const REVIEWS = [
-  { key: 'design', skill: 'codebase-design', focus: 'module depth, seams and interfaces in the changed code' },
-  { key: 'cc', skill: 'review-cc', focus: 'correctness and consistency of the changed code', effort: 'high' },
-  { key: 'tests', skill: 'test-design', focus: 'design of the tests the branch adds or changes' },
+  { key: 'design', skill: 'codebase-design', focus: 'module depth, seams and interfaces' },
+  { key: 'cc', skill: 'review-cc', focus: 'correctness and consistency', effort: 'high' },
+  { key: 'tests', skill: 'test-design', focus: 'design of the tests in scope' },
 ].filter(review => (args?.reviews ?? []).includes(review.key))
 
 if (REVIEWS.length === 0) throw new Error('args.reviews names none of: design, cc, tests')
+
+const local = args.local === true
+const base = local ? null : args.base
+if (local && !args.scope) throw new Error('review-wt requires a scope')
+if (!local && !base) throw new Error('review-pr requires a base')
 
 const FINDING = {
   type: 'object',
@@ -24,14 +29,17 @@ const FINDING = {
     line: { type: 'integer' },
     title: { type: 'string', maxLength: 60, description: 'Plain-language label' },
     problem: { type: 'string', maxLength: 280, description: 'One sentence: what breaks or costs, under which condition' },
-    origin: { type: 'string', enum: ['introduced', 'pre_existing'], description: 'Whether the branch adds or worsens the problem, or it was there before' },
     failure_scenario: { type: 'string', maxLength: 200, description: 'For a bug, one sentence: concrete input or state → wrong output, error, or crash' },
     expected: { type: 'string', maxLength: 120, description: 'For a bug: what the same input or state produces once fixed' },
     rule: { type: 'string', maxLength: 300, description: 'For a rule break: the instruction-file rule, quoted word for word' },
     fix: { type: 'string', maxLength: 160, description: 'One sentence: the smallest change that resolves it' },
     evidence: { type: 'string', maxLength: 300, description: 'The command, test, or file:line that shows the problem; name it, do not narrate it' },
   },
-  required: ['severity', 'file', 'title', 'problem', 'origin', 'fix', 'evidence'],
+  required: ['severity', 'file', 'title', 'problem', 'fix', 'evidence'],
+}
+if (base) {
+  FINDING.properties.origin = { type: 'string', enum: ['introduced', 'pre_existing'] }
+  FINDING.required.push('origin')
 }
 
 const FINDINGS = {
@@ -40,17 +48,21 @@ const FINDINGS = {
   required: ['findings'],
 }
 
-const scope = `the changes on the current branch against ${args?.base ?? 'its target branch'}` +
-  (args?.scope ? `, limited to ${args.scope}` : '')
+const scope = base
+  ? `the changes on the current branch against ${base}` + (args.scope ? `, limited to ${args.scope}` : '')
+  : `the current workspace: ${args.scope}`
+const classify = base
+  ? `Mark each finding introduced when the branch adds or worsens it, pre_existing when \`git show ${base}:<file>\` already has it. `
+  : 'Review the current files directly, including untracked files in scope. '
 
-const intent = args?.intent
+const intent = base && args.intent
   ? `\n\nThe merge request description states the author's intent:\n\n${args.intent}\n\n` +
     `Keep a finding that contradicts a decision this description states only when it names what that decision breaks.`
   : ''
 
 const limits = ` Skip mutation testing, the full test suite and CI logs; the pipeline runs them once at the end. ` +
   `Run project commands through \`devenv shell --\` when the repository has devenv.nix. ` +
-  `Change no tracked files; leave tool caches such as mutants/ in place. ` +
+  `Leave tracked and untracked files and the index untouched; leave tool caches such as mutants/ in place. ` +
   `A report with a field over its maxLength is rejected, so aim a fifth under each field's maxLength.`
 
 const results = await pipeline(
@@ -59,9 +71,7 @@ const results = await pipeline(
     `Read ~/.claude/skills/${review.skill}/SKILL.md and follow it yourself, without the Skill tool, to review ${scope}, ` +
     `focusing on ${review.focus}.` + limits + ` Return every finding the skill reports, ` +
     `each with the file:line or command output that shows it; write and run no probe scripts, a checker replays each finding next. ` +
-    `Mark each finding introduced when the branch adds or worsens it, pre_existing when ` +
-    `\`git show ${args?.base ?? 'the base'}:<file>\` already has it. Give every bug a ` +
-    `failure_scenario and its expected result, and every instruction-file break its quoted rule.` +
+    classify + `Give every bug a failure_scenario and its expected result, and every instruction-file break its quoted rule.` +
     intent,
     { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS, effort: args?.effort ?? review.effort },
   ),
@@ -71,7 +81,7 @@ const results = await pipeline(
     `Keep a finding only when your check confirms it; rewrite its evidence to name that check. ` +
     `For a bug, the check replays its failure_scenario; drop a bug without one. ` +
     `For a rule break, confirm the quoted rule appears in the instruction file. ` +
-    `Correct origin by comparing with the base version of the file. ` +
+    (base ? `Correct origin by comparing with the base version of the file. ` : '') +
     `Drop findings that are style preference without a named cost.` + limits +
     intent + `\n\n` +
     JSON.stringify(found.findings, null, 2),

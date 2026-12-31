@@ -45,7 +45,7 @@ When writing tests, apply the principles below. For a review or requested refact
 
 ## Review procedure
 
-Review the named tests or the tests changed against the target branch. Change tests only when asked to refactor them.
+Review tests in the caller's scope. For a branch review, default to tests changed against the target branch. Change tests only when asked to refactor them.
 
 1. Establish the scope and the command that runs it. Run the scoped tests before reviewing so existing failures stay separate from findings.
 2. Read each test and the production interface it exercises. Judge what behaviour the test protects, not only how the test is written.
