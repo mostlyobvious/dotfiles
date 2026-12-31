@@ -325,8 +325,8 @@ events and coordinates focused internal modules:
   and creates or reuses the named branch under
   `~/Code/worktrees/<repository>/<name>`.
 - [`Devenv`](lib/agent_hooks/worktree/devenv.rb) recognizes successful
-  `devenv up` and `devenv processes up` commands with the guard's shell parser
-  and stops services with `devenv down`.
+  `devenv up` and `devenv down` commands, including their `devenv processes`
+  forms, with the guard's shell parser and stops services with `devenv down`.
 - [`LeaseDecider`](lib/agent_hooks/worktree/lease_decider.rb) decides ownership
   transitions without reading files or running commands.
 - [`Presence`](lib/agent_hooks/worktree/presence.rb) records the managed
@@ -346,6 +346,8 @@ claim lease for session + worktree
         │
         ├── activity or heartbeat ──► refresh lease
         │
+        ├── last owner's devenv down ► remove lease
+        │
         └── session end / expiry ───► release lease
                                            │
                                   last owner released?
@@ -359,6 +361,12 @@ services only after all leases disappear. This prevents one session from
 stopping services still used by another. Activity refreshes existing leases;
 leases expire after seven days so an interrupted session cannot retain services
 forever.
+
+The guard blocks an explicit `devenv down` while another session holds a lease.
+The last owner's stop removes the lease when the tool call's exit status proves
+it succeeded, as after `devenv down` or `devenv down && echo agent-ok`. After
+`devenv down | tail -5` the lease stays, and session end runs `devenv down`
+again.
 
 State lives at `$XDG_STATE_HOME/agent-worktree/state.json`, or
 `~/.local/state/agent-worktree/state.json` when `XDG_STATE_HOME` is unset.
