@@ -69,8 +69,9 @@ Review the project Stop hook in `/hooks` too. Claude Code, Pi and Codex
 run `config/check-project` at the end of a turn in a trusted checkout.
 A failed build asks the agent for one more turn.
 
-In a trusted checkout, `codex mcp get devenv` shows the server declared
-in `.codex/config.toml`.
+In a trusted checkout, `codex mcp get devenv` and `pi mcp list` show the
+project server from `.codex/config.toml` and `.pi/mcp.json` respectively.
+Pi's project entry takes precedence over a disabled user entry.
 
 ## Bootstrap fresh Mac
 

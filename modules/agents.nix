@@ -134,7 +134,7 @@ let
 
     - Purpose-built profile commands on this host: ${availableToolList}.
     - Before writing an ad hoc validator in a general-purpose language, use a purpose-built profile or repository command when one fits.
-    - For navigating Ruby and Python code, use available LSP tools to jump to definitions, find references, and list document symbols before falling back to `rg`.
+    - For Ruby and Python, prefer language server tools for definitions, references and document symbols. Use `rg` when the session lacks those tools or the server cannot answer.
     - Fish is the login shell; prefer Fish for standalone scripts. Write commands for me to run in Fish too: pass multi-line input from a file with `< file`, since Fish has no heredocs.
 
     ## Working method
