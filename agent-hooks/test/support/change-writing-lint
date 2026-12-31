@@ -1,0 +1,10 @@
+#!/bin/sh
+dir=${0%/*}
+printf 'arguments:%s\n' "$*" > "$dir/record"
+if [ "$#" -eq 0 ]; then cat >> "$dir/record"; fi
+if [ -f "$dir/error" ]; then
+  cat "$dir/error" >&2
+  exit 2
+fi
+cat "$dir/alerts"
+test ! -s "$dir/alerts"

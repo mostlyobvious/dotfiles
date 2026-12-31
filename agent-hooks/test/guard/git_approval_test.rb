@@ -437,20 +437,6 @@ module AgentHooks
     def with_changed_file(staged: false)
       with_repositories do |backend, home|
         path = "#{backend}/tracked"
-        File.write(path, "original\n")
-        git("-C", backend, "add", "tracked")
-        git(
-          "-C",
-          backend,
-          "-c",
-          "user.name=Agent",
-          "-c",
-          "user.email=agent@example.com",
-          "commit",
-          "--quiet",
-          "-m",
-          "Track file"
-        )
         File.write(path, "changed\n")
         git("-C", backend, "add", "tracked") if staged
         yield backend, home

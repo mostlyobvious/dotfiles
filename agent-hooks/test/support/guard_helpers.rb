@@ -252,25 +252,18 @@ module AgentHooks
 
     def with_linter(reporting: nil, failing_with: nil)
       Dir.mktmpdir do |bin|
-        record = "#{bin}/record"
-        output =
-          if failing_with
-            "echo '#{failing_with}' >&2; exit 2"
-          else
-            lines =
-              reporting.flat_map do |file, alerts|
-                alerts.map { |alert| "#{file}:#{alert}\n" }
-              end
-            "printf '%s' '#{lines.join}'; #{lines.empty? ? "" : "exit 1"}"
-          end
         lint = "#{bin}/change-writing-lint"
-        File.write(
-          lint,
-          "#!/bin/sh\nprintf 'arguments:%s\\n' \"$*\" > #{record}\n" \
-            "[ \"$#\" -eq 0 ] && cat >> #{record}\n#{output}\n"
-        )
-        File.chmod(0o755, lint)
-        yield lint, record
+        File.symlink("#{__dir__}/change-writing-lint", lint)
+        if failing_with
+          File.write("#{bin}/error", failing_with)
+        else
+          File.open("#{bin}/alerts", "w") do |output|
+            reporting.each do |file, alerts|
+              alerts.each { |alert| output.puts("#{file}:#{alert}") }
+            end
+          end
+        end
+        yield lint, "#{bin}/record"
       end
     end
 
