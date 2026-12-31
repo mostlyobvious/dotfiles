@@ -90,6 +90,41 @@ module AgentHooks
     end
 
     {
+      "git restore ./" => "git restore \\.",
+      "git restore :/" => "git restore \\.",
+      "git checkout ./" => "git checkout \\.",
+      "git checkout HEAD -- :/" => "git checkout \\.",
+      "git checkout -f" => "git checkout -f",
+      "git checkout --force main" => "git checkout -f",
+      "git switch -f main" => "git switch -f",
+      "git switch --discard-changes main" => "git switch -f"
+    }.each do |command, pattern|
+      define_method("test_tracked_change_requires_go_for_#{command}") do
+        with_changed_file do |backend, home|
+          assert_equal needs_go(
+                         command,
+                         "matches dangerous pattern '#{pattern}'."
+                       ),
+                       call(command, cwd: backend, home: home)
+        end
+      end
+    end
+
+    ["git checkout -f", "git switch -f main"].each do |command|
+      define_method("test_clean_worktree_allows_#{command}") do
+        with_repositories do |backend, home|
+          assert_equal [0, ""], call(command, cwd: backend, home: home)
+        end
+      end
+    end
+
+    def test_a_branch_switch_that_keeps_changes_needs_no_go
+      with_changed_file do |backend, home|
+        assert_equal [0, ""], call("git switch main", cwd: backend, home: home)
+      end
+    end
+
+    {
       "long" => "git restore --staged .",
       "short" => "git restore -S ."
     }.each do |name, command|
@@ -432,6 +467,7 @@ module AgentHooks
       "hard reset" => ["git reset --hard HEAD~1", "git reset --hard"],
       "clean directories" => ["git clean -fd", "git clean -fd"],
       "clean files" => ["git clean -f", "git clean -f"],
+      "clean by the long option" => ["git clean --force -d", "git clean -f"],
       "checkout all" => ["git checkout .", "git checkout \\."],
       "restore all" => ["git restore .", "git restore \\."],
       "nested reset" => ["tool reset --hard", "reset --hard"]

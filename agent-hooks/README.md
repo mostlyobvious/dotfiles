@@ -159,7 +159,8 @@ recorded in `blocks.jsonl`.
      still restores files, and `--ours` or `--theirs` still resolves a
      conflict), commits with `--no-verify`, and force pushes;
    - require approval to delete remote branches, to push `main` or `master`,
-     and to discard work: a hard reset, `git checkout .`, or `git restore .`
+     and to discard work: a hard reset, `git checkout .`, `git restore .`
+     (also as `./` or `:/`), or a forced `git checkout` or `git switch`
      needs it only when Git reports tracked index or worktree changes, `git
      restore --staged .` without `--worktree` only unstages and needs none,
      and a forced `git clean` always needs it;

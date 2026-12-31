@@ -186,6 +186,7 @@ module AgentHooks
       end
 
       module Git
+        EVERYTHING = %w[. ./ :/].freeze
         PUSH_VALUE_OPTIONS = %w[
           -o
           --push-option
@@ -300,9 +301,7 @@ module AgentHooks
                 "git reset --hard"
               end
             when "clean"
-              if command.git_arguments.any? { |argument|
-                   argument.match?(/\A-[^-]*f/)
-                 }
+              if forced?(command.git_arguments)
                 if command.git_arguments.include?("-fd")
                   "git clean -fd"
                 else
@@ -310,16 +309,24 @@ module AgentHooks
                 end
               end
             when "checkout"
-              if command.git_arguments.include?(".") &&
+              everything = command.git_arguments.intersect?(EVERYTHING)
+              if (everything || forced?(command.git_arguments)) &&
                    GitRepository.tracked_changes?(command.directory)
-                "git checkout \\."
+                everything ? "git checkout \\." : "git checkout -f"
+              end
+            when "switch"
+              arguments = command.git_arguments
+              if (
+                   forced?(arguments) || arguments.include?("--discard-changes")
+                 ) && GitRepository.tracked_changes?(command.directory)
+                "git switch -f"
               end
             when "restore"
               arguments = command.git_arguments
               unstages_only =
                 (arguments & %w[--staged -S]).any? &&
                   (arguments & %w[--worktree -W]).empty?
-              if arguments.include?(".") && !unstages_only &&
+              if arguments.intersect?(EVERYTHING) && !unstages_only &&
                    GitRepository.tracked_changes?(command.directory)
                 "git restore \\."
               end
@@ -336,6 +343,12 @@ module AgentHooks
             "matches dangerous pattern '#{label}'.",
             proactive: hard_reset
           )
+        end
+
+        def self.forced?(arguments)
+          arguments.any? do |argument|
+            argument == "--force" || argument.match?(/\A-[^-]*f/)
+          end
         end
 
         def self.push_positionals(arguments)
@@ -379,11 +392,12 @@ module AgentHooks
                              :commit_decision,
                              :push_decision,
                              :discard_decision,
+                             :forced?,
                              :push_positionals,
                              :protected_branch,
                              :chattermill_main?,
                              :linked_worktree?
-        private_constant :PUSH_VALUE_OPTIONS
+        private_constant :PUSH_VALUE_OPTIONS, :EVERYTHING
       end
 
       module ShellEdit
