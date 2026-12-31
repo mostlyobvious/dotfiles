@@ -25,7 +25,7 @@ Ask which findings to fix with AskUserQuestion:
 
 ## Fix
 
-Before delegating or applying local fixes, choose the checkout under the shared worktree rules. Stay in the reviewed checkout when those rules permit it, including for `~/Code/dotfiles`. Otherwise, for a clean checkout, enter a linked worktree at the reviewed commit and verify `HEAD` before continuing there. If the reviewed files include local edits or the commit differs, stop and ask where to apply the fixes. Leave the original edits in place.
+Before delegating or applying local fixes, choose the checkout under the shared worktree rules. Stay in the reviewed checkout when those rules permit it. Otherwise, for a clean checkout, enter a linked worktree at the reviewed commit and verify `HEAD` before continuing there. If the reviewed files include local edits or the commit differs, stop and ask where to apply the fixes. Leave the original edits in place.
 
 Run `review-fix` with `args: { findings, note, effort }`, adding `local: true` only in local mode. Pass the chosen findings exactly as returned. Keep one outcome per finding for the final report.
 

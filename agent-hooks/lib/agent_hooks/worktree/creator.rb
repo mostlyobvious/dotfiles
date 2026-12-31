@@ -8,7 +8,6 @@ module AgentHooks
         name = event.fetch("name")
         cwd = event.fetch("cwd")
         pi = event.key?("host")
-        tool = pi ? "enter_worktree" : "EnterWorktree"
         retry_instruction =
           if pi
             "run enter_worktree again"
@@ -44,15 +43,6 @@ module AgentHooks
         end
 
         main_root = File.dirname(common_dir)
-        if main_root == "#{home}/Code/dotfiles"
-          return(
-            fail_with(
-              "dotfiles is edited in its main checkout, never in a linked worktree. Continue in #{home}/Code/dotfiles without #{tool}.",
-              err
-            )
-          )
-        end
-
         slug = name.gsub(/[^[:alnum:]._-]/, "-")
         destination =
           "#{home}/Code/worktrees/#{File.basename(main_root)}/#{slug}"

@@ -359,7 +359,7 @@ repository's worktrees are listed, because a Ghostty split starts in the main
 checkout the agent started from. Outside any repository, every target is
 listed. A non-null `root` skips the
 session lookup and targets that directory's repository root, which opens
-checkouts no session works in, such as `dotfiles`.
+checkouts no session works in.
 
 The socket name is the first 16 hexadecimal digits of the root's SHA-256, kept
 short because macOS limits socket paths to 104 bytes. `ae` attaches a second
@@ -412,7 +412,6 @@ Worktree creation follows these rules:
 - Resolve the main checkout through Git's common directory instead of assuming
   the current directory is the main checkout. When the session's managed
   worktree was removed, use `~/Code/<repository>` from its path.
-- Keep the `dotfiles` repository in its main checkout.
 - Start new branches from `origin/HEAD` when available, falling back to `HEAD`.
 - Attach an existing local branch instead of trying to recreate it.
 - Check out a branch that exists only as `origin/<name>` as a local branch

@@ -117,48 +117,6 @@ module AgentHooks
                    git_log.last
     end
 
-    def test_dotfiles_worktree_is_rejected
-      main = "#{@home}/Code/dotfiles"
-      FileUtils.mkdir_p("#{main}/.git")
-
-      result =
-        run_worktree_source(
-          { hook_event_name: "WorktreeCreate", name: "feature", cwd: main },
-          "GIT_COMMON_DIR" => "#{main}/.git"
-        )
-
-      assert_equal(
-        {
-          status: 1,
-          stdout: "",
-          stderr:
-            "dotfiles is edited in its main checkout, never in a linked worktree. Continue in #{@home}/Code/dotfiles without EnterWorktree.\n"
-        },
-        result
-      )
-    end
-
-    def test_pi_dotfiles_error_names_its_available_tool
-      main = "#{@home}/Code/dotfiles"
-      FileUtils.mkdir_p("#{main}/.git")
-
-      result =
-        run_worktree_source(
-          {
-            hook_event_name: "WorktreeCreate",
-            host: "pi",
-            name: "feature",
-            cwd: main
-          },
-          "GIT_COMMON_DIR" => "#{main}/.git"
-        )
-
-      assert_equal(
-        "dotfiles is edited in its main checkout, never in a linked worktree. Continue in #{@home}/Code/dotfiles without enter_worktree.\n",
-        result[:stderr]
-      )
-    end
-
     def test_missing_repository_is_reported_without_git_noise
       result = nil
       process_output =
