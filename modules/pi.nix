@@ -26,7 +26,6 @@ in
         "npm:@jordyvanvorselen/pi-claude-hooks@0.1.2"
         "git:github.com/code-yeongyu/pi-lsp-client@v0.2.0"
       ];
-      extensions = [ "extensions" ];
       theme = "dawnfox/duskfox";
       quietStartup = true;
     };

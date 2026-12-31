@@ -99,7 +99,7 @@ in
     exec = ''
       stale=0
       for source in "$DEVENV_ROOT"/skills/*/SKILL.md; do
-        for directory in "$HOME/.claude/skills" "$HOME/.pi/agent/skills" "$HOME/.agents/skills"; do
+        for directory in "$HOME/.claude/skills" "$HOME/.agents/skills"; do
           installed="$directory/''${source#"$DEVENV_ROOT/skills/"}"
           if ! [[ "$installed" -ef "$source" && -r "$installed" ]]; then
             echo "Missing or stale skill: $installed"

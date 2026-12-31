@@ -110,8 +110,7 @@ module AgentHooks
         return
       end
 
-      root = event["host"] == "codex" ? ".agents" : ".claude"
-      directory = "#{home}/#{root}/skills/change-writing"
+      directory = "#{home}/.agents/skills/change-writing"
       return unless File.file?("#{directory}/SKILL.md")
 
       "#{CHANGE_WRITING_LOADED}#{directory}\n\n#{File.read("#{directory}/SKILL.md")}"

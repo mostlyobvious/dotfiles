@@ -729,7 +729,7 @@ module AgentHooks
         _, _, output = observe(home, session, "Skill", skill: "commit")
 
         assert_equal reminder(
-                       "The change-writing skill below loads with this skill and counts as invoked; apply it. Base directory for this skill: #{home}/.claude/skills/change-writing\n\n# Change Writing\n"
+                       "The change-writing skill below loads with this skill and counts as invoked; apply it. Base directory for this skill: #{home}/.agents/skills/change-writing\n\n# Change Writing\n"
                      ),
                      output
       end
@@ -831,7 +831,7 @@ module AgentHooks
 
     def with_change_writing_skill(text)
       with_session do |home, session|
-        directory = "#{home}/.claude/skills/change-writing"
+        directory = "#{home}/.agents/skills/change-writing"
         FileUtils.mkdir_p(directory)
         File.write("#{directory}/SKILL.md", text)
         yield home, session

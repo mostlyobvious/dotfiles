@@ -127,7 +127,7 @@ run `cat ~/.agents/skills/change-writing/SKILL.md` again.
    push or an edit to a Markdown file whose name contains `desc`, and returns
    additional context to the
    agent. A use of the commit or merge-request skill returns the text of
-   `~/.claude/skills/change-writing/SKILL.md` instead and counts as a use of
+   `~/.agents/skills/change-writing/SKILL.md` instead and counts as a use of
    change-writing, so agents skip a separate Skill call that they often
    forgot before a commit.
 3. Prompt, post-tool, post-compact and session-end events update the session's
