@@ -106,6 +106,7 @@ module AgentHooks
         :scope,
         :directory,
         :proven,
+        :outer_env_directory,
         keyword_init: true
       ) do
         ASSIGNMENT = /\A[A-Za-z_][A-Za-z0-9_]*=/
@@ -139,7 +140,8 @@ module AgentHooks
           Invocation.new(
             words: inner.map(&:first),
             dynamic: inner.map(&:last),
-            wrapper: wrapper == "devenv" ? wrapper : executable
+            wrapper: wrapper == "devenv" ? wrapper : executable,
+            outer_env_directory: env_directory
           )
         end
 
@@ -200,6 +202,21 @@ module AgentHooks
               .filter_map { |option, value| value if option == "-C" }
               .last
           end
+        end
+
+        def env_directory
+          prefix = words.take(words.length - command_entries.length)
+          separate =
+            prefix
+              .each_cons(2)
+              .filter_map do |option, value|
+                value if %w[-C --chdir].include?(option)
+              end
+          attached =
+            prefix
+              .select { |word| word.start_with?("--chdir=") }
+              .map { |word| word.delete_prefix("--chdir=") }
+          (separate + attached).last || outer_env_directory
         end
 
         def dynamic?
@@ -305,6 +322,7 @@ module AgentHooks
       directories = { "" => cwd }
       program.commands.each do |command|
         from = command.script ? cwd : entered(directories, command.scope)
+        from = expand(command.env_directory.to_s, home, from)
         command.directory = expand(command.target.to_s, home, from)
         if command.changes_directory?
           directories[command.scope] = command.directory

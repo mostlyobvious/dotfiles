@@ -51,6 +51,25 @@ module AgentHooks
       end
     end
 
+    def test_env_cannot_stop_another_worktrees_owned_services
+      with_worktree do |root, home|
+        service_owners(home, root, "two")
+
+        assert_equal(
+          [
+            2,
+            "BLOCKED: another session owns services in #{File.realpath(root)}.\n"
+          ],
+          call(
+            "env -C #{root} devenv down",
+            cwd: home,
+            home: home,
+            session_id: "one"
+          )
+        )
+      end
+    end
+
     def test_the_only_owner_can_stop_one_process
       with_worktree do |root, home|
         service_owners(home, root, "one")

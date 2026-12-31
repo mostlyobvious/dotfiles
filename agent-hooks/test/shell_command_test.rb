@@ -76,6 +76,25 @@ module AgentHooks
       ],
       "a -C under the home directory" => ["git -C ~/r push", "/home/r"],
       "a -C under $HOME" => ["git -C $HOME/r push", "/home/r"],
+      "the directory given to env with -C" => ["env -C /r make", "/r"],
+      "the directory given to env with --chdir" => [
+        "env --chdir /r make",
+        "/r"
+      ],
+      "the directory attached to env --chdir" => ["env --chdir=/r make", "/r"],
+      "the env directory among assignments" => [
+        "FOO=1 env -i -C /r BAR=2 make",
+        "/r"
+      ],
+      "the env directory through a wrapper" => ["env -C /r sudo make", "/r"],
+      "a relative -C from the env directory" => [
+        "env -C /r git -C s push",
+        "/r/s"
+      ],
+      "a relative env directory from the one entered" => [
+        "cd /r; env -C s make",
+        "/r/s"
+      ],
       "the directory entered before it" => ["cd /r && git push", "/r"],
       "a relative -C from the directory entered" => [
         "cd /r; git -C s push",
