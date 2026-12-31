@@ -602,6 +602,15 @@ module AgentHooks
       assert_empty devenv_log
     end
 
+    def test_stopping_processes_leaves_the_process_manager_for_cleanup
+      root = managed_root
+      observe("one", root, at: 1)
+      post("one", root, "devenv processes stop", at: 2)
+      finish("one", at: 3)
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
     def test_an_owner_who_joins_during_a_stop_keeps_their_lease
       root = managed_root
       observe("one", root, at: 1)

@@ -32,6 +32,39 @@ module AgentHooks
       end
     end
 
+    def test_stopping_processes_another_session_owns_is_blocked
+      with_worktree do |root, home|
+        service_owners(home, root, "one", "two")
+
+        assert_equal(
+          [
+            2,
+            "BLOCKED: another session owns services in #{File.realpath(root)}.\n"
+          ],
+          call(
+            "devenv processes stop",
+            cwd: root,
+            home: home,
+            session_id: "one"
+          )
+        )
+      end
+    end
+
+    def test_the_only_owner_can_stop_one_process
+      with_worktree do |root, home|
+        service_owners(home, root, "one")
+
+        assert_equal [0, ""],
+                     call(
+                       "devenv processes stop web",
+                       cwd: root,
+                       home: home,
+                       session_id: "one"
+                     )
+      end
+    end
+
     def test_worktree_devenv_starts_detached
       with_worktree do |root, home|
         assert_equal [2, DEVENV_DETACH_MESSAGE],
@@ -226,6 +259,20 @@ module AgentHooks
         assert_equal [0, ""],
                      call(
                        "devenv down && devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_a_process_stop_leaves_the_worktree_started
+      with_session_worktree do |root, home, session|
+        ran(home, session, root, "devenv up -d")
+
+        assert_equal [2, DEVENV_RUNNING_MESSAGE],
+                     call(
+                       "devenv processes stop web && devenv up -d",
                        cwd: root,
                        home: home,
                        session_id: session

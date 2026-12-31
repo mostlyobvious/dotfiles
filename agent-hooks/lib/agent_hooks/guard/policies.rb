@@ -538,7 +538,7 @@ module AgentHooks
           worktrees = "#{context.home}/Code/worktrees/"
           context.program.commands.each do |command|
             directory = command.directory
-            if command.stops_services?
+            if command.interrupts_services?
               root = GitRepository.current(directory).root
               if owned_by_another?(context, root)
                 return(
@@ -549,7 +549,7 @@ module AgentHooks
                   )
                 )
               end
-              started -= [root]
+              started -= [root] if command.stops_services?
             end
             message =
               if unsafe_uv_run?(command) &&

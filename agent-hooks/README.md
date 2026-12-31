@@ -216,6 +216,8 @@ recorded in `blocks.jsonl`.
      to `sh -c` or `bash -c` inside `devenv shell --` counts as wrapped;
    - devenv services start detached from the worktree root, once per session
      and worktree until `devenv down`;
+   - `devenv down` and `devenv processes stop` need every lease on the
+     worktree's services to belong to the calling session;
 7. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
    Artifact page publication (through the `Artifact` tool or the
    `claude-artifacts` MCP server), and Linear prose publication; Artifact asset

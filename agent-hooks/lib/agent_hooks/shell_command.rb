@@ -181,6 +181,10 @@ module AgentHooks
           argv in ["devenv", "down", *] | ["devenv", "processes", "down", *]
         end
 
+        def interrupts_services?
+          stops_services? || (argv in ["devenv", "processes", "stop", *])
+        end
+
         def changes_directory?
           executable == "cd"
         end
