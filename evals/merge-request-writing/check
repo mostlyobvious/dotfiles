@@ -58,3 +58,18 @@ for harness in claude pi codex
         '.harness == $harness and .model == "test" and .result == $expected and .exit == 0' $out >/dev/null; or exit 1
 end
 rm $out
+
+set incomplete (mktemp -d); or exit 1
+mkdir -p $incomplete/evals/bin; or exit 1
+cp $root/evals/bin/writing-trial $incomplete/evals/bin/; or exit 1
+fish --no-config -c '
+    function claude
+        echo "{\"structured_output\": $example, \"is_error\": false}"
+    end
+    source $argv
+' $incomplete/evals/bin/writing-trial $suite/cases/status-shares test $incomplete/out.json 2>/dev/null
+and begin
+    echo "merge-request-writing: a trial ran without its rules" >&2
+    exit 1
+end
+rm -r $incomplete

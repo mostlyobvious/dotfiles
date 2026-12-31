@@ -15,10 +15,17 @@ set merge_skill $root/skills/merge-request/SKILL.md
 set writing_skill $root/skills/change-writing/SKILL.md
 set diagrams $root/skills/change-writing/DIAGRAMS.md
 
+for file in $task $schema $merge_skill $writing_skill $diagrams
+    test -s $file; or begin
+        echo "writing-trial: missing $file" >&2
+        exit 1
+    end
+end
+
 set prompt (string join -- \n\n (cat $task | string collect) \
     "# Merge-request rules" (cat $merge_skill | string collect) \
     "# Change-writing rules" (cat $writing_skill | string collect) \
-    "# Representation guidance" (cat $diagrams | string collect) | string collect); or exit 1
+    "# Representation guidance" (cat $diagrams | string collect) | string collect)
 
 set harness claude
 if string match -qr '^(pi|codex):' -- $model
