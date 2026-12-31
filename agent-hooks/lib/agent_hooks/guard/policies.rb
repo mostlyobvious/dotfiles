@@ -483,70 +483,68 @@ module AgentHooks
 
       module Devenv
         def self.call(context)
-          if context.program.commands.any? { |command|
-               unsafe_uv_run?(command)
-             } && protected_main_checkout?(context) &&
-               python_project_files?(context)
-            return Decision.new(status: 2, message: MAIN_CHECKOUT_UV_MESSAGE)
-          end
-
+          started = Facts.devenv_roots(context.facts)
           worktrees = "#{context.home}/Code/worktrees/"
-          return unless context.cwd.start_with?(worktrees)
-
-          if python_project?(context) &&
-               context.program.commands.any? { |command|
-                 python_project_command?(command)
-               }
-            return Decision.new(status: 2, message: PYTHON_DEVENV_MESSAGE)
-          end
-
-          started =
-            Facts.devenv_roots(context.facts).include?(context.repository.root)
           context.program.commands.each do |command|
-            next unless command.executable == "devenv"
-
-            started = false if command.arguments.first == "down"
-            next unless command.arguments.first == "up"
-
-            unless command.arguments.include?("-d")
-              return Decision.new(status: 2, message: DEVENV_DETACH_MESSAGE)
+            directory = command.directory
+            if command.argv in ["devenv", "down", *]
+              started -= [GitRepository.current(directory).root]
             end
-            unless context.repository.root == File.realpath(context.cwd)
-              return Decision.new(status: 2, message: DEVENV_ROOT_MESSAGE)
-            end
-            if started
-              return Decision.new(status: 2, message: DEVENV_RUNNING_MESSAGE)
-            end
+            message =
+              if unsafe_uv_run?(command) &&
+                   protected_python_checkout?(context.home, directory)
+                MAIN_CHECKOUT_UV_MESSAGE
+              elsif directory.start_with?(worktrees)
+                worktree_message(command, started)
+              end
+            return Decision.new(status: 2, message: message) if message
           end
           nil
         end
 
-        def self.protected_main_checkout?(context)
-          root = context.repository.root
-          return false unless File.exist?(context.home)
+        def self.worktree_message(command, started)
+          directory = command.directory
+          if python_project_command?(command)
+            PYTHON_DEVENV_MESSAGE if python_project?(directory)
+          elsif command.argv in ["devenv", "up", *]
+            return DEVENV_DETACH_MESSAGE unless command.arguments.include?("-d")
 
-          code = "#{File.realpath(context.home)}/Code/"
+            root = GitRepository.current(directory).root
+            if root.empty? || root != File.realpath(directory)
+              DEVENV_ROOT_MESSAGE
+            elsif started.include?(root)
+              DEVENV_RUNNING_MESSAGE
+            end
+          end
+        end
+
+        def self.protected_python_checkout?(home, directory)
+          return false unless File.exist?(home)
+
+          repository = GitRepository.current(directory)
+          root = repository.root
+          code = "#{File.realpath(home)}/Code/"
           return false unless root.start_with?(code)
           return false if root.start_with?("#{code}worktrees/")
 
-          context.repository.main_root == root
+          repository.main_root == root && python_project_files?(root, directory)
         end
 
-        def self.python_project?(context)
-          File.file?("#{context.repository.root}/devenv.nix") &&
-            python_project_files?(context)
+        def self.python_project?(directory)
+          root = GitRepository.current(directory).root
+          File.file?("#{root}/devenv.nix") &&
+            python_project_files?(root, directory)
         end
 
-        def self.python_project_files?(context)
-          root = context.repository.root
+        def self.python_project_files?(root, directory)
           directories = [root]
           File
-            .realpath(context.cwd)
+            .realpath(directory)
             .delete_prefix(root)
             .split("/") { |part| directories << "#{directories.last}/#{part}" }
-          directories.any? do |directory|
+          directories.any? do |parent|
             %w[pyproject.toml uv.lock].any? do |marker|
-              File.file?("#{directory}/#{marker}")
+              File.file?("#{parent}/#{marker}")
             end
           end
         end
@@ -568,7 +566,8 @@ module AgentHooks
           PYTHON_PROJECT_EXECUTABLES.include?(executable)
         end
 
-        private_class_method :protected_main_checkout?,
+        private_class_method :worktree_message,
+                             :protected_python_checkout?,
                              :python_project?,
                              :python_project_files?,
                              :unsafe_uv_run?,

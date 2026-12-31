@@ -173,12 +173,13 @@ recorded in `blocks.jsonl`.
 5. (`production-exec`) reject `kubectl exec` that names `rails`, `rake`,
    `ruby` or `irb` unless `--context` names a cluster other than `production*`
    literally; a missing or substituted context counts as production;
-6. (`devenv`) check these in order:
+6. (`devenv`) check these against the checkout each command runs in, which a
+   `cd` or an option such as `git -C` can change:
    - `uv run` in a main checkout must use both `--no-sync` and `--locked`,
      including commands wrapped by `devenv`; `uv run --help` is exempt;
    - Python project commands in managed worktrees must run through
-     `devenv shell --` when the repository has `devenv.nix` and the current
-     path belongs to a `pyproject.toml` or `uv.lock` project; a script passed
+     `devenv shell --` when the repository has `devenv.nix` and the command's
+     directory belongs to a `pyproject.toml` or `uv.lock` project; a script passed
      to `sh -c` or `bash -c` inside `devenv shell --` counts as wrapped;
    - devenv services start detached from the worktree root, once per session
      and worktree until `devenv down`;

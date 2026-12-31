@@ -351,6 +351,45 @@ module AgentHooks
       end
     end
 
+    def test_wrapped_uv_in_another_worktree_is_allowed_from_a_main_checkout
+      from_python_main_checkout_to_worktree do |main, home, job|
+        assert_equal [0, ""],
+                     call(
+                       "cd #{job} && devenv shell -- uv run pytest",
+                       cwd: main,
+                       home: home
+                     )
+      end
+    end
+
+    def test_bare_python_tool_in_another_worktree_is_blocked_from_a_main_checkout
+      from_python_main_checkout_to_worktree do |main, home, job|
+        assert_equal [2, PYTHON_DEVENV_MESSAGE],
+                     call("cd #{job} && pytest", cwd: main, home: home)
+      end
+    end
+
+    def test_attached_devenv_in_another_worktree_is_blocked_from_a_main_checkout
+      from_python_main_checkout_to_worktree do |main, home, job|
+        assert_equal [2, DEVENV_DETACH_MESSAGE],
+                     call("cd #{job} && devenv up", cwd: main, home: home)
+      end
+    end
+
+    def test_uv_run_in_another_main_checkout_is_blocked_from_a_worktree
+      with_python_main_checkout do |main, home|
+        worktree = "#{home}/Code/worktrees/backend/feature"
+        git("init", "--quiet", "--initial-branch=feature", worktree)
+
+        assert_equal [2, MAIN_CHECKOUT_UV_MESSAGE],
+                     call(
+                       "cd #{main} && uv run pytest",
+                       cwd: worktree,
+                       home: home
+                     )
+      end
+    end
+
     def test_missing_home_does_not_make_a_python_project_a_managed_checkout
       with_python_main_checkout do |root, home|
         assert_equal [0, ""],
@@ -593,6 +632,16 @@ module AgentHooks
       with_repository("project", branch: "main") do |root, home|
         File.write("#{root}/pyproject.toml", "[project]\nname = 'example'\n")
         yield root, home
+      end
+    end
+
+    def from_python_main_checkout_to_worktree
+      with_python_main_checkout do |main, home|
+        job = "#{home}/Code/worktrees/renovate/job"
+        git("init", "--quiet", "--initial-branch=job", job)
+        File.write("#{job}/devenv.nix", "{ }\n")
+        File.write("#{job}/pyproject.toml", "[project]\nname = 'example'\n")
+        yield main, home, job
       end
     end
 
