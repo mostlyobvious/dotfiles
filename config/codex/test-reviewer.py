@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import tempfile
@@ -37,3 +38,19 @@ policy = "old"
     assert config.stat().st_mode & 0o777 == 0o600
     subprocess.run(command, check=True)
     assert config.read_text() == updated
+
+with tempfile.TemporaryDirectory() as home:
+    config = Path(home) / "config.toml"
+    hooks = config.with_name("hooks.json")
+    cctop = {"hooks": [{"type": "command", "command": "cctop-shim PreToolUse"}]}
+    hooks.write_text(json.dumps({"hooks": {"PreToolUse": [cctop]}}))
+    for _ in range(2):
+        subprocess.run([sys.argv[1], str(config)], check=True)
+    events = json.loads(hooks.read_text())["hooks"]
+    existing, guard = events["PreToolUse"]
+    assert existing == cctop
+    assert "Bash" in guard["matcher"]
+    assert guard["hooks"][0]["command"].endswith(" --codex")
+    assert "apply_patch" in events["PostToolUse"][0]["matcher"]
+    for event in ["UserPromptSubmit", "SessionEnd", "PostCompact"]:
+        assert len(events[event]) == 1

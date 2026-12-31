@@ -2,13 +2,13 @@
 
 require "json"
 require_relative "../lib/agent_hooks/guard"
+require_relative "../lib/agent_hooks/guard/codex"
+
+event = JSON.parse($stdin.read)
+AgentHooks::Guard::Codex.translate(event) if ARGV == ["--codex"]
 
 status, message, output =
-  AgentHooks::Guard.run(
-    JSON.parse($stdin.read),
-    ENV.fetch("HOME"),
-    lint: "change-writing-lint"
-  )
+  AgentHooks::Guard.run(event, ENV.fetch("HOME"), lint: "change-writing-lint")
 $stderr.write(message)
 $stdout.write(JSON.generate(output)) if output
 exit status

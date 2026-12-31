@@ -3,7 +3,21 @@
 require "json"
 require "agent_hooks/worktree"
 
-event = JSON.parse($stdin.read)
+event =
+  case ARGV
+  in []
+    JSON.parse($stdin.read)
+  in ["create", name] if !["", ".", ".."].include?(name) &&
+       !name.start_with?("-")
+    {
+      "hook_event_name" => "WorktreeCreate",
+      "host" => "codex",
+      "name" => name,
+      "cwd" => Dir.pwd
+    }
+  else
+    abort "Usage: agent-worktree create <name>"
+  end
 exit AgentHooks::Worktree.run(
        event,
        env: ENV.to_h,

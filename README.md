@@ -41,8 +41,15 @@ invoking user directly, other accounts via `sudo -u`).
 ## Codex
 
 Install Codex separately. `rebuild` writes `~/.codex/AGENTS.md` and links
-each skill under `~/.agents/skills/`. The shared command guards and automatic
-worktree cleanup run only in Claude Code and pi.
+each skill under `~/.agents/skills/`. It adds five guard hooks to
+`~/.codex/hooks.json` alongside existing hooks. After rebuilding, open
+`/hooks` in Codex and review the entries that run `agent-guard --codex`.
+Codex skips untrusted hooks.
+
+Run `agent-worktree create fix/search` from a repository checkout to
+create or reuse the branch. Use the printed path as the working directory.
+Claude Code and pi track worktree sessions and stop their devenv processes
+automatically. Codex sessions still need manual cleanup.
 
 Each rebuild sets `approval_policy` to `on-request` and `approvals_reviewer`
 to `auto_review` in `~/.codex/config.toml`. It replaces `auto_review.policy`

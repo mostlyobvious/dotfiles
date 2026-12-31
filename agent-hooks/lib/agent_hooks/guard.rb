@@ -34,6 +34,7 @@ module AgentHooks
             cwd: event["cwd"],
             home: home
           ).commands
+        commands = [] if event["host"] == "codex" && event["success"] == false
         Facts.update(home, session) do |facts|
           Facts.observe(facts, event, commands)
           Facts.change_writing(facts) if skill
@@ -90,12 +91,15 @@ module AgentHooks
         return reminder_output(MR_REMINDER)
       end
 
-      path = event.fetch("tool_input")["file_path"]
-      if path && Facts.description?(path)
-        reminder_output(
-          "Run the change-writing Review Pass on #{path}, then mr-cold-read on it, before presenting it for approval."
-        )
-      end
+      input = event.fetch("tool_input")
+      paths = input.fetch("file_paths") { [input["file_path"]].compact }
+      reminders =
+        paths
+          .select { |path| Facts.description?(path) }
+          .map do |path|
+            "Run the change-writing Review Pass on #{path}, then mr-cold-read on it, before presenting it for approval."
+          end
+      reminder_output(reminders.join("\n")) unless reminders.empty?
     end
 
     def self.change_writing_skill(event, home)
@@ -106,7 +110,8 @@ module AgentHooks
         return
       end
 
-      directory = "#{home}/.claude/skills/change-writing"
+      root = event["host"] == "codex" ? ".agents" : ".claude"
+      directory = "#{home}/#{root}/skills/change-writing"
       return unless File.file?("#{directory}/SKILL.md")
 
       "#{CHANGE_WRITING_LOADED}#{directory}\n\n#{File.read("#{directory}/SKILL.md")}"

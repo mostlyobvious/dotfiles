@@ -72,7 +72,7 @@ module WorktreeHarness
     { status: status, stdout: stdout.string, stderr: stderr.string }
   end
 
-  def run_worktree_process(event, extra = {})
+  def run_worktree_process(event, extra = {}, *arguments)
     executable = ENV["AGENT_WORKTREE"]
     command =
       executable ? [executable] : [RbConfig.ruby, "-Ilib", "bin/agent-worktree"]
@@ -80,6 +80,7 @@ module WorktreeHarness
       Open3.capture3(
         worktree_environment(extra),
         *command,
+        *arguments,
         stdin_data: JSON.generate(event),
         chdir: File.expand_path("../..", __dir__)
       )

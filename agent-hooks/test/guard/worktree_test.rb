@@ -21,6 +21,21 @@ module AgentHooks
       assert_equal [2, message], call(command, host: "pi")
     end
 
+    def test_codex_uses_the_working_directory_instead_of_cd
+      with_repositories do |backend, home|
+        status, message =
+          call(
+            "cd ~/Code/worktrees/backend/feature && git status",
+            cwd: backend,
+            home: home,
+            host: "codex"
+          )
+        assert_equal 2, status
+        assert_includes message,
+                        "set the working directory to #{home}/Code/worktrees/backend/feature"
+      end
+    end
+
     def test_explicit_repository_worktree_creation_is_blocked
       assert_equal blocked,
                    call("git -C ~/Code/backend/backend worktree add ../feature")

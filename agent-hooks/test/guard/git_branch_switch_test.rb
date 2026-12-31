@@ -31,6 +31,16 @@ module AgentHooks
       end
     end
 
+    def test_codex_switch_names_the_managed_worktree_command
+      with_backend_worktree do |feature, home|
+        command = "git switch other"
+        reason =
+          "uses git switch or checkout inside a linked worktree. Use agent-worktree create <name> for another branch or git restore for files."
+        assert_equal policy_blocked(command, reason),
+                     call(command, cwd: feature, home: home, host: "codex")
+      end
+    end
+
     def test_pi_branch_switch_names_its_available_tool
       with_backend_worktree do |feature, home|
         command = "git switch other"

@@ -10,9 +10,11 @@ module AgentHooks
         home = env.fetch("HOME")
         name = event.fetch("name")
         cwd = event.fetch("cwd")
-        pi = event.key?("host")
         retry_instruction =
-          if pi
+          case event["host"]
+          when "codex"
+            "run agent-worktree create <name> again"
+          when "pi"
             "run enter_worktree again"
           else
             "call EnterWorktree with {\"name\":\"#{name}\"} again"

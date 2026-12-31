@@ -53,7 +53,8 @@ module AgentHooks
             facts["merge_request"] = true
           end
         when "Edit", "Write"
-          facts["edits"] = facts.fetch("edits", []) + [input.fetch("file_path")]
+          facts["edits"] = facts.fetch("edits", []) +
+            input.fetch("file_paths") { [input.fetch("file_path")] }
         when "Bash"
           commands.each do |command|
             if command.argv in ["mr-cold-read", file, *]

@@ -1,7 +1,7 @@
 # Agent hooks
 
 `agent-hooks` provides the shared policy and worktree lifecycle used by Claude
-Code and pi. It builds these native executables:
+Code and pi. Codex shares the command guard and worktree creator. It builds these native executables:
 
 - [`agent-guard`](bin/agent-guard) inspects shell commands before execution and
   adds reminders after selected tool calls.
@@ -80,6 +80,22 @@ same checkout.
 [`packages/mr-cold-read.nix`](../packages/mr-cold-read.nix) compile the Ruby
 entry points with Spinel and install standalone executables. `rebuild`
 builds and activates the packages through Home Manager.
+
+### Codex
+
+Home Manager links `~/.codex/agent-guard` to the same executable Claude
+uses. The `--codex` adapter checks Bash and Linear calls before execution.
+It records user replies, clears writing approvals after compaction and
+releases guard state at session end. It reads added and modified paths
+from the result of `apply_patch` so one patch can invalidate several
+description reviews.
+
+Codex can discover a skill without sending the guard a skill event.
+Run `cat ~/.agents/skills/commit/SKILL.md` as a standalone command before
+drafting a commit. Use the same command with `merge-request` for an MR
+or PR. The guard checks the successful shell result for the skill name
+and returns the change-writing instructions. After editing a description,
+run `cat ~/.agents/skills/change-writing/SKILL.md` again.
 
 ## Guard flow
 

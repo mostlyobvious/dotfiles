@@ -17,8 +17,8 @@ module AgentHooks
           @repository ||= GitRepository.current(cwd)
         end
 
-        def pi?
-          event.key?("host")
+        def host
+          event.fetch("host", "claude")
         end
       end
 
@@ -146,19 +146,33 @@ module AgentHooks
       end
 
       def self.worktree_creation_message(context)
-        context.pi? ? PI_WORKTREE_MESSAGE : CLAUDE_WORKTREE_MESSAGE
+        case context.host
+        when "codex"
+          "BLOCKED: run agent-worktree create <name> and use the returned path as the working directory.\n"
+        when "pi"
+          PI_WORKTREE_MESSAGE
+        else
+          CLAUDE_WORKTREE_MESSAGE
+        end
       end
 
       def self.worktree_switch_reason(context)
-        if context.pi?
+        case context.host
+        when "codex"
+          "uses git switch or checkout inside a linked worktree. Use agent-worktree create <name> for another branch or git restore for files."
+        when "pi"
           "uses git switch or checkout inside a linked worktree. Use enter_worktree for another branch or git restore for files."
         else
           "uses git switch or checkout inside a linked worktree. Call ExitWorktree with {\"action\":\"keep\"}, then EnterWorktree with {\"name\":\"<worktree name>\"} for another branch, or use git restore for files."
         end
       end
 
-      def self.worktree_entry_message(context, worktree)
-        if context.pi?
+      def self.worktree_entry_message(context, target)
+        worktree = File.basename(target)
+        case context.host
+        when "codex"
+          "BLOCKED: set the working directory to #{target} and rerun the command without cd.\n"
+        when "pi"
           "BLOCKED: this session runs in #{context.cwd}. Use the enter_worktree tool with name #{worktree} to create or reuse the worktree, then rerun the command without cd.\n"
         else
           "BLOCKED: this session runs in #{context.cwd}. Call EnterWorktree with {\"name\":\"#{worktree}\"} to create or reuse the worktree; if it reports \"Already in a worktree session\", call ExitWorktree with {\"action\":\"keep\"} first. Then rerun the command without cd.\n"
@@ -432,10 +446,11 @@ module AgentHooks
             end
           return unless reason
 
-          Decision.new(
-            status: 2,
-            message: "BLOCKED: '#{context.command}' #{reason}\n"
-          )
+          if context.host == "codex"
+            reason =
+              "edits files through the shell. Use apply_patch for manual edits or a literal path under /tmp or /private/tmp for scratch files."
+          end
+          Policies.blocked(context, reason)
         end
 
         def self.safe_output?(path)
@@ -667,11 +682,21 @@ module AgentHooks
                 end
               )
           if !Facts.change_writing?(context.facts) || edited
-            return Decision.new(status: 2, message: CHANGE_WRITING_MESSAGE)
+            return(
+              missing_skill(context, "change-writing", CHANGE_WRITING_MESSAGE)
+            )
           end
           if publishes && !Facts.merge_request?(context.facts)
-            Decision.new(status: 2, message: MERGE_REQUEST_SKILL_MESSAGE)
+            missing_skill(context, "merge-request", MERGE_REQUEST_SKILL_MESSAGE)
           end
+        end
+
+        def self.missing_skill(context, name, message)
+          if context.host == "codex"
+            message =
+              "BLOCKED: run cat ~/.agents/skills/#{name}/SKILL.md as a standalone command and apply the skill before retrying.\n"
+          end
+          Decision.new(status: 2, message: message)
         end
 
         def self.linear_publication?(event)
@@ -707,7 +732,8 @@ module AgentHooks
           end
         end
 
-        private_class_method :publishes?,
+        private_class_method :missing_skill,
+                             :publishes?,
                              :linear_publication?,
                              :artifact_prose?,
                              :published_paths
@@ -1010,7 +1036,7 @@ module AgentHooks
             )
           end
 
-          if !context.pi? &&
+          if context.host != "pi" &&
                typed.any? { |command|
                  command.git? && main_checkout?(context, command.directory)
                }
@@ -1038,7 +1064,7 @@ module AgentHooks
             return(
               Decision.new(
                 status: 2,
-                message: Policies.worktree_entry_message(context, worktree)
+                message: Policies.worktree_entry_message(context, target)
               )
             )
           end

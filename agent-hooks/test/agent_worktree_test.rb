@@ -12,6 +12,32 @@ class AgentWorktreeTest < Minitest::Test
     teardown_worktree_harness
   end
 
+  def test_create_command_returns_the_managed_path_for_a_branch_with_a_slash
+    main = "#{@home}/Code/backend"
+    FileUtils.mkdir_p("#{main}/.git")
+    result =
+      run_worktree_process(
+        nil,
+        { "GIT_COMMON_DIR" => "#{main}/.git" },
+        "create",
+        "fix/search"
+      )
+    assert_equal 0, result[:status], result[:stderr]
+    assert_equal "#{@home}/Code/worktrees/backend/fix-search\n", result[:stdout]
+  end
+
+  def test_create_outside_a_repository_suggests_the_same_command
+    result =
+      run_worktree_process(
+        nil,
+        { "GIT_COMMON_STATUS" => "1" },
+        "create",
+        "feature"
+      )
+    assert_equal 1, result[:status]
+    assert_includes result[:stderr], "agent-worktree create"
+  end
+
   def test_native_worktree_creation_matches_the_process_interface
     main = "#{@home}/Code/backend"
     FileUtils.mkdir_p("#{main}/.git")
