@@ -23,12 +23,18 @@ module AgentHooks
     end
 
     def test_restore_all_after_go_is_allowed
-      with_session do |home, session|
-        call("git restore .", home: home, session_id: session)
+      with_changed_file do |backend, home|
+        session = "session"
+        call("git restore .", cwd: backend, home: home, session_id: session)
         prompt(home, session, "go")
 
         assert_equal [0, ""],
-                     call("git restore .", home: home, session_id: session)
+                     call(
+                       "git restore .",
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -198,12 +204,19 @@ module AgentHooks
     end
 
     def test_hard_reset_after_go_is_allowed
-      with_session do |home, session|
+      with_changed_file do |backend, home|
+        session = "session"
         command = "git reset --hard origin/main"
-        call(command, home: home, session_id: session)
+        call(command, cwd: backend, home: home, session_id: session)
         prompt(home, session, "go")
 
-        assert_equal [0, ""], call(command, home: home, session_id: session)
+        assert_equal [0, ""],
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -274,15 +287,26 @@ module AgentHooks
     end
 
     def test_go_allows_only_the_blocked_command
-      with_session do |home, session|
-        call("git push origin main", home: home, session_id: session)
+      with_changed_file do |backend, home|
+        session = "session"
+        call(
+          "git push origin main",
+          cwd: backend,
+          home: home,
+          session_id: session
+        )
         prompt(home, session, "go")
         command = "git reset --hard HEAD~1"
         expected =
           "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry.\n"
 
         assert_equal [2, expected],
-                     call(command, home: home, session_id: session)
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -366,15 +390,21 @@ module AgentHooks
     end
 
     def test_other_prompt_does_not_allow_a_hard_reset
-      with_session do |home, session|
+      with_changed_file do |backend, home|
+        session = "session"
         command = "git reset --hard origin/main"
-        call(command, home: home, session_id: session)
+        call(command, cwd: backend, home: home, session_id: session)
         prompt(home, session, "go ahead")
         expected =
           "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry.\n"
 
         assert_equal [2, expected],
-                     call(command, home: home, session_id: session)
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -390,13 +420,19 @@ module AgentHooks
     end
 
     def test_go_still_guards_a_force_push_after_a_discard
-      with_session do |home, session|
+      with_changed_file do |backend, home|
+        session = "session"
         command = "git restore . && git push --force origin feature"
-        call(command, home: home, session_id: session)
+        call(command, cwd: backend, home: home, session_id: session)
         prompt(home, session, "go")
 
         assert_equal policy_blocked(command, FORCE_PUSH_REASON),
-                     call(command, home: home, session_id: session)
+                     call(
+                       command,
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 
@@ -476,7 +512,9 @@ module AgentHooks
         expected =
           "BLOCKED: '#{command}' matches dangerous pattern '#{pattern}'. Ask the user for exact 'go', then retry.\n"
 
-        assert_equal [2, expected], call(command)
+        with_changed_file do |backend, home|
+          assert_equal [2, expected], call(command, cwd: backend, home: home)
+        end
       end
     end
 

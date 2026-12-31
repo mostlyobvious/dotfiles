@@ -15,12 +15,9 @@ module AgentHooks
     end
 
     def test_each_command_in_a_chain_is_guarded
-      command = "git push origin feature && git reset --hard"
+      command = "git status && git push --force"
 
-      expected =
-        "BLOCKED: '#{command}' matches dangerous pattern 'git reset --hard'. Ask the user for exact 'go', then retry.\n"
-
-      assert_equal [2, expected], call(command)
+      assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
     end
 
     def test_quoted_dangerous_command_is_plain_text
