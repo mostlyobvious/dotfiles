@@ -255,7 +255,7 @@ module AgentHooks
         lint = "#{bin}/change-writing-lint"
         File.symlink("#{__dir__}/change-writing-lint", lint)
         if failing_with
-          File.write("#{bin}/error", failing_with)
+          File.write("#{bin}/error", "#{failing_with}\n")
         else
           File.open("#{bin}/alerts", "w") do |output|
             reporting.each do |file, alerts|
