@@ -1,0 +1,3 @@
+#!/bin/sh
+PATH=${PATH#*:}
+{ cat; echo; } | tee -a "$0.log" | shfmt "$@"

@@ -1,10 +1,12 @@
 require "minitest/autorun"
 require "mutant/minitest/coverage"
-require "tmpdir"
+require_relative "support/command_log"
 require_relative "../lib/agent_hooks/shell_command"
 
 module AgentHooks
   class ShellCommandTest < Minitest::Test
+    include CommandLog
+
     cover "AgentHooks::ShellCommand*"
     cover "AgentHooks::ShellCommand.invocation"
     cover "AgentHooks::ShellCommand.parse"
@@ -237,27 +239,16 @@ module AgentHooks
     end
 
     def test_only_an_unknown_git_subcommand_pays_for_an_alias_lookup
-      Dir.mktmpdir do |directory|
-        calls = "#{directory}/calls"
-        File.write("#{directory}/git", <<~SH)
-          #!/bin/sh
-          echo "$*" >> #{calls}
-          exit 1
-        SH
-        File.chmod(0o755, "#{directory}/git")
-        path = ENV.fetch("PATH")
-        ENV["PATH"] = "#{directory}:#{path}"
+      calls =
+        record_calls("git") do
+          ShellCommand.parse(
+            "ls; git --version; git status; git x",
+            cwd: "/work",
+            home: "/home"
+          )
+        end
 
-        ShellCommand.parse(
-          "ls; git --version; git status; git x",
-          cwd: "/work",
-          home: "/home"
-        )
-
-        assert_equal ["-C /work config --get alias.x\n"], File.readlines(calls)
-      ensure
-        ENV["PATH"] = path
-      end
+      assert_equal ["-C /work config --get alias.x"], calls
     end
 
     def test_quoting_is_resolved_and_escapes_are_dropped
@@ -490,23 +481,9 @@ module AgentHooks
     end
 
     def test_a_command_without_a_shell_c_string_runs_the_parser_once
-      Dir.mktmpdir do |directory|
-        calls = "#{directory}/calls"
-        File.write("#{directory}/shfmt", <<~SH)
-          #!/bin/sh
-          echo call >> #{calls}
-          exec #{parser} "$@"
-        SH
-        File.chmod(0o755, "#{directory}/shfmt")
-        path = ENV.fetch("PATH")
-        ENV["PATH"] = "#{directory}:#{path}"
+      calls = record_calls("shfmt") { parse("printf x; printf y") }
 
-        parse("printf x; printf y")
-
-        assert_equal 1, File.readlines(calls).length
-      ensure
-        ENV["PATH"] = path
-      end
+      assert_equal ["printf x; printf y"], calls
     end
 
     private
@@ -519,14 +496,6 @@ module AgentHooks
           raise "git config failed"
         yield directory
       end
-    end
-
-    def parser
-      ENV
-        .fetch("PATH")
-        .split(":")
-        .map { |directory| "#{directory}/shfmt" }
-        .find { |candidate| File.executable?(candidate) }
     end
 
     def parse(source)

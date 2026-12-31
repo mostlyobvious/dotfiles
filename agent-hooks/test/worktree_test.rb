@@ -1,10 +1,12 @@
 require "minitest/autorun"
 require "mutant/minitest/coverage"
 require "agent_hooks/worktree"
+require_relative "support/command_log"
 require_relative "support/worktree_harness"
 
 module AgentHooks
   class WorktreeTest < Minitest::Test
+    include CommandLog
     include WorktreeHarness
 
     cover "AgentHooks::Worktree*"
@@ -573,7 +575,7 @@ module AgentHooks
       root = managed_root
 
       parsed =
-        logging_shfmt do
+        record_calls("shfmt") do
           post("one", root, "git status", at: 1)
           post("one", root, "devenv build", at: 2)
         end
@@ -1558,22 +1560,6 @@ module AgentHooks
         "GIT_COMMON_DIR" => "#{@home}/Code/backend/.git",
         "GIT_CURRENT_BRANCH" => branch
       )
-    end
-
-    def logging_shfmt
-      path = ENV.fetch("PATH")
-      log = "#{@tmp}/shfmt.log"
-      File.write("#{@tmp}/shfmt", <<~SH)
-        #!/bin/sh
-        { cat; echo; } >> "#{log}"
-        echo '{}'
-      SH
-      FileUtils.chmod(0o755, "#{@tmp}/shfmt")
-      ENV["PATH"] = "#{@tmp}:#{path}"
-      yield
-      File.readlines(log, chomp: true)
-    ensure
-      ENV["PATH"] = path
     end
 
     def review_targets(root: nil, at: Time.now.to_i, extra: {})
