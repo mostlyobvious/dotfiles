@@ -200,9 +200,9 @@ recorded in `blocks.jsonl`.
    used again; MR/PR publication also requires the merge-request skill; a
    commit with `--no-edit`, `--fixup`, or `-C`/`--reuse-message` keeps an
    existing or Git-written message and needs neither the skill nor a
-   message file; an MR/PR edit counts as publication only when it sets a
-   title or description, and a command with `--help` or `-h`, `git commit`
-   included, never does;
+   message file, unless `--no-edit` comes with a new message; an MR/PR edit
+   counts as publication only when it sets a title or description, and a
+   command with `--help` or `-h`, `git commit` included, never does;
 8. (`merge-request`) require GitLab MR creation through a script that passes
    the description with `--description-file` and disables squash;
 9. (`commit`) require commit message files and validate their format, after
@@ -427,7 +427,8 @@ Worktree creation follows these rules:
 - Check out a branch that exists only as `origin/<name>` as a local branch
   tracking it.
 - Reuse an existing named worktree when Git registers it with the same main
-  checkout; reject a colliding path from another repository.
+  checkout; reject a colliding path from another repository, and one that
+  holds a different branch, as `fix-cart` does when asked for `fix/cart`.
 - Run `devenv allow` when the new worktree contains `devenv.nix`, holding the
   state file's lock. devenv rewrites its whole trust file without a lock of its
   own, so worktrees created in parallel would drop each other's entries. A

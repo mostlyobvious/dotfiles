@@ -376,6 +376,39 @@ module AgentHooks
       assert_equal [0, ""], call("git commit --no-edit")
     end
 
+    [
+      "-m ready",
+      "-am ready",
+      "-mready",
+      "--message=ready",
+      "--message ready"
+    ].each do |message|
+      define_method("test_no_edit_commit_given_#{message}_needs_a_file") do
+        assert_equal [2, COMMIT_FILE_MESSAGE],
+                     call("git commit --no-edit #{message}", skills: true)
+      end
+    end
+
+    %w[-F --file=].each do |option|
+      define_method("test_no_edit_commit_checks_the_file_given_by_#{option}") do
+        with_commit_message("document hook policy\n") do |path|
+          separator = option.end_with?("=") ? "" : " "
+
+          assert_equal commit_format(
+                         "the subject does not start with a capital letter"
+                       ),
+                       call(
+                         "git commit --amend --no-edit #{option}#{separator}#{path}",
+                         skills: true
+                       )
+        end
+      end
+    end
+
+    def test_no_edit_commit_with_other_options_keeps_its_message
+      assert_equal [0, ""], call("git commit --amend --no-edit -a -tmessage")
+    end
+
     def test_fixup_commit_with_attached_target_keeps_its_message
       assert_equal [0, ""], call("git commit --fixup=HEAD")
     end

@@ -18,7 +18,8 @@ module AgentHooks
     end
 
     def test_anthropic_before_coauthor_is_blocked
-      command = "git commit --no-edit -m 'Anthropic bot Co-authored-by: Person'"
+      command =
+        "git commit --fixup HEAD -m 'Anthropic bot Co-authored-by: Person'"
 
       assert_equal [2, ATTRIBUTION_MESSAGE], call(command)
     end
@@ -32,7 +33,8 @@ module AgentHooks
     end
 
     def test_commit_attribution_in_a_command_chain_is_blocked
-      command = "git status && git commit --no-edit -m 'Co-authored-by: Claude'"
+      command =
+        "git status && git commit --fixup HEAD -m 'Co-authored-by: Claude'"
 
       assert_equal [2, ATTRIBUTION_MESSAGE], call(command)
     end
@@ -70,7 +72,7 @@ module AgentHooks
     end
 
     def test_dangling_message_file_option_is_allowed
-      assert_equal [0, ""], call("git commit --no-edit -F")
+      assert_equal [0, ""], call("git commit --fixup HEAD -F")
     end
 
     def test_message_file_after_other_options_is_still_read
@@ -111,7 +113,7 @@ module AgentHooks
       Dir.mktmpdir do |directory|
         File.write(
           "#{directory}/commit.sh",
-          "git commit --no-edit -m '#{TRAILER}'\n"
+          "git commit --fixup HEAD -m '#{TRAILER}'\n"
         )
 
         assert_equal [2, ATTRIBUTION_MESSAGE],
@@ -132,15 +134,17 @@ module AgentHooks
     {
       "description published" =>
         "cd drafts && mr-describe 42 mr-description.md",
-      "commit message used" =>
-        "cd drafts && git commit --no-edit -F mr-description.md"
+      "commit message used" => "cd drafts && git commit -F mr-description.md"
     }.each do |prose, command|
       define_method(
         "test_footer_in_a_#{prose.tr(" ", "_")}_after_cd_is_blocked"
       ) do
         Dir.mktmpdir do |directory|
           FileUtils.mkdir_p("#{directory}/drafts")
-          File.write("#{directory}/drafts/mr-description.md", FOOTER)
+          File.write(
+            "#{directory}/drafts/mr-description.md",
+            "Document hook policy\n\n#{FOOTER}\n"
+          )
 
           assert_equal [2, ATTRIBUTION_MESSAGE],
                        call(command, cwd: directory, skills: true)

@@ -163,7 +163,7 @@ module AgentHooks
     def test_claude_credit_is_recorded
       assert_equal %w[attribution],
                    policies_after(
-                     "git commit --no-edit -m 'Co-authored-by: Claude'"
+                     "git commit --fixup HEAD -m 'Co-authored-by: Claude'"
                    )
     end
 

@@ -126,11 +126,23 @@ module AgentHooks
       end
 
       def self.written_commit?(command)
-        command.git_subcommand == "commit" && !help?(command) &&
-          command.git_arguments.none? do |argument|
-            %w[--no-edit --fixup -C --reuse-message].include?(argument) ||
+        return false if command.git_subcommand != "commit" || help?(command)
+
+        arguments = command.git_arguments
+        reuses =
+          arguments.any? do |argument|
+            %w[--fixup -C --reuse-message].include?(argument) ||
               argument.start_with?("--fixup=", "--reuse-message=")
           end
+        !reuses &&
+          (!arguments.include?("--no-edit") || gives_message?(arguments))
+      end
+
+      def self.gives_message?(arguments)
+        arguments.any? do |argument|
+          argument.start_with?("--message", "--file") ||
+            argument.match?(/\A-[^-CSctu]*[Fm]/)
+        end
       end
 
       def self.worktree_creation_message(context)
