@@ -126,7 +126,8 @@ chains and pipelines, loops and conditionals, subshells, functions, heredocs,
 and inside `$(...)`, backtick and `<(...)` substitutions, which are inspected
 as commands of their own. Words keep quoting resolved, `$var` as a literal
 `$var`, and a substitution as the marker `$(...)`. `env`, leading variable
-assignments, and `git -C` are normalized away for policy checks, and a guarded
+assignments, and the options Git takes before its subcommand, such as `-C` and
+`--no-pager`, are normalized away for policy checks, and a guarded
 tool called by path, such as `/usr/bin/git`, counts as the tool itself.
 `command`, `exec`, `nohup`, `devenv shell` and `devenv exec` are unwrapped to
 the command they run, past any devenv options such as `-q`. The string given to `bash`, `sh`, or `zsh` with `-c` is

@@ -16,8 +16,44 @@ module AgentHooks
     end
 
     {
+      "a flag" => "git --no-pager push origin topic",
+      "a setting" => "git -c push.default=current push origin topic",
+      "a setting from the environment" =>
+        "git --config-env push.default=MODE push origin topic",
+      "a repository and its files" =>
+        "git --git-dir /r/.git --work-tree /r push origin topic",
+      "an attached repository" => "git --git-dir=/r/.git push origin topic",
+      "a namespace" => "git --namespace team push origin topic",
+      "an attribute source" => "git --attr-source HEAD push origin topic"
+    }.each do |name, source|
+      define_method("test_git_options_with_#{name.tr(" ", "_")}_are_skipped") do
+        command = parse(source).commands.first
+
+        assert_equal "push", command.git_subcommand
+        assert_equal %w[origin topic], command.git_arguments
+      end
+    end
+
+    def test_git_help_about_a_subcommand_does_not_run_it
+      assert_equal "--help",
+                   parse("git --help push").commands.first.git_subcommand
+    end
+
+    def test_git_with_only_options_has_no_subcommand
+      assert_nil parse("git --version").commands.first.git_subcommand
+    end
+
+    {
       "the session directory by default" => ["git status", "/work"],
       "the directory named with -C" => ["git -C /r push", "/r"],
+      "the directory named with -C among other options" => [
+        "git -C /r --no-pager -c a.b=c push",
+        "/r"
+      ],
+      "the session directory when git gets other options" => [
+        "git -c a.b=c push",
+        "/work"
+      ],
       "a relative -C from the session directory" => [
         "git -C r push",
         "/work/r"

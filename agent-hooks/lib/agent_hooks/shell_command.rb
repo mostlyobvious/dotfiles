@@ -47,6 +47,15 @@ module AgentHooks
       "--trace-to" => 1,
       "--tui" => 1
     }.freeze
+    GIT_VALUE_OPTIONS = %w[
+      -C
+      -c
+      --attr-source
+      --config-env
+      --git-dir
+      --namespace
+      --work-tree
+    ].freeze
     STATIC = %w[Lit SglQuoted DblQuoted ParamExp].freeze
     SUBSHELLS = %w[Subshell CmdSubst ProcSubst].freeze
     MARKER = "$(...)"
@@ -141,7 +150,11 @@ module AgentHooks
           if changes_directory?
             arguments.first || "~/"
           elsif git?
-            arguments.take(arguments.length - git_parts.length).last
+            arguments
+              .take(arguments.length - git_parts.length)
+              .each_cons(2)
+              .filter_map { |option, value| value if option == "-C" }
+              .last
           end
         end
 
@@ -207,8 +220,9 @@ module AgentHooks
 
         def git_parts
           remaining = arguments.dup
-          while remaining.first == "-C" && remaining.length > 1
-            remaining.shift(2)
+          while (option = remaining.first) && option.start_with?("-") &&
+                  option != "--help"
+            remaining.shift(GIT_VALUE_OPTIONS.include?(option) ? 2 : 1)
           end
           remaining
         end
@@ -435,6 +449,7 @@ module AgentHooks
                      :SHELLS,
                      :INSPECTED,
                      :DEVENV_OPTION_VALUES,
+                     :GIT_VALUE_OPTIONS,
                      :STATIC,
                      :SUBSHELLS,
                      :MARKER,

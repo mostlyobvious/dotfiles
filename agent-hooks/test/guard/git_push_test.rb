@@ -51,6 +51,12 @@ module AgentHooks
                    call(command)
     end
 
+    def test_force_push_after_other_git_options_is_blocked
+      command = "git --no-pager -c a.b=c push --force origin feature"
+
+      assert_equal policy_blocked(command, FORCE_PUSH_REASON), call(command)
+    end
+
     def test_short_force_push_is_blocked
       command = "git push -f origin feature"
 
