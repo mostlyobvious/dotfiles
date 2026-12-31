@@ -1,6 +1,5 @@
 {
   config,
-  lib,
   pkgs,
   ...
 }:
@@ -29,12 +28,8 @@ let
     ];
     text = builtins.readFile ./claude/worktree-mrs.sh;
   };
-  agentGuard = pkgs.callPackage ../packages/agent-guard.nix { };
-  agentWorktree = pkgs.callPackage ../packages/agent-worktree.nix { };
 in
 {
-  imports = [ ./agents.nix ];
-
   programs.claude-code = {
     enable = true;
     package = pkgs.llm-agents.claude-code;
@@ -42,8 +37,6 @@ in
     settings = builtins.fromJSON (builtins.readFile ../config/claude/settings.json);
   };
 
-  home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
-  home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
   # Claude Code loads plugins found under ~/.claude/skills as <name>@skills-dir.
   home.file.".claude/skills/statusline".source =
     config.lib.file.mkOutOfStoreSymlink "${config.my.dotfilesDir}/config/claude/plugins/statusline";

@@ -43,9 +43,9 @@ imports both [`modules/claude.nix`](../modules/claude.nix) and
 [`modules/pi.nix`](../modules/pi.nix), so every Darwin home profile installs the
 hooks.
 
-For Claude Code, [`modules/claude.nix`](../modules/claude.nix) builds the hook
+For Claude Code, [`modules/agents.nix`](../modules/agents.nix) builds the hook
 packages and links their executables to stable paths under `~/.claude/hooks/`.
-It also adds `mr-cold-read` to the home profile, so both agents run it by name.
+`modules/claude.nix` adds `mr-cold-read` to the home profile for every agent.
 [`config/claude/settings.json`](../config/claude/settings.json) registers those
 paths for shell, Artifact, EnterWorktree, and Linear pre-tool checks, for
 prompt, post-tool (Bash, Write, Edit, Skill), worktree creation, activity,
@@ -58,8 +58,8 @@ worktrees alike, so the `WorktreeCreate` hook returns the managed path under
 `~/Code/worktrees` without the approval prompt that `path` entry outside
 `.claude/worktrees/` requires.
 
-For pi, [`modules/pi.nix`](../modules/pi.nix) adds both executables to pi's
-`PATH` and links [`config/pi/extensions/`](../config/pi/extensions/) to
+For pi, `modules/agents.nix` adds both executables to pi's `PATH`.
+[`modules/pi.nix`](../modules/pi.nix) links [`config/pi/extensions/`](../config/pi/extensions/) to
 `~/.pi/agent/extensions`. Pi loads
 [`agent-guard.ts`](../config/pi/extensions/agent-guard.ts), which translates pi
 events into the same JSON the Claude Code hooks send: the prompt, Bash and

@@ -6,6 +6,7 @@
 }:
 
 let
+  agentGuard = pkgs.callPackage ../packages/agent-guard.nix { };
   agentWorktree = pkgs.callPackage ../packages/agent-worktree.nix { };
   purposeBuiltTools = [
     "argo"
@@ -165,9 +166,13 @@ in
     } "$HOME/.codex/config.toml"
   '';
 
-  home.file.".codex/agent-guard".source = lib.getExe (
-    pkgs.callPackage ../packages/agent-guard.nix { }
-  );
+  programs.pi-coding-agent.extraPackages = [
+    agentGuard
+    agentWorktree
+  ];
+  home.file.".claude/hooks/agent-guard".source = lib.getExe agentGuard;
+  home.file.".claude/hooks/agent-worktree".source = lib.getExe agentWorktree;
+  home.file.".codex/agent-guard".source = lib.getExe agentGuard;
   home.file.".codex/agent-worktree".source = lib.getExe agentWorktree;
   home.packages = [ agentWorktree ];
 

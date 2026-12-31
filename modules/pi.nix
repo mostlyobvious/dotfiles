@@ -5,22 +5,12 @@
   ...
 }:
 
-let
-  agentGuard = pkgs.callPackage ../packages/agent-guard.nix { };
-  agentWorktree = pkgs.callPackage ../packages/agent-worktree.nix { };
-in
 {
-  imports = [ ./agents.nix ];
-
   programs.pi-coding-agent = {
     enable = true;
     package = pkgs.llm-agents.pi;
     mutableSettings = true;
-    extraPackages = [
-      agentGuard
-      agentWorktree
-      pkgs.nodejs
-    ];
+    extraPackages = [ pkgs.nodejs ];
     settings = {
       collapseChangelog = true;
       defaultProvider = "openai-codex";

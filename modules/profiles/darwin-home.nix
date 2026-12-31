@@ -6,6 +6,7 @@
     ../fish.nix
     ../neovim.nix
     ../ruby.nix
+    ../agents.nix
     ../claude.nix
     ../pi.nix
     ../eza.nix
