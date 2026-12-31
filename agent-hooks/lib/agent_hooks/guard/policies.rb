@@ -725,12 +725,16 @@ module AgentHooks
         URL = %r{\A *(?:(?:[*-]|\d+\.) +)?https?://\S+\z}
 
         def self.call(context)
-          command =
-            context.program.commands.find do |candidate|
-              Policies.written_commit?(candidate)
-            end
-          return unless command
+          context.program.commands.each do |command|
+            next unless Policies.written_commit?(command)
 
+            decision = message_decision(command)
+            return decision if decision
+          end
+          nil
+        end
+
+        def self.message_decision(command)
           path = message_path(command.git_arguments)
           if path.nil? || path == "-"
             return Decision.new(status: 2, message: COMMIT_FILE_MESSAGE)
@@ -848,7 +852,12 @@ module AgentHooks
           problems
         end
 
-        private_class_method :rewrap, :continues?, :wrap, :margin, :problems
+        private_class_method :message_decision,
+                             :rewrap,
+                             :continues?,
+                             :wrap,
+                             :margin,
+                             :problems
         private_constant :LIST_MARKER, :TRAILER, :VERBATIM, :URL
       end
 

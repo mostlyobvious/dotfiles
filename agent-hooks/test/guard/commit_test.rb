@@ -119,6 +119,20 @@ module AgentHooks
       end
     end
 
+    def test_every_commit_in_a_command_chain_has_its_message_checked
+      with_commit_message("Document hook policy\n") do |good|
+        with_commit_message("document hook policy\n") do |bad|
+          assert_equal commit_format(
+                         "the subject does not start with a capital letter"
+                       ),
+                       call(
+                         "git commit -F #{good} && git commit -F #{bad}",
+                         skills: true
+                       )
+        end
+      end
+    end
+
     def test_commit_subject_starts_with_a_capital
       with_commit_message("document hook policy\n") do |path|
         assert_equal commit_format(
