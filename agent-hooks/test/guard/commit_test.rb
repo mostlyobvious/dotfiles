@@ -362,6 +362,12 @@ module AgentHooks
       end
     end
 
+    %w[-h --help].each do |option|
+      define_method("test_reading_commit_help_with_#{option}_is_allowed") do
+        assert_equal [0, ""], call("git commit #{option}")
+      end
+    end
+
     def test_fixup_commit_keeps_its_message
       assert_equal [0, ""], call("git commit --fixup HEAD")
     end

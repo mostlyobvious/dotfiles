@@ -201,7 +201,8 @@ recorded in `blocks.jsonl`.
    commit with `--no-edit`, `--fixup`, or `-C`/`--reuse-message` keeps an
    existing or Git-written message and needs neither the skill nor a
    message file; an MR/PR edit counts as publication only when it sets a
-   title or description, and a command with `--help` or `-h` never does;
+   title or description, and a command with `--help` or `-h`, `git commit`
+   included, never does;
 8. (`merge-request`) require GitLab MR creation through a script that passes
    the description with `--description-file` and disables squash;
 9. (`commit`) require commit message files and validate their format, after

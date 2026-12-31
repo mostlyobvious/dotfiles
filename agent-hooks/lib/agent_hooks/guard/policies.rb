@@ -126,7 +126,7 @@ module AgentHooks
       end
 
       def self.written_commit?(command)
-        command.git_subcommand == "commit" &&
+        command.git_subcommand == "commit" && !help?(command) &&
           command.git_arguments.none? do |argument|
             %w[--no-edit --fixup -C --reuse-message].include?(argument) ||
               argument.start_with?("--fixup=", "--reuse-message=")
