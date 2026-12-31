@@ -8,12 +8,15 @@ module AgentHooks
         :home,
         :command,
         :cwd,
-        :repository,
         :program,
         :facts,
         :lint,
         keyword_init: true
       ) do
+        def repository
+          @repository ||= GitRepository.current(cwd)
+        end
+
         def pi?
           event.key?("host")
         end
@@ -191,19 +194,25 @@ module AgentHooks
         def self.call(context)
           context.program.commands.each do |command|
             decision =
-              worktree_decision(context, command) ||
-                description_decision(context, command) ||
-                branch_switch_decision(context, command) ||
-                commit_decision(context, command) ||
-                push_decision(context, command) ||
-                discard_decision(context, command)
+              case command.git_subcommand
+              when "worktree"
+                worktree_decision(context, command)
+              when "checkout", "switch"
+                branch_switch_decision(context, command)
+              when "commit"
+                commit_decision(context, command)
+              when "push"
+                push_decision(context, command)
+              when nil
+                description_decision(context, command)
+              end
+            decision ||= discard_decision(context, command)
             return decision if decision
           end
           nil
         end
 
         def self.worktree_decision(context, command)
-          return unless command.git_subcommand == "worktree"
           return unless command.git_arguments.first == "add"
 
           dotfiles = "#{context.home}/Code/dotfiles"
@@ -240,7 +249,6 @@ module AgentHooks
         end
 
         def self.branch_switch_decision(context, command)
-          return unless %w[switch checkout].include?(command.git_subcommand)
           return if command.git_arguments.intersect?(%w[-- --ours --theirs])
           return unless linked_worktree?(command.directory)
 
@@ -248,7 +256,6 @@ module AgentHooks
         end
 
         def self.commit_decision(context, command)
-          return unless command.git_subcommand == "commit"
           return unless command.git_arguments.include?("--no-verify")
 
           Policies.blocked(
@@ -258,8 +265,6 @@ module AgentHooks
         end
 
         def self.push_decision(context, command)
-          return unless command.git_subcommand == "push"
-
           if command.git_arguments.any? { |argument|
                argument == "--force" || argument.match?(/\A(?:-[^-]*f|\+)/)
              }
@@ -278,7 +283,6 @@ module AgentHooks
           end
 
           directory = command.directory
-          repository = GitRepository.current(directory)
           arguments = command.git_arguments
           refspecs = push_positionals(arguments).drop(1)
           refspecs = ["HEAD"] if refspecs.empty?
@@ -293,7 +297,7 @@ module AgentHooks
           if arguments.include?("--all") || arguments.include?("--branches") ||
                branches.any? { |branch|
                  protected = protected_branch(branch)
-                 protected && !chattermill_main?(repository, protected)
+                 protected && !chattermill_main?(directory, protected)
                }
             Policies.unless_go(
               context,
@@ -375,8 +379,10 @@ module AgentHooks
           match && match["branch"]
         end
 
-        def self.chattermill_main?(repository, branch)
-          File.basename(repository.root) == "chattermill" && branch == "main"
+        def self.chattermill_main?(directory, branch)
+          branch == "main" &&
+            File.basename(GitRepository.current(directory).root) ==
+              "chattermill"
         end
 
         def self.linked_worktree?(cwd)
@@ -499,11 +505,10 @@ module AgentHooks
 
       module Devenv
         def self.call(context)
-          if protected_main_checkout?(context) &&
-               python_project_files?(context) &&
-               context.program.commands.any? { |command|
-                 unsafe_uv_run?(command)
-               }
+          if context.program.commands.any? { |command|
+               unsafe_uv_run?(command)
+             } && protected_main_checkout?(context) &&
+               python_project_files?(context)
             return Decision.new(status: 2, message: MAIN_CHECKOUT_UV_MESSAGE)
           end
 

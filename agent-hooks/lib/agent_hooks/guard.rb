@@ -43,7 +43,6 @@ module AgentHooks
             home: home,
             command: command,
             cwd: event.fetch("cwd"),
-            repository: GitRepository.current(event.fetch("cwd")),
             program:
               ShellCommand.parse(command, cwd: event.fetch("cwd"), home: home),
             lint: lint

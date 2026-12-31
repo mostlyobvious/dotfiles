@@ -351,6 +351,13 @@ module AgentHooks
       end
     end
 
+    def test_missing_home_does_not_make_a_python_project_a_managed_checkout
+      with_python_main_checkout do |root, home|
+        assert_equal [0, ""],
+                     call("uv run pytest", cwd: root, home: "#{home}/missing")
+      end
+    end
+
     def test_repository_outside_code_is_not_guarded
       Dir.mktmpdir do |home|
         root = "#{home}/project"

@@ -144,9 +144,14 @@ module AgentHooks
       assert_equal [2, CHANGE_WRITING_MESSAGE, nil], output
     end
 
-    def test_pre_tool_use_without_a_command_runs_tool_policies
+    def test_artifact_publication_checks_writing_without_git
+      path = ENV.fetch("PATH")
+      ENV["PATH"] = ""
+
       assert_equal [2, CHANGE_WRITING_MESSAGE],
                    artifact(file_path: "/tmp/release-notes.html")
+    ensure
+      ENV["PATH"] = path
     end
 
     def test_pre_tool_use_passes_home_to_worktree_policy
