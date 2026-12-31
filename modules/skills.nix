@@ -21,6 +21,20 @@ let
     );
 in
 {
+  home.activation.migratePiSkills =
+    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+      ''
+        piSkills="$HOME/.pi/agent/skills"
+        if [[ -L "$piSkills" && $(readlink "$piSkills") == /nix/store/*-home-manager-files/.pi/agent/skills ]]; then
+          run unlink "$piSkills"
+          misplaced=${lib.escapeShellArg "${skillsDir}/impeccable"}
+          if [[ -L "$misplaced" && $(readlink "$misplaced") == /nix/store/*-home-manager-files/.pi/agent/skills/impeccable ]]; then
+            run mkdir -p "$piSkills"
+            run mv -nT "$misplaced" "$piSkills/impeccable"
+          fi
+        fi
+      '';
+
   home.file =
     links ".claude/skills"
     // links ".agents/skills"
