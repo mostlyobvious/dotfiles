@@ -24,6 +24,9 @@ settings = tomlkit.parse(original)
 if settings.get("approval_policy") == "on-request":
     del settings["approval_policy"]
 settings["approvals_reviewer"] = "auto_review"
+settings.setdefault("tui", {})["status_line"] = [
+    "model", "reasoning", "context-used", "five-hour-limit", "current-dir", "git-branch"
+]
 settings.setdefault("auto_review", {})["policy"] = upstream.read_text() + "\n" + rules.read_text()
 
 document = json.loads(hooks.read_text()) if hooks.exists() else {}

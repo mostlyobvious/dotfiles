@@ -20,6 +20,9 @@ with tempfile.TemporaryDirectory() as home:
 model = "local"
 approval_policy = "on-request"
 approvals_reviewer = "user"
+[tui]
+theme = "base16"
+status_line = ["model"]
 [projects."/work"]
 trust_level = "trusted"
 [hooks.state.example]
@@ -32,6 +35,12 @@ policy = "old"
     assert tomllib.loads(updated) == {
         **defaults,
         "model": "local",
+        "tui": {
+            "theme": "base16",
+            "status_line": [
+                "model", "reasoning", "context-used", "five-hour-limit", "current-dir", "git-branch"
+            ],
+        },
         "projects": {"/work": {"trust_level": "trusted"}},
         "hooks": {"state": {"example": {"enabled": True}}},
     }
