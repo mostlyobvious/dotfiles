@@ -387,6 +387,64 @@ module AgentHooks
     end
 
     {
+      "pi_which_reports_the_directory_before_cd" => "feature",
+      "claude_code_which_reports_the_directory_after_cd" => "other"
+    }.each do |host, reported|
+      define_method("test_devenv_started_after_cd_stops_there_in_#{host}") do
+        managed_root("feature")
+        other = managed_root("other")
+
+        post(
+          "one",
+          managed_root(reported),
+          "cd ../other && devenv up -d",
+          at: 1,
+          extra: {
+            "GIT_ROOT" => ""
+          }
+        )
+        finish("one", at: 2)
+
+        assert_equal ["#{other} down"], devenv_log
+      end
+    end
+
+    def test_a_relative_cd_already_reported_as_entered_is_not_applied_twice
+      root = managed_root
+
+      post(
+        "one",
+        root,
+        "cd feature && devenv up -d",
+        at: 1,
+        extra: {
+          "GIT_ROOT" => ""
+        }
+      )
+      finish("one", at: 2)
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
+    def test_every_worktree_started_by_one_command_stops
+      one = managed_root("one")
+      two = managed_root("two")
+
+      post(
+        "session",
+        one,
+        "devenv up -d; cd #{two} && devenv up -d",
+        at: 1,
+        extra: {
+          "GIT_ROOT" => ""
+        }
+      )
+      finish("session", at: 2)
+
+      assert_equal ["#{one} down", "#{two} down"], devenv_log
+    end
+
+    {
       "a message that mentions devenv up" => "git commit -m 'x; devenv up'",
       "another devenv command" => "devenv build",
       "another processes command" => "devenv processes list"

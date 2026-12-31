@@ -58,24 +58,33 @@ module AgentHooks
           commands.each do |command|
             case command.argv
             in ["mr-cold-read", file, *]
-              # After a cd, Claude Code reports the directory it entered and pi
-              # the one it left, so either can name the file.
               paths =
-                [command.directory, event["cwd"]].map do |directory|
+                directories(command, event).map do |directory|
                   File.expand_path(file, directory)
                 end
               facts["unpresented"] = facts.fetch("unpresented", []) | paths
             in ["devenv", "up", *]
-              facts["devenv"] = devenv_roots(facts) |
-                [File.realpath(event.fetch("cwd"))]
+              facts["devenv"] = devenv_roots(facts) | checkout(command, event)
             in ["devenv", "down", *]
-              facts["devenv"] = devenv_roots(facts) -
-                [File.realpath(event.fetch("cwd"))]
+              facts["devenv"] = devenv_roots(facts) - checkout(command, event)
             else
               nil
             end
           end
         end
+      end
+
+      # After a cd, Claude Code reports the directory it entered and pi the one
+      # it left, so the command ran in one of these.
+      def self.directories(command, event)
+        [command.directory, event["cwd"]]
+      end
+
+      def self.checkout(command, event)
+        directories(command, event)
+          .map { |directory| GitRepository.current(directory).root }
+          .reject(&:empty?)
+          .take(1)
       end
 
       def self.change_writing(facts)
@@ -128,6 +137,7 @@ module AgentHooks
         end
       end
 
+      private_class_method :directories, :checkout
       private_constant :DESCRIPTION
     end
     private_constant :Facts

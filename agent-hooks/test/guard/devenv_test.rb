@@ -81,6 +81,30 @@ module AgentHooks
       end
     end
 
+    {
+      "pi_which_reports_the_directory_before_cd" => "feature",
+      "claude_code_which_reports_the_directory_after_cd" => "other"
+    }.each do |host, reported|
+      define_method("test_a_start_after_cd_counts_there_in_#{host}") do
+        with_session_worktree do |root, home, session|
+          other = "#{home}/Code/worktrees/backend/other"
+          git("init", "--quiet", "--initial-branch=other", other)
+          ran(
+            home,
+            session,
+            "#{home}/Code/worktrees/backend/#{reported}",
+            "cd ../other && devenv up -d"
+          )
+          start = ->(cwd) do
+            call("devenv up -d", cwd: cwd, home: home, session_id: session)
+          end
+
+          assert_equal [2, DEVENV_RUNNING_MESSAGE], start.call(other)
+          assert_equal [0, ""], start.call(root)
+        end
+      end
+    end
+
     def test_devenv_start_after_devenv_down_is_allowed
       with_session_worktree do |root, home, session|
         ran(home, session, root, "devenv up -d")

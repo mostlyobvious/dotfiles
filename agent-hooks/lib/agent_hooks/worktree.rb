@@ -46,16 +46,20 @@ module AgentHooks
         announce(state, event, env, timestamp, "working")
         LeaseDecider.record_activity(state, session: session, at: timestamp)
 
-        root = Devenv.started_root(event, env)
-        if root&.start_with?("#{env.fetch("HOME")}/Code/worktrees/")
-          LeaseDecider.apply(
-            state,
-            type: :record_devenv_started,
-            root: root,
-            session: session,
-            at: timestamp
-          )
-        end
+        worktrees = "#{env.fetch("HOME")}/Code/worktrees/"
+        Devenv
+          .started_roots(event, env)
+          .each do |root|
+            next unless root.start_with?(worktrees)
+
+            LeaseDecider.apply(
+              state,
+              type: :record_devenv_started,
+              root: root,
+              session: session,
+              at: timestamp
+            )
+          end
 
         reconcile(state, env, err)
       end

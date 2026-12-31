@@ -175,7 +175,7 @@ module WorktreeHarness
             printf '%s\n' "$GIT_ROOT" >&2
             exit "$GIT_ROOT_STATUS"
           fi
-          printf '%s\n' "$GIT_ROOT"
+          printf '%s\n' "${GIT_ROOT:-$2}"
           ;;
         *"symbolic-ref --quiet refs/remotes/origin/HEAD"*)
           if [ "${GIT_ORIGIN_RECOVER:-0}" -eq 1 ] && [ ! -e "$GIT_ORIGIN_MARKER" ]; then
