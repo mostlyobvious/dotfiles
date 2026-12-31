@@ -82,6 +82,7 @@ module AgentHooks
         "/r"
       ],
       "the directory attached to env --chdir" => ["env --chdir=/r make", "/r"],
+      "an env directory under home" => ["env -C ~/r make", "/home/r"],
       "the env directory among assignments" => [
         "FOO=1 env -i -C /r BAR=2 make",
         "/r"

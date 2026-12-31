@@ -613,6 +613,7 @@ module AgentHooks
       "with a marker" => "devenv down && echo agent-ok",
       "after a cd" => "cd . && devenv down",
       "in a subshell" => "git status; (devenv down)",
+      "in a group" => "{ git status; devenv down; }",
       "in an inline shell script" => "bash -c 'devenv down'",
       "through devenv shell" => "devenv shell -- devenv down"
     }.each do |form, command|
@@ -629,6 +630,7 @@ module AgentHooks
     {
       "piped into tail" => "devenv down 2>&1 | tail -5",
       "before another command" => "devenv down; git status",
+      "before a bare redirect" => "devenv down; > /dev/null",
       "with failure ignored" => "devenv down || true",
       "with failure expected" => "! devenv down",
       "in the background" => "devenv down &",
@@ -655,24 +657,29 @@ module AgentHooks
       assert_equal ["#{root} down"], devenv_log
     end
 
-    def test_a_stop_in_a_background_tool_call_keeps_the_lease
-      root = managed_root
-      observe("one", root, at: 1)
-      run_worktree_source(
-        {
-          hook_event_name: "PostToolUse",
-          session_id: "one",
-          cwd: root,
-          tool_input: {
-            command: "devenv down",
-            run_in_background: true
-          }
-        },
-        now: 2
-      )
-      finish("one", at: 3)
+    {
+      "background_tool_call_keeps_the_lease" => [true, %w[down]],
+      "foreground_tool_call_clears_the_lease" => [false, []]
+    }.each do |outcome, (background, cleanup)|
+      define_method("test_a_stop_in_a_#{outcome}") do
+        root = managed_root
+        observe("one", root, at: 1)
+        run_worktree_source(
+          {
+            hook_event_name: "PostToolUse",
+            session_id: "one",
+            cwd: root,
+            tool_input: {
+              command: "devenv down",
+              run_in_background: background
+            }
+          },
+          now: 2
+        )
+        finish("one", at: 3)
 
-      assert_equal ["#{root} down"], devenv_log
+        assert_equal cleanup, devenv_log.map { |line| line.split.last }
+      end
     end
 
     def test_stopping_processes_leaves_the_process_manager_for_cleanup
