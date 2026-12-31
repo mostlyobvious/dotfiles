@@ -209,6 +209,9 @@ module WorktreeHarness
           [ "${GIT_ORIGIN_STATUS:-0}" -eq 0 ] || exit "$GIT_ORIGIN_STATUS"
           printf '%s\n' "${GIT_ORIGIN_HEAD:-refs/remotes/origin/main}"
           ;;
+        *"merge-base --is-ancestor "*)
+          [ "$5 $6" = "${GIT_ANCESTOR:-}" ]
+          ;;
         *"show-ref --verify --quiet refs/remotes/origin/"*)
           for ref in "$@"; do :; done
           [ -n "${GIT_REMOTE_BRANCH:-}" ] &&

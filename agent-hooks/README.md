@@ -412,7 +412,9 @@ Worktree creation follows these rules:
 - Resolve the main checkout through Git's common directory instead of assuming
   the current directory is the main checkout. When the session's managed
   worktree was removed, use `~/Code/<repository>` from its path.
-- Start new branches from `origin/HEAD` when available, falling back to `HEAD`.
+- Start new branches from the local default branch when it contains everything
+  in `origin/HEAD`, so slices merged locally but not yet pushed are included.
+  Otherwise start from `origin/HEAD` when available, falling back to `HEAD`.
 - Attach an existing local branch instead of trying to recreate it.
 - Check out a branch that exists only as `origin/<name>` as a local branch
   tracking it.

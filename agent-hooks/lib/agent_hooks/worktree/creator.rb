@@ -103,8 +103,26 @@ module AgentHooks
               env
             )
         end
-        base_ref =
-          origin_head ? origin_head.chomp.sub(%r{\Arefs/remotes/}, "") : "HEAD"
+        base_ref = "HEAD"
+        if origin_head
+          origin_ref = origin_head.chomp
+          base_ref = origin_ref.delete_prefix("refs/remotes/")
+          local_branch = base_ref.delete_prefix("origin/")
+          local_contains_origin =
+            capture(
+              [
+                "git",
+                "-C",
+                main_root,
+                "merge-base",
+                "--is-ancestor",
+                origin_ref,
+                "refs/heads/#{local_branch}"
+              ],
+              env
+            )
+          base_ref = local_branch if local_contains_origin
+        end
 
         FileUtils.mkdir_p(File.dirname(destination))
         branch_exists =

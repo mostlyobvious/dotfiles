@@ -117,6 +117,23 @@ module AgentHooks
                    git_log.last
     end
 
+    def test_new_branch_starts_from_a_local_default_branch_ahead_of_origin
+      main = "#{@home}/Code/hrabags"
+      FileUtils.mkdir_p("#{main}/.git")
+
+      result =
+        run_worktree_source(
+          { hook_event_name: "WorktreeCreate", name: "feature", cwd: main },
+          "GIT_COMMON_DIR" => "#{main}/.git",
+          "GIT_ORIGIN_HEAD" => "refs/remotes/origin/trunk",
+          "GIT_ANCESTOR" => "refs/remotes/origin/trunk refs/heads/trunk"
+        )
+
+      assert_equal 0, result[:status]
+      assert_equal "-C #{main} worktree add -b feature #{@home}/Code/worktrees/hrabags/feature trunk",
+                   git_log.last
+    end
+
     def test_missing_repository_is_reported_without_git_noise
       result = nil
       process_output =
