@@ -85,6 +85,7 @@ module AgentHooks
         change_writing(home, session)
         merge_request(home, session)
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "glab mr update 42 --description-file /tmp/description",

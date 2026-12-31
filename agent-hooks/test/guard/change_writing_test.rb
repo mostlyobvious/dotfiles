@@ -67,6 +67,7 @@ module AgentHooks
           home
         )
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/mr-description.md",
@@ -81,6 +82,7 @@ module AgentHooks
         change_writing(home, session)
         merge_request(home, session)
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/mr-description.md",
@@ -183,6 +185,7 @@ module AgentHooks
         change_writing(home, session)
         merge_request(home, session)
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/mr-description.md",
@@ -198,6 +201,7 @@ module AgentHooks
         merge_request(home, session)
         observe(home, session, "Write", file_path: "/tmp/notes.md")
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/mr-description.md",
@@ -227,6 +231,7 @@ module AgentHooks
         merge_request(home, session)
         observe(home, session, "Edit", file_path: "/tmp/mr-description.md")
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/notes.md",
@@ -272,6 +277,7 @@ module AgentHooks
         merge_request(home, session)
         observe(home, session, "Edit", file_path: "/tmp/notes.md")
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "gh pr create --title Ready && mr-describe 42",
@@ -287,6 +293,7 @@ module AgentHooks
         merge_request(home, session)
         observe(home, session, "Edit", file_path: "/tmp/desc/notes.md")
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "gh pr create --title Ready",
@@ -360,6 +367,7 @@ module AgentHooks
         merge_request(home, session)
         observe(home, session, "Edit", file_path: "/tmp/description.txt")
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "gh pr create --title Ready",
@@ -754,6 +762,7 @@ module AgentHooks
       with_change_writing_skill("# Change Writing\n") do |home, session|
         merge_request(home, session)
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/mr-description.md",
@@ -769,6 +778,7 @@ module AgentHooks
         observe(home, session, "Write", file_path: "/tmp/mr-description.md")
         merge_request(home, session)
 
+        prompt(home, session, "go")
         assert_equal [0, ""],
                      call(
                        "mr-describe 42 /tmp/mr-description.md",

@@ -29,7 +29,12 @@ module AgentHooks
         File.write("#{directory}/publish.sh", "glab mr create\n")
 
         assert_equal [2, MR_SQUASH_MESSAGE],
-                     call("./publish.sh", cwd: directory, skills: true)
+                     call(
+                       "./publish.sh",
+                       cwd: directory,
+                       skills: true,
+                       approved: true
+                     )
       end
     end
 
@@ -40,7 +45,13 @@ module AgentHooks
           "glab mr create --squash-before-merge=false\n"
         )
 
-        assert_equal [0, ""], call("./publish.sh", cwd: directory, skills: true)
+        assert_equal [0, ""],
+                     call(
+                       "./publish.sh",
+                       cwd: directory,
+                       skills: true,
+                       approved: true
+                     )
       end
     end
 
@@ -51,7 +62,13 @@ module AgentHooks
           "bash -c 'glab mr create --squash-before-merge=false'\n"
         )
 
-        assert_equal [0, ""], call("./publish.sh", cwd: directory, skills: true)
+        assert_equal [0, ""],
+                     call(
+                       "./publish.sh",
+                       cwd: directory,
+                       skills: true,
+                       approved: true
+                     )
       end
     end
 
@@ -127,7 +144,13 @@ module AgentHooks
           "printf ready\nglab mr create --squash-before-merge=false\n"
         )
 
-        assert_equal [0, ""], call("./publish.sh", cwd: directory, skills: true)
+        assert_equal [0, ""],
+                     call(
+                       "./publish.sh",
+                       cwd: directory,
+                       skills: true,
+                       approved: true
+                     )
       end
     end
 
@@ -139,7 +162,12 @@ module AgentHooks
         )
 
         assert_equal [2, MR_SQUASH_MESSAGE],
-                     call("./publish.sh", cwd: directory, skills: true)
+                     call(
+                       "./publish.sh",
+                       cwd: directory,
+                       skills: true,
+                       approved: true
+                     )
       end
     end
   end

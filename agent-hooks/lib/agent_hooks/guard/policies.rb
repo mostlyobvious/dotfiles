@@ -735,7 +735,6 @@ module AgentHooks
         end
 
         private_class_method :missing_skill,
-                             :publishes?,
                              :linear_publication?,
                              :artifact_prose?,
                              :published_paths
@@ -1010,12 +1009,33 @@ module AgentHooks
 
           unpresented =
             files.select { |path| Facts.unpresented?(context.facts, path) }
-          return if unpresented.empty?
+          if unpresented.empty?
+            publications =
+              context.program.commands.count do |command|
+                ChangeWriting.publishes?(command)
+              end
+            return if publications.zero?
+            if publications > 1
+              return(
+                Policies.blocked(
+                  context,
+                  "publishes more than one MR or PR. Present and approve each separately."
+                )
+              )
+            end
+            return(
+              Policies.unless_go(
+                context,
+                "publishes an MR or PR.",
+                proactive: true
+              )
+            )
+          end
 
           Decision.new(
             status: 2,
             message:
-              "BLOCKED: the user has not replied since the fresh reader read #{unpresented.join(", ")}. Present the description with the findings you left unapplied, then publish after the user replies.\n"
+              "BLOCKED: present #{unpresented.join(", ")} with the destination and any unapplied findings, then wait for exact 'go'.\n"
           )
         end
       end

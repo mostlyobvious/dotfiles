@@ -128,12 +128,12 @@ module AgentHooks
     def unpresented_blocked(*files)
       [
         2,
-        "BLOCKED: the user has not replied since the fresh reader read #{files.join(", ")}. Present the description with the findings you left unapplied, then publish after the user replies.\n"
+        "BLOCKED: present #{files.join(", ")} with the destination and any unapplied findings, then wait for exact 'go'.\n"
       ]
     end
 
     def reply(home, session)
-      prompt(home, session, "publish it")
+      prompt(home, session, "go")
     end
 
     def merge_request(home, session)
@@ -280,6 +280,7 @@ module AgentHooks
       home: "/Users/agent",
       skills: false,
       presented: [],
+      approved: false,
       lint: nil,
       **event
     )
@@ -289,7 +290,7 @@ module AgentHooks
             change_writing(session_home, session)
             merge_request(session_home, session)
             presented.each { |file| cold_read(session_home, session, file) }
-            reply(session_home, session) if presented.any?
+            reply(session_home, session) if approved || presented.any?
             call(
               command,
               cwd: cwd,

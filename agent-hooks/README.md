@@ -247,7 +247,7 @@ recorded in `blocks.jsonl`.
    rules, which include length budgets for prose, list items, sections, and
    words per list item;
 12. (`cold-read`) require a current cold read of every MR/PR description file a
-   non-Git command publishes, and a user reply after that read (see
+   non-Git command publishes, and exact `go` after that read (see
    [Cold read](#cold-read));
 13. (`worktree`) enforce worktree creation and entry through the session host
    for the session's own repository; the guard rewrites `EnterWorktree`'s `path` under
@@ -294,15 +294,15 @@ Sonnet sees the description only
 mr-describe 42 mr-description.md
         │
         ▼
-agent-guard: file equals copy and user replied since the read?
+agent-guard: file equals copy and user sent go since the read?
         ├── yes ──► publish
         └── no ───► block
 ```
 
 The copy lives at `~/.local/state/agent-guard/cold-read/<real path>`. Comparing
 the file with it catches every later edit, including shell edits the guard
-cannot see as Edit or Write calls. The reply requirement means a read that runs
-after approval returns its findings to the user first.
+cannot see as Edit or Write calls. Each approval covers one publication. A later cold read requires
+a fresh `go` before publishing the description.
 
 Each read appends its outcome (`ok`, `cached`, `reader_failed`, or
 `invalid_report`), duration, session, and finding counts, but no quoted text, to

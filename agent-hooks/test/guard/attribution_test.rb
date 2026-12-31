@@ -211,7 +211,11 @@ module AgentHooks
 
     def test_dangling_description_file_option_is_allowed
       assert_equal [0, ""],
-                   call("glab mr update 42 --description-file", skills: true)
+                   call(
+                     "glab mr update 42 --description-file",
+                     skills: true,
+                     approved: true
+                   )
     end
 
     def test_description_file_read_by_a_script_is_blocked
@@ -258,7 +262,12 @@ module AgentHooks
     end
 
     def test_missing_description_file_is_allowed
-      assert_equal [0, ""], call("mr-describe 42 /tmp/missing.md", skills: true)
+      assert_equal [0, ""],
+                   call(
+                     "mr-describe 42 /tmp/missing.md",
+                     skills: true,
+                     approved: true
+                   )
     end
   end
 end

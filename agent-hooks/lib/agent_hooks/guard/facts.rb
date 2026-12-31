@@ -29,7 +29,7 @@ module AgentHooks
       def self.prompt(facts, text)
         blocked = facts.delete("blocked")
         facts["prompt"] = text
-        facts.delete("unpresented")
+        facts.delete("unpresented") if text == "go"
         blocked
       end
 

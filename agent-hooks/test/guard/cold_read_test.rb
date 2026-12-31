@@ -201,7 +201,45 @@ module AgentHooks
       end
     end
 
-    def test_a_reply_after_the_read_allows_publishing
+    def test_feedback_does_not_authorize_publication
+      published_after(%w[skill read feedback]) do |result, description|
+        assert_equal unpresented_blocked(description), result
+      end
+    end
+
+    def test_a_title_only_publication_still_needs_exact_go
+      with_session do |home, session|
+        change_writing(home, session)
+        merge_request(home, session)
+        prompt(home, session, "go ahead")
+        status, message =
+          call("gh pr create --title Ready", home: home, session_id: session)
+        assert_equal 2, status
+        assert_includes message, "exact 'go'"
+      end
+    end
+
+    def test_one_go_allows_only_one_publication
+      with_description do |description|
+        with_session do |home, session|
+          change_writing(home, session)
+          merge_request(home, session)
+          cold_read(home, session, description)
+          prompt(home, session, "go")
+          publish = -> do
+            call(
+              "gh pr edit 42 --body-file #{description}",
+              home: home,
+              session_id: session
+            )
+          end
+          assert_equal [0, ""], publish.call
+          assert_equal 2, publish.call.first
+        end
+      end
+    end
+
+    def test_exact_go_after_the_read_allows_publishing
       published_after(%w[skill read reply]) do |result, _|
         assert_equal [0, ""], result
       end
@@ -312,13 +350,15 @@ module AgentHooks
       end
     end
 
-    def test_every_description_read_is_remembered
+    def test_two_publications_need_separate_approvals
       with_description do |first|
         with_description do |second|
           command = "mr-describe 42 #{first} && mr-describe 43 #{second}"
 
-          assert_equal [0, ""],
-                       call(command, skills: true, presented: [first, second])
+          status, message =
+            call(command, skills: true, presented: [first, second])
+          assert_equal 2, status
+          assert_includes message, "approve each separately"
         end
       end
     end
@@ -363,7 +403,12 @@ module AgentHooks
     end
 
     def test_missing_description_needs_no_read
-      assert_equal [0, ""], call("mr-describe 42 /tmp/missing.md", skills: true)
+      assert_equal [0, ""],
+                   call(
+                     "mr-describe 42 /tmp/missing.md",
+                     skills: true,
+                     approved: true
+                   )
     end
 
     private
@@ -386,6 +431,8 @@ module AgentHooks
               cold_read(home, session, description)
             when "skill"
               change_writing(home, session)
+            when "feedback"
+              prompt(home, session, "publish it")
             when "reply"
               reply(home, session)
             when "sed"
