@@ -513,7 +513,7 @@ module AgentHooks
         words: parts.map { |part| text(part) },
         dynamic: parts.map { |part| dynamic?(part) },
         scope: scope,
-        proven: node.key?("Proven")
+        proven: node.fetch("Proven", false)
       )
     end
 
