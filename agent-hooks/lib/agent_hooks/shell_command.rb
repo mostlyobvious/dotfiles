@@ -47,6 +47,29 @@ module AgentHooks
       "--trace-to" => 1,
       "--tui" => 1
     }.freeze
+    ENV_OPTION_VALUES = {
+      "-u" => 1,
+      "--unset" => 1,
+      "-C" => 1,
+      "--chdir" => 1
+    }.freeze
+    SUDO_OPTION_VALUES = {
+      "-C" => 1,
+      "-D" => 1,
+      "--chdir" => 1,
+      "-g" => 1,
+      "--group" => 1,
+      "-p" => 1,
+      "--prompt" => 1,
+      "-u" => 1,
+      "--user" => 1
+    }.freeze
+    TIMEOUT_OPTION_VALUES = {
+      "-k" => 1,
+      "--kill-after" => 1,
+      "-s" => 1,
+      "--signal" => 1
+    }.freeze
     # Git ignores an alias named like one of its own commands.
     GIT_COMMANDS =
       (
@@ -98,9 +121,12 @@ module AgentHooks
             case argv.take(3)
             in ["command" | "exec" | "nohup", *]
               1
+            in ["sudo", *]
+              after_options(command_entries.drop(1), SUDO_OPTION_VALUES)
+            in ["timeout", *]
+              after_options(command_entries.drop(1), TIMEOUT_OPTION_VALUES) + 1
             in ["devenv", "shell" | "exec", *]
-              rest = without_devenv_options(command_entries.drop(2))
-              argv.length - rest.length + (rest.first&.first == "--" ? 1 : 0)
+              after_options(command_entries.drop(2), DEVENV_OPTION_VALUES)
             else
               nil
             end
@@ -112,7 +138,7 @@ module AgentHooks
           Invocation.new(
             words: inner.map(&:first),
             dynamic: inner.map(&:last),
-            wrapper: executable
+            wrapper: wrapper == "devenv" ? wrapper : executable
           )
         end
 
@@ -216,17 +242,26 @@ module AgentHooks
           while (word = remaining.first&.first) &&
                   (word == "env" || ASSIGNMENT.match?(word))
             remaining.shift
+            if word == "env"
+              remaining = without_options(remaining, ENV_OPTION_VALUES)
+            end
           end
           return remaining unless File.basename(word.to_s) == "devenv"
 
-          [remaining.first] + without_devenv_options(remaining.drop(1))
+          [remaining.first] +
+            without_options(remaining.drop(1), DEVENV_OPTION_VALUES)
         end
 
-        def without_devenv_options(entries)
+        def after_options(entries, values)
+          rest = without_options(entries, values)
+          argv.length - rest.length + (rest.first&.first == "--" ? 1 : 0)
+        end
+
+        def without_options(entries, values)
           remaining = entries.dup
           while (option = remaining.first&.first) && option.start_with?("-") &&
                   option != "--"
-            remaining.shift(1 + DEVENV_OPTION_VALUES.fetch(option, 0))
+            remaining.shift(1 + values.fetch(option, 0))
           end
           remaining
         end
@@ -325,7 +360,9 @@ module AgentHooks
           command.inline_source&.then do |source|
             inner = parse_source(source, script)
             inner.commands.each do |nested|
-              nested.wrapper ||= command.wrapper
+              if nested.wrapper.nil? || command.wrapper == "devenv"
+                nested.wrapper = command.wrapper
+              end
               nested.scope = "#{command.scope}inline-#{index}/#{nested.scope}"
             end
             inner
@@ -483,6 +520,9 @@ module AgentHooks
                      :SHELLS,
                      :INSPECTED,
                      :DEVENV_OPTION_VALUES,
+                     :ENV_OPTION_VALUES,
+                     :SUDO_OPTION_VALUES,
+                     :TIMEOUT_OPTION_VALUES,
                      :GIT_COMMANDS,
                      :GIT_VALUE_OPTIONS,
                      :STATIC,

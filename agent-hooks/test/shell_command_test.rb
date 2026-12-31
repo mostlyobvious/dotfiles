@@ -315,11 +315,48 @@ module AgentHooks
       assert_equal %w[devenv devenv devenv], program.commands.map(&:wrapper)
     end
 
-    def test_a_wrapper_inside_a_shell_c_string_wins_over_the_outer_one
-      program = parse("devenv shell -- sh -c 'nohup pytest -q'")
+    {
+      "outside an inline shell" => "devenv shell -- sh -c 'timeout 60 pytest'",
+      "outside another wrapper" => "devenv shell -- timeout 60 pytest",
+      "inside another wrapper" => "timeout 60 devenv shell -- pytest",
+      "inside an inline shell" => "nohup sh -c 'devenv shell -- pytest'"
+    }.each do |place, source|
+      define_method("test_devenv_#{place.tr(" ", "_")}_stays_the_wrapper") do
+        command = parse(source).commands.last
 
-      assert_equal [%w[sh devenv], %w[pytest nohup]],
+        assert_equal %w[pytest devenv], [command.executable, command.wrapper]
+      end
+    end
+
+    def test_a_wrapper_inside_a_shell_c_string_wins_over_another_outer_one
+      program = parse("command sh -c 'nohup pytest -q'")
+
+      assert_equal [%w[sh command], %w[pytest nohup]],
                    program.commands.map { [it.executable, it.wrapper] }
+    end
+
+    {
+      "timeout" => "timeout 60 git push",
+      "timeout with options" => "timeout -k 5 --signal KILL -v 60 git push",
+      "timeout with a separator" => "timeout -s KILL -- 60 git push",
+      "sudo" => "sudo git push",
+      "sudo as another user" => "sudo -n -u deploy -- git push",
+      "sudo with an assignment" => "sudo GIT_TRACE=1 git push",
+      "env without a variable" => "env -u GIT_DIR git push",
+      "env with an empty environment" => "env -i HOME=/r git push"
+    }.each do |name, source|
+      define_method("test_#{name.tr(" ", "_")}_runs_the_command_it_names") do
+        assert_equal %w[git push], parse(source).commands.first.argv
+      end
+    end
+
+    {
+      "timeout without a command" => %w[timeout 60],
+      "sudo without a command" => %w[sudo -v]
+    }.each do |name, words|
+      define_method("test_#{name.tr(" ", "_")}_is_kept") do
+        assert_equal words, parse(words.join(" ")).commands.first.argv
+      end
     end
 
     def test_a_shell_c_string_outside_a_wrapper_has_none

@@ -130,8 +130,9 @@ assignments, and the options Git takes before its subcommand, such as `-C` and
 `--no-pager`, are normalized away for policy checks. A Git alias is replaced
 by the command it stands for, unless it runs a shell command, and a guarded
 tool called by path, such as `/usr/bin/git`, counts as the tool itself.
-`command`, `exec`, `nohup`, `devenv shell` and `devenv exec` are unwrapped to
-the command they run, past any devenv options such as `-q`. The string given to `bash`, `sh`, or `zsh` with `-c` is
+`command`, `exec`, `nohup`, `sudo`, `timeout`, `devenv shell` and `devenv exec`
+are unwrapped to the command they run, past options such as `devenv -q` or
+`timeout -k 5`. The string given to `bash`, `sh`, or `zsh` with `-c` is
 parsed as more commands, and so is a `.sh` script the command runs, found
 relative to the working directory and read once even when scripts call each
 other. Every policy sees a script's commands; only the worktree rules, which

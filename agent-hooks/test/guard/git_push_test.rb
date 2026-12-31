@@ -355,6 +355,7 @@ module AgentHooks
       "command" => "command git push --force origin feature",
       "exec" => "exec git push --force origin feature",
       "nohup" => "nohup git push --force origin feature",
+      "timeout" => "timeout 60 git push --force origin feature",
       "two wrappers" => "nohup command git push --force origin feature",
       "an absolute path" => "/usr/bin/git push --force origin feature"
     }.each do |name, command|
