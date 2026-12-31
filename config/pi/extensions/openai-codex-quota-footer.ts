@@ -3,6 +3,7 @@ import { truncateToWidth } from "@earendil-works/pi-tui";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { quotaDisplay, usageColor } from "../../claude/plugins/statusline/hooks/usage.ts";
 import { formatGitStatus, readGitStatus } from "./lib/footer-git.mjs";
 
 type CodexRateWindow = {
@@ -136,15 +137,6 @@ function modelName(id: string): string {
 	return `${family.toLowerCase()} ${version}`;
 }
 
-function usageColor(percent: number): "error" | "warning" | "dim" {
-	return percent >= 80 ? "error" : percent >= 50 ? "warning" : "dim";
-}
-
-function resetIn(seconds: number): string {
-	const minutes = Math.max(0, Math.floor(seconds / 60));
-	return minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
-}
-
 function sanitizeStatus(text: string): string {
 	return text.replace(/[\r\n\t]/g, " ").replace(/ +/g, " ").trim();
 }
@@ -163,19 +155,35 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	pi.on("after_provider_response", (event, ctx) => {
-		if (ctx.model?.provider !== "openai-codex") return;
+		if (!quotaTimer || ctx.model?.provider !== "openai-codex") return;
 		setQuota(quotaFromHeaders(event.headers));
 	});
 
 	async function refreshCodexQuota(): Promise<void> {
-		if (refreshing) return;
+		if (!quotaTimer || refreshing) return;
 		refreshing = true;
 		try {
-			setQuota(await fetchCodexQuota());
+			const next = await fetchCodexQuota();
+			if (quotaTimer) setQuota(next);
 		} finally {
 			refreshing = false;
 		}
 	}
+
+	function pollQuota(enabled: boolean) {
+		if (enabled && !quotaTimer) {
+			quotaTimer = setInterval(() => void refreshCodexQuota(), 5 * 60_000);
+			void refreshCodexQuota();
+		} else if (!enabled && quotaTimer) {
+			clearInterval(quotaTimer);
+			quotaTimer = undefined;
+			quota = undefined;
+		}
+	}
+
+	pi.on("model_select", (event, ctx) => {
+		pollQuota(ctx.mode === "tui" && event.model.provider === "openai-codex");
+	});
 
 	pi.on("message_end", (event, ctx) => {
 		if (event.message.role !== "assistant" || ctx.model?.provider !== "openai-codex") return;
@@ -183,9 +191,8 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.on("session_shutdown", () => {
-		if (quotaTimer) clearInterval(quotaTimer);
+		pollQuota(false);
 		if (gitTimer) clearInterval(gitTimer);
-		quotaTimer = undefined;
 		gitTimer = undefined;
 		requestRender = undefined;
 	});
@@ -193,8 +200,7 @@ export default function (pi: ExtensionAPI) {
 	pi.on("session_start", (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
 
-		void refreshCodexQuota();
-		quotaTimer = setInterval(() => void refreshCodexQuota(), 5 * 60_000);
+		pollQuota(ctx.model?.provider === "openai-codex");
 		let gitStatus = readGitStatus(ctx.sessionManager.getCwd());
 		const refreshGitStatus = () => {
 			gitStatus = readGitStatus(ctx.sessionManager.getCwd());
@@ -223,17 +229,12 @@ export default function (pi: ExtensionAPI) {
 					const contextPercent = ctx.getContextUsage()?.percent;
 					if (contextPercent !== null && contextPercent !== undefined) {
 						const percent = Math.round(contextPercent);
-						items.push(`${theme.fg("dim", "ctx ")}${theme.fg(usageColor(percent), `${percent}%`)}`);
+						items.push(`${theme.fg("dim", "ctx ")}${theme.fg(usageColor(percent) ?? "dim", `${percent}%`)}`);
 					}
 
 					if (ctx.model?.provider === "openai-codex" && quota) {
-						const now = Math.floor(Date.now() / 1000);
-						const expired = quota.resetAt !== undefined && quota.resetAt <= now;
-						const percent = expired ? 0 : Math.round(quota.usedPercent);
-						if (percent >= 50) {
-							const reset = quota.resetAt === undefined ? "" : `${resetIn(quota.resetAt - now)} `;
-							items.push(`${theme.fg("dim", reset)}${theme.fg(usageColor(percent), `${percent}%`)}`);
-						}
+						const display = quotaDisplay(quota.usedPercent, quota.resetAt, Math.floor(Date.now() / 1000));
+						if (display) items.push(theme.fg("dim", display.reset) + theme.fg(display.color, display.label));
 					}
 
 					items.push(theme.fg("dim", formatGitStatus(gitStatus)));

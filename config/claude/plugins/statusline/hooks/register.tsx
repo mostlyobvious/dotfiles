@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderInput } from 'claude-code'
 
 import type { Snapshot } from '../types'
+import { quotaDisplay, usageColor } from './usage'
 
 const REFRESH_MS = 5_000
 const HIDDEN_HINTS = ['(shift+tab to cycle)', 'esc to interrupt']
@@ -70,16 +71,6 @@ async function refresh($: EngineInterface) {
   await update($, snapshot, () => next)
 }
 
-// Dim below 50%, yellow from 50%, red from 80%.
-function usageColor(percent: number) {
-  return percent >= 80 ? 'error' : percent >= 50 ? 'warning' : 'inactive'
-}
-
-function resetIn(seconds: number) {
-  const mins = Math.floor(seconds / 60)
-  return mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`
-}
-
 // The engine's hint without its key reminders: what stays is live state, such
 // as a running background shell.
 function restOfHint(hint: string) {
@@ -108,20 +99,16 @@ async function draw($: EngineInterface, e: RenderInput<'PromptHint'>) {
       items.push(
         <Text>
           <Text color="inactive">ctx </Text>
-          <Text color={usageColor(pct)}>{`${pct}%`}</Text>
+          <Text color={usageColor(pct) ?? 'inactive'}>{`${pct}%`}</Text>
         </Text>,
       )
     }
-    // Usage refreshes only after a response; past its reset time the
-    // percentage belongs to a window that has already started over.
-    const isExpired = s.quotaResetsAt !== null && s.quotaResetsAt <= nowSeconds
-    const quota = s.quotaPercent === null || isExpired ? 0 : Math.round(s.quotaPercent)
-    if (quota >= 50) {
-      const reset = s.quotaResetsAt !== null ? `${resetIn(s.quotaResetsAt - nowSeconds)} ` : ''
+    const quota = quotaDisplay(s.quotaPercent, s.quotaResetsAt, nowSeconds)
+    if (quota) {
       items.push(
         <Text>
-          <Text color="inactive">{reset}</Text>
-          <Text color={usageColor(quota)}>{`${quota}%`}</Text>
+          <Text color="inactive">{quota.reset}</Text>
+          <Text color={quota.color}>{quota.label}</Text>
         </Text>,
       )
     }
