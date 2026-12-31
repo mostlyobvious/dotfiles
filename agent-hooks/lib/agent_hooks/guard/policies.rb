@@ -542,7 +542,7 @@ module AgentHooks
               leases = AgentHooks::Worktree.service_leases(context.home)
               owners = leases.dig(root, "owners")
               session = context.event["session_id"]
-              if owners && owners.any? { |owner, _| owner != session }
+              if owners && owners.any? { |owner, _| !owner.eql?(session) }
                 return(
                   Decision.new(
                     status: 2,
