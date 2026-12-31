@@ -25,7 +25,7 @@ A **seam** is a place where behaviour can change without editing in that place. 
 
 Take the seams from the approved plan or the existing tests. Ask the user only when neither settles which seam to use.
 
-When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), call the Skill tool with "codebase-design" for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
+When the shape of that interface is itself in question (how deep the module is, where the seam belongs, what the interface should expose), use the `codebase-design` skill for the vocabulary. It is the shared source of the module, interface, depth, seam, adapter, leverage and locality terms, and it is a reference to consult, not a session to run.
 
 Check each rule at the cheapest seam that shows it, such as a value in memory. Keep a full export or end-to-end run for what only that run can show.
 

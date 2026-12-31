@@ -17,13 +17,9 @@ let
     "vault"
     "yq"
   ];
-  availableTools = lib.sort builtins.lessThan (
-    lib.unique (
-      lib.filter (tool: tool != null && builtins.elem tool purposeBuiltTools) (
-        map (package: package.meta.mainProgram or null) config.home.packages
-      )
-    )
-  );
+  mainPrograms = map (package: package.meta.mainProgram or null) config.home.packages;
+  profileCommands = mainPrograms ++ lib.optional (builtins.elem "devenv" mainPrograms) "secretspec";
+  availableTools = lib.intersectLists profileCommands purposeBuiltTools;
   availableToolList = lib.concatMapStringsSep ", " (tool: "`${tool}`") availableTools;
 
   instructions = ''
@@ -102,7 +98,7 @@ let
 
     - Purpose-built profile commands on this host: ${availableToolList}.
     - Before writing an ad hoc validator in a general-purpose language, use a purpose-built profile or repository command when one fits.
-    - For navigating Ruby and Python code, load the deferred `LSP` tool and use `goToDefinition`, `findReferences`, and `documentSymbol` before falling back to `rg`.
+    - For navigating Ruby and Python code, use LSP tools to jump to definitions, find references, and list document symbols before falling back to `rg`.
     - Fish is the login shell; prefer Fish for standalone scripts. Write commands for me to run in Fish too: pass multi-line input from a file with `< file`, since Fish has no heredocs.
 
     ## Working method
