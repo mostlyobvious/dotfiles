@@ -20,6 +20,7 @@
         "syntax-highlight"
         "deckset"
         "claude"
+        "chatgpt"
         "insta360-studio"
         "ia-presenter"
         "whatsapp"
