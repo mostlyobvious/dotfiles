@@ -31,7 +31,7 @@ const FINDING = {
     problem: { type: 'string', maxLength: 280, description: 'One sentence: what breaks or costs, under which condition' },
     failure_scenario: { type: 'string', maxLength: 200, description: 'For a bug, one sentence: concrete input or state → wrong output, error, or crash' },
     expected: { type: 'string', maxLength: 120, description: 'For a bug: what the same input or state produces once fixed' },
-    rule: { type: 'string', maxLength: 300, description: 'For a rule break: the instruction-file rule, quoted word for word' },
+    rule: { type: 'string', description: 'For a rule break: the instruction-file rule, quoted word for word' },
     fix: { type: 'string', maxLength: 160, description: 'One sentence: the smallest change that resolves it' },
     evidence: { type: 'string', maxLength: 300, description: 'The command, test, or file:line that shows the problem; name it, do not narrate it' },
   },

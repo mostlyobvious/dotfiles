@@ -41,6 +41,14 @@ test('the branch round checks code and tests against the target and retains earl
   ])
 })
 
+test('reviewers and checkers can quote rules of any length verbatim', async () => {
+  await workflow('find', { reviews: ['cc'], local: true, scope: 'billing' }, (_, { schema }) => {
+    const rule = schema.properties.findings.items.properties.rule
+    assert.equal(rule.maxLength, undefined)
+    return { findings: [{ severity: 'medium' }] }
+  })
+})
+
 test('a path filter alone cannot turn a branch review into a local review', async () => {
   await assert.rejects(workflow('find', { reviews: ['cc'], scope: 'billing' }), /requires a base/)
 })
