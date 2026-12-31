@@ -31,7 +31,7 @@ in
     links ".claude/skills"
     // links ".agents/skills"
     // {
-      ".agents/skills/impeccable".source = "${impeccable}/.codex/skills/impeccable";
+      ".codex/skills/impeccable".source = "${impeccable}/.codex/skills/impeccable";
       ".claude/skills/impeccable".source = "${impeccable}/.claude/skills/impeccable";
       ".pi/agent/skills".source = config.lib.file.mkOutOfStoreSymlink skillsDir;
       ".claude/workflows".source =
