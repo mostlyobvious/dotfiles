@@ -125,6 +125,14 @@ module AgentHooks
           git_parts.drop(1)
         end
 
+        def starts_services?
+          argv in ["devenv", "up", *] | ["devenv", "processes", "up", *]
+        end
+
+        def stops_services?
+          argv in ["devenv", "down", *] | ["devenv", "processes", "down", *]
+        end
+
         def changes_directory?
           executable == "cd"
         end

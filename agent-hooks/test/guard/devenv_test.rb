@@ -14,6 +14,33 @@ module AgentHooks
       end
     end
 
+    def test_worktree_processes_start_detached
+      with_worktree do |root, home|
+        assert_equal [2, DEVENV_DETACH_MESSAGE],
+                     call("devenv processes up", cwd: root, home: home)
+      end
+    end
+
+    def test_worktree_devenv_can_detach_with_the_long_option
+      with_worktree do |root, home|
+        assert_equal [0, ""], call("devenv up --detach", cwd: root, home: home)
+      end
+    end
+
+    def test_processes_started_and_stopped_count_as_devenv_services
+      with_session_worktree do |root, home, session|
+        start = -> do
+          call("devenv up -d", cwd: root, home: home, session_id: session)
+        end
+
+        ran(home, session, root, "devenv processes up -d")
+        assert_equal [2, DEVENV_RUNNING_MESSAGE], start.call
+
+        ran(home, session, root, "devenv processes down")
+        assert_equal [0, ""], start.call
+      end
+    end
+
     def test_worktree_devenv_starts_from_the_root
       with_worktree do |root, home|
         nested = "#{root}/app"

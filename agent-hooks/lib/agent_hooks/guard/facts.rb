@@ -56,19 +56,16 @@ module AgentHooks
           facts["edits"] = facts.fetch("edits", []) + [input.fetch("file_path")]
         when "Bash"
           commands.each do |command|
-            case command.argv
-            in ["mr-cold-read", file, *]
+            if command.argv in ["mr-cold-read", file, *]
               paths =
                 directories(command, event).map do |directory|
                   File.expand_path(file, directory)
                 end
               facts["unpresented"] = facts.fetch("unpresented", []) | paths
-            in ["devenv", "up", *]
+            elsif command.starts_services?
               facts["devenv"] = devenv_roots(facts) | checkout(command, event)
-            in ["devenv", "down", *]
+            elsif command.stops_services?
               facts["devenv"] = devenv_roots(facts) - checkout(command, event)
-            else
-              nil
             end
           end
         end

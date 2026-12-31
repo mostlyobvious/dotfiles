@@ -12,16 +12,12 @@ module AgentHooks
           .parse(source, cwd: cwd, home: env.fetch("HOME"))
           .commands
           .filter_map do |command|
-            next unless starts?(command)
+            next unless command.starts_services?
 
             # Claude Code reports the directory a relative cd entered, so
             # applying that cd again can lead outside any repository.
             root(command.directory, env) || root(cwd, env)
           end
-      end
-
-      def self.starts?(command)
-        command.argv in ["devenv", "up", *] | ["devenv", "processes", "up", *]
       end
 
       def self.root(directory, env)
@@ -45,7 +41,7 @@ module AgentHooks
           "Failed to stop devenv processes for #{root}: #{result.output}"
         )
       end
-      private_class_method :starts?, :root
+      private_class_method :root
       private_constant :NO_PROCESS_MANAGER
     end
     private_constant :Devenv

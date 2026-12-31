@@ -487,7 +487,7 @@ module AgentHooks
           worktrees = "#{context.home}/Code/worktrees/"
           context.program.commands.each do |command|
             directory = command.directory
-            if command.argv in ["devenv", "down", *]
+            if command.stops_services?
               started -= [GitRepository.current(directory).root]
             end
             message =
@@ -506,8 +506,10 @@ module AgentHooks
           directory = command.directory
           if python_project_command?(command)
             PYTHON_DEVENV_MESSAGE if python_project?(directory)
-          elsif command.argv in ["devenv", "up", *]
-            return DEVENV_DETACH_MESSAGE unless command.arguments.include?("-d")
+          elsif command.starts_services?
+            unless command.arguments.intersect?(%w[-d --detach])
+              return DEVENV_DETACH_MESSAGE
+            end
 
             root = GitRepository.current(directory).root
             if root.empty? || root != File.realpath(directory)
