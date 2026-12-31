@@ -55,7 +55,7 @@ let
     '';
     wait = "Use a background shell session for long-running commands and check its result before reporting completion.";
     startServices = "devenv up -d && echo agent-ok";
-    services = "Codex hooks receive no exit code. Append ` && echo agent-ok` to `devenv down`, `git push` and `mr-cold-read` too. Run each separately and wait for its result. The last session that started services releases them at session end. Verify cleanup before removing the worktree.";
+    services = "Codex hooks receive no exit code. Append ` && echo agent-ok` to `devenv down`, `git push` and `mr-cold-read` too. Run each separately and wait for its result. The last session that started services releases them at session end. Before removing a worktree whose services this session started, run `devenv down && echo agent-ok` in it. If the guard names another owner, keep the worktree and its branch.";
     git = "Run `agent-worktree create <name>` from the repository to create or reuse the task worktree. Set the working directory of each command to the returned path. Use the main checkout only for integration and cleanup.";
   };
 
