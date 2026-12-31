@@ -389,6 +389,31 @@ module AgentHooks
       )
     end
 
+    def test_codex_keeps_the_lease_when_shutdown_fails
+      root = managed_root
+      post("one", root, "devenv up -d", host: "codex", success: true)
+      post("one", root, "devenv down", host: "codex", success: false)
+      finish("one")
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
+    def test_codex_requires_confirmation_before_claiming_services
+      root = managed_root
+      post("one", root, "devenv up -d", host: "codex")
+      finish("one")
+
+      assert_empty devenv_log
+    end
+
+    def test_a_status_command_keeps_the_lease_after_startup
+      root = managed_root
+      post("one", root, "devenv up -d && devenv processes list", host: "claude")
+      finish("one")
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
     def test_successful_devenv_start_is_owned_by_the_session
       root = managed_root
       observe("one", root, at: 1)
@@ -1509,9 +1534,10 @@ module AgentHooks
       )
     end
 
-    def post(session, root, command, at: Time.now.to_i, extra: {})
+    def post(session, root, command, at: Time.now.to_i, extra: {}, **event)
       run_worktree_source(
         {
+          **event,
           hook_event_name: "PostToolUse",
           session_id: session,
           cwd: root,
