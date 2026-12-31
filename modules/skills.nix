@@ -6,11 +6,7 @@
 }:
 
 let
-  impeccable = pkgs.fetchzip {
-    url = "https://github.com/pbakaus/impeccable/releases/download/skill-v4.13.22/universal.zip";
-    hash = "sha256-vVCyS3q6Fmry3K7q0ZOnsUIuugqAWTdkeibM7McGsEk=";
-    stripRoot = false;
-  };
+  impeccable = pkgs.callPackage ../packages/impeccable.nix { };
   skillsDir = "${config.my.dotfilesDir}/skills";
   skillNames = builtins.attrNames (
     lib.filterAttrs (_: type: type == "directory") (builtins.readDir ../skills)
@@ -25,14 +21,13 @@ let
     );
 in
 {
-  programs.pi-coding-agent.settings.skills = [ "${impeccable}/.pi/skills/impeccable" ];
-
   home.file =
     links ".claude/skills"
     // links ".agents/skills"
     // {
-      ".codex/skills/impeccable".source = "${impeccable}/.codex/skills/impeccable";
-      ".claude/skills/impeccable".source = "${impeccable}/.claude/skills/impeccable";
+      ".codex/skills/impeccable".source = "${impeccable}/codex";
+      ".claude/skills/impeccable".source = "${impeccable}/claude";
+      ".pi/agent/skills/impeccable".source = "${impeccable}/pi";
       ".claude/workflows".source =
         config.lib.file.mkOutOfStoreSymlink "${config.my.dotfilesDir}/workflows";
     };

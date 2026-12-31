@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   agentGuard = pkgs.callPackage ../packages/agent-guard.nix { };
@@ -30,6 +35,26 @@ in
       quietStartup = true;
     };
   };
+
+  home.activation.cleanPiDiscovery = lib.hm.dag.entryAfter [ "piCodingAgentMutableSettings" ] (
+    lib.hm.generators.mkImpureConfigMerger {
+      inherit pkgs;
+      format = "json";
+      empty = "{}";
+      mode = "600";
+      path = "${config.programs.pi-coding-agent.configDir}/settings.json";
+      staticSettings = pkgs.writeText "empty-pi-settings.json" "{}";
+      jqOperation = ''
+        $dynamic
+        | if .extensions == ["extensions"] then del(.extensions) else . end
+        | if .skills then
+            .skills |= map(select(type != "string" or
+              (startswith("/nix/store/") and endswith("/.pi/skills/impeccable") | not)))
+            | if .skills == [] then del(.skills) else . end
+          else . end
+      '';
+    }
+  );
 
   home.sessionVariables.PI_SKIP_VERSION_CHECK = "1";
 
