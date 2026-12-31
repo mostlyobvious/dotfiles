@@ -139,15 +139,14 @@ in
         SimpleCov.start do
           track_tests
           formats :json
-          # Nearly every command reaches the policy chain. Keep its explicit Minitest cover declarations.
-          skip "/lib/agent_hooks/guard/policies.rb"
           coverage_dir ARGV.shift
         end
         ${hookTests}
       ' "$recording/raw"
       # Mutant 0.17 matches generated Minitest cases by file:line, without SimpleCov's [Class#test] suffix.
       ${lib.getExe pkgs.jq} '.contexts |= map(sub("\\[.*$"; ""))' "$recording/raw/coverage.json" > "$recording/coverage.json"
-      env -u MUTANT_JOBS TMPDIR="$recording" mutant run --selection context_map --selection-path "$recording" --since HEAD^ \
+      env -u MUTANT_JOBS TMPDIR="$recording" mutant run -r ./test/support/mutant_selection \
+        --selection context_map --selection-path "$recording" --since HEAD^ \
         'AgentHooks::ColdRead*' 'AgentHooks::Guard*' 'AgentHooks::ShellCommand*' 'AgentHooks::Worktree*'
     '';
   };

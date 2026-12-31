@@ -6,6 +6,10 @@ require_relative "../lib/agent_hooks/shell_command"
 module AgentHooks
   class ShellCommandTest < Minitest::Test
     cover "AgentHooks::ShellCommand*"
+    cover "AgentHooks::ShellCommand.invocation"
+    cover "AgentHooks::ShellCommand.parse"
+    cover "AgentHooks::ShellCommand.program"
+    cover "AgentHooks::ShellCommand.script_path"
 
     def test_assignments_and_env_prefix_stay_in_words_but_leave_argv
       command = parse("FOO=1 env BAR=2 git -C /r push").commands.first
@@ -161,7 +165,7 @@ module AgentHooks
         File.write("#{directory}/b.sh", "git push\n")
         program =
           ShellCommand.parse(
-            "cd /r; sh #{directory}/a.sh; sh #{directory}/b.sh; git status",
+            "cd /r; sh a.sh; sh b.sh; git status",
             cwd: directory,
             home: "/home"
           )
@@ -310,22 +314,29 @@ module AgentHooks
       end
     end
 
+    def test_the_first_non_option_names_the_script_under_home
+      Dir.mktmpdir do |home|
+        script = "#{home}/publish.sh"
+        File.write(script, "bash -c 'devenv down'\n")
+        program =
+          ShellCommand.parse("sh -e ~/publish.sh extra", cwd: "/", home: home)
+        stop = program.commands.last
+
+        assert_equal [script, %w[devenv down], false],
+                     [stop.script, stop.words, stop.proven]
+      end
+    end
+
     def test_a_tool_without_a_command_needs_no_shell_parser
       path = ENV.fetch("PATH")
       ENV["PATH"] = ""
       program = parse(nil)
 
       assert_equal [], program.commands
+      assert_equal [], program.output_paths
       assert_nil program.error
     ensure
       ENV["PATH"] = path
-    end
-
-    def test_empty_source_has_no_commands
-      program = parse("")
-
-      assert_equal [], program.commands
-      assert_nil program.error
     end
 
     def test_commands_inside_functions_and_conditionals_are_listed
@@ -333,6 +344,12 @@ module AgentHooks
 
       assert_equal [%w[git status], %w[true], %w[sed -n 1p x]],
                    program.commands.map(&:words)
+    end
+
+    def test_redirects_include_the_outer_command_and_inline_shell
+      program = parse("echo summary > report; bash -c 'echo detail > detail'")
+
+      assert_equal %w[report detail], program.output_paths
     end
 
     def test_commands_given_to_a_shell_with_c_are_listed
@@ -514,6 +531,43 @@ module AgentHooks
 
     def parse(source)
       ShellCommand.parse(source)
+    end
+  end
+
+  class ProvenStopTest < Minitest::Test
+    cover "AgentHooks::ShellCommand.invocation"
+    cover "AgentHooks::ShellCommand.mark_proven"
+    cover "AgentHooks::ShellCommand.parse"
+    cover "AgentHooks::ShellCommand.program"
+
+    def test_empty_source_has_no_commands
+      program = ShellCommand.parse("")
+
+      assert_equal [], program.commands
+      assert_nil program.error
+    end
+
+    {
+      "an and list in a group" => ["{ devenv down && echo ok; }", true],
+      "the last command in a subshell" => ["(git status; devenv down)", true],
+      "the last command in an and list" => ["cd . && devenv down", true],
+      "a foreground inline shell" => ["bash -c 'devenv down'", true],
+      "a devenv shell" => ["devenv shell -- devenv down", true],
+      "a negated command" => ["! devenv down", false],
+      "a background command" => ["devenv down &", false],
+      "a pipeline" => ["devenv down | tail", false],
+      "an or list" => ["devenv down || true", false],
+      "a bare redirect after the command" => ["devenv down; >/dev/null", false],
+      "a masked inline shell" => ["bash -c 'devenv down' | tail", false],
+      "a conditional command" => ["if devenv down; then git status; fi", false]
+    }.each do |form, (source, proven)|
+      define_method(
+        "test_whether_success_proves_a_stop_in_#{form.tr(" ", "_")}"
+      ) do
+        stop = ShellCommand.parse(source).commands.find(&:stops_services?)
+
+        assert_equal proven, stop.proven
+      end
     end
   end
 end
