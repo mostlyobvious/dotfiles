@@ -14,11 +14,21 @@ module AgentHooks
         end
 
         service_owners(home, root, "one", "two")
-        assert_equal 2, stop.call.first
+        message =
+          "BLOCKED: another session owns services in #{File.realpath(root)}.\n"
+        assert_equal [2, message], stop.call
         service_owners(home, root, "two")
         assert_equal 2, stop.call.first
         service_owners(home, root, "one")
         assert_equal [0, ""], stop.call
+      end
+    end
+
+    def test_an_anonymous_caller_cannot_stop_owned_services
+      with_worktree do |root, home|
+        service_owners(home, root, "one")
+
+        assert_equal 2, call("devenv down", cwd: root, home: home).first
       end
     end
 
