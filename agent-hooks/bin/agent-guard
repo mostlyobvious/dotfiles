@@ -2,10 +2,10 @@
 
 require "json"
 require_relative "../lib/agent_hooks/guard"
-require_relative "../lib/agent_hooks/guard/codex"
+require_relative "../lib/agent_hooks/codex"
 
 event = JSON.parse($stdin.read)
-AgentHooks::Guard::Codex.translate(event) if ARGV == ["--codex"]
+AgentHooks::Codex.translate(event) if ARGV == ["--codex"]
 
 status, message, output =
   AgentHooks::Guard.run(event, ENV.fetch("HOME"), lint: "change-writing-lint")

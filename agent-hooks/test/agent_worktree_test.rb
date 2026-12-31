@@ -53,6 +53,57 @@ class AgentWorktreeTest < Minitest::Test
     assert_equal "", result[:stderr]
   end
 
+  def test_codex_keeps_devenv_running_after_claude_leaves
+    root = managed_root
+    start = {
+      hook_event_name: "PostToolUse",
+      tool_name: "Bash",
+      cwd: root,
+      tool_input: {
+        command: "devenv up -d"
+      }
+    }
+    environment = { "GIT_ROOT" => root }
+    run_worktree_process(start.merge(session_id: "claude"), environment)
+    codex =
+      start.merge(
+        session_id: "codex",
+        tool_response: "Process exited with code 0\nOutput:\n"
+      )
+    joined = run_worktree_process(codex, environment, "--codex")
+    assert_equal 0, joined[:status], joined[:stderr]
+    run_worktree_process(hook_event_name: "SessionEnd", session_id: "claude")
+    assert_empty devenv_log
+    run_worktree_process(
+      { hook_event_name: "SessionEnd", session_id: "codex" },
+      {},
+      "--codex"
+    )
+    assert_equal ["#{root} down"], devenv_log
+  end
+
+  def test_failed_codex_start_does_not_claim_someone_elses_services
+    root = managed_root
+    start = {
+      hook_event_name: "PostToolUse",
+      tool_name: "Bash",
+      session_id: "codex",
+      cwd: root,
+      tool_input: {
+        command: "devenv up -d"
+      },
+      tool_response: "Exit code: 1\nOutput:\nfailed"
+    }
+    result = run_worktree_process(start, { "GIT_ROOT" => root }, "--codex")
+    assert_equal 0, result[:status], result[:stderr]
+    run_worktree_process(
+      { hook_event_name: "SessionEnd", session_id: "codex" },
+      {},
+      "--codex"
+    )
+    assert_empty devenv_log
+  end
+
   def test_native_session_lifecycle_stops_owned_devenv
     root = managed_root
 

@@ -2,9 +2,12 @@
 
 require "json"
 require "agent_hooks/worktree"
+require "agent_hooks/codex"
 
 event =
   case ARGV
+  in ["--codex"]
+    AgentHooks::Codex.translate(JSON.parse($stdin.read))
   in []
     JSON.parse($stdin.read)
   in ["create", name] if !["", ".", ".."].include?(name) &&

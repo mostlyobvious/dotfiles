@@ -27,22 +27,33 @@ settings.setdefault("auto_review", {})["policy"] = upstream.read_text() + "\n" +
 
 document = json.loads(hooks.read_text()) if hooks.exists() else {}
 events = document.setdefault("hooks", {})
-command = '"$HOME/.codex/agent-guard" --codex'
+registrations = {
+    "agent-guard": {
+        "PreToolUse": "^Bash$|^mcp__.*[Ll]inear__",
+        "PostToolUse": "^(Bash|apply_patch)$",
+        "UserPromptSubmit": None,
+        "PostCompact": None,
+        "SessionEnd": None,
+    },
+    "agent-worktree": {
+        "SessionStart": None,
+        "UserPromptSubmit": None,
+        "PostToolUse": "^Bash$",
+        "Stop": None,
+        "SessionEnd": None,
+    },
+}
 changed = False
-for event, matcher in {
-    "PreToolUse": "^Bash$|^mcp__.*[Ll]inear__",
-    "PostToolUse": "^(Bash|apply_patch)$",
-    "UserPromptSubmit": None,
-    "PostCompact": None,
-    "SessionEnd": None,
-}.items():
-    groups = events.setdefault(event, [])
-    group = {"hooks": [{"type": "command", "command": command}]}
-    if matcher:
-        group["matcher"] = matcher
-    if group not in groups:
-        groups.append(group)
-        changed = True
+for executable, matchers in registrations.items():
+    command = f'"$HOME/.codex/{executable}" --codex'
+    for event, matcher in matchers.items():
+        groups = events.setdefault(event, [])
+        group = {"hooks": [{"type": "command", "command": command}]}
+        if matcher:
+            group["matcher"] = matcher
+        if group not in groups:
+            groups.append(group)
+            changed = True
 
 updated = tomlkit.dumps(settings)
 if updated != original:

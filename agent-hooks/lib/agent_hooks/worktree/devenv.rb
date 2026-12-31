@@ -4,6 +4,8 @@ module AgentHooks
       NO_PROCESS_MANAGER = "No process manager is running"
 
       def self.started_roots(event, env)
+        return [] if event["host"] == "codex" && event["success"] != true
+
         source = event.fetch("tool_input")["command"]
         cwd = event["cwd"]
         return [] unless source&.include?("devenv") && cwd

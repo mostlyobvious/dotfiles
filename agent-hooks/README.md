@@ -1,7 +1,7 @@
 # Agent hooks
 
-`agent-hooks` provides the shared policy and worktree lifecycle used by Claude
-Code and pi. Codex shares the command guard and worktree creator. It builds these native executables:
+Claude Code, pi and Codex share the command guard and worktree lifecycle
+in `agent-hooks`. It builds these native executables:
 
 - [`agent-guard`](bin/agent-guard) inspects shell commands before execution and
   adds reminders after selected tool calls.
@@ -13,14 +13,14 @@ Code and pi. Codex shares the command guard and worktree creator. It builds thes
   no other context and records the read the guard requires before publishing.
 
 The agent integrations translate host events into JSON. The Ruby code owns the
-behaviour, so Claude Code and pi apply the same rules.
+behaviour across all three agents.
 
 ## Architecture
 
 ```text
-Claude Code hooks                         pi extension
-       │                                      │
-       └──────────── JSON events ─────────────┘
+Claude Code hooks        pi extension           Codex hooks
+       │                       │                     │
+       └─────────── JSON events ┴─────────────────────┘
                               │
                  ┌────────────┴────────────┐
                  ▼                         ▼
@@ -82,6 +82,13 @@ entry points with Spinel and install standalone executables. `rebuild`
 builds and activates the packages through Home Manager.
 
 ### Codex
+
+Run `agent-worktree create <branch>` in a repository and use the printed
+path as the working directory. Codex reports session activity to the
+same worktree tracker as Claude Code and pi. A successful `devenv up -d`
+in a managed checkout claims a lease. `Stop` marks the session idle.
+`SessionEnd` releases its leases. A failed command or an unrecognised
+exit status cannot claim a lease.
 
 Home Manager links `~/.codex/agent-guard` to the same executable Claude
 uses. The `--codex` adapter checks Bash and Linear calls before execution.

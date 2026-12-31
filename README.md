@@ -41,15 +41,18 @@ invoking user directly, other accounts via `sudo -u`).
 ## Codex
 
 Install Codex separately. `rebuild` writes `~/.codex/AGENTS.md` and links
-each skill under `~/.agents/skills/`. It adds five guard hooks to
+each skill under `~/.agents/skills/`. It adds guard and worktree hooks to
 `~/.codex/hooks.json` alongside existing hooks. After rebuilding, open
-`/hooks` in Codex and review the entries that run `agent-guard --codex`.
+`/hooks` in Codex and review the entries that run `agent-guard --codex`
+or `agent-worktree --codex`.
 Codex skips untrusted hooks.
 
 Run `agent-worktree create fix/search` from a repository checkout to
 create or reuse the branch. Use the printed path as the working directory.
-Claude Code and pi track worktree sessions and stop their devenv processes
-automatically. Codex sessions still need manual cleanup.
+With the hooks trusted, Codex shares worktree tracking with Claude Code
+and pi. The last session that started devenv in a managed worktree stops
+it on exit. If the hooks are inactive, check for other sessions before
+running `devenv down` yourself.
 
 Each rebuild sets `approval_policy` to `on-request` and `approvals_reviewer`
 to `auto_review` in `~/.codex/config.toml`. It replaces `auto_review.policy`

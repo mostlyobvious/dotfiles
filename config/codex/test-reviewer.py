@@ -52,5 +52,18 @@ with tempfile.TemporaryDirectory() as home:
     assert "Bash" in guard["matcher"]
     assert guard["hooks"][0]["command"].endswith(" --codex")
     assert "apply_patch" in events["PostToolUse"][0]["matcher"]
-    for event in ["UserPromptSubmit", "SessionEnd", "PostCompact"]:
-        assert len(events[event]) == 1
+    def registered(executable):
+        return sorted(
+            event
+            for event, groups in events.items()
+            for group in groups
+            for hook in group["hooks"]
+            if executable in hook["command"]
+        )
+
+    assert registered("agent-guard") == [
+        "PostCompact", "PostToolUse", "PreToolUse", "SessionEnd", "UserPromptSubmit"
+    ]
+    assert registered("agent-worktree") == [
+        "PostToolUse", "SessionEnd", "SessionStart", "Stop", "UserPromptSubmit"
+    ]

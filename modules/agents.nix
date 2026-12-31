@@ -6,6 +6,7 @@
 }:
 
 let
+  agentWorktree = pkgs.callPackage ../packages/agent-worktree.nix { };
   purposeBuiltTools = [
     "argo"
     "ast-grep"
@@ -46,7 +47,7 @@ let
       - For commit, merge-request and change-writing, read each skill with a standalone `cat ~/.agents/skills/<name>/SKILL.md` so the guard sees the invocation. Read change-writing again after editing an MR description. Use a temporary file and `git commit -F` for the commit message.
     '';
     wait = "Use a background shell session for long-running commands and check its result before reporting completion.";
-    services = "Before removing a worktree, stop the services you started there with `devenv down` once no other session uses them.";
+    services = "When worktree hooks are trusted, the last session that started services releases them at session end. Before removing a worktree, verify service cleanup. If hooks are inactive, stop services you started with `devenv down` once no other session uses them.";
     git = "Run `agent-worktree create <name>` from the repository to create or reuse the task worktree. Set the working directory of each command to the returned path. Use the main checkout only for integration and cleanup.";
   };
 
@@ -159,7 +160,8 @@ in
   home.file.".codex/agent-guard".source = lib.getExe (
     pkgs.callPackage ../packages/agent-guard.nix { }
   );
-  home.packages = [ (pkgs.callPackage ../packages/agent-worktree.nix { }) ];
+  home.file.".codex/agent-worktree".source = lib.getExe agentWorktree;
+  home.packages = [ agentWorktree ];
 
   programs.codex = {
     enable = true;
