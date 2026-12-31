@@ -13,7 +13,7 @@ inputs, and `devenv.lock` pins them.
   and account in `hosts/`; `modules/profiles/` groups the ones every Mac
   gets.
 - `config/`: raw dotfiles delivered by the modules.
-- `skills/`: agent skills installed for Claude Code and pi.
+- `skills/`: agent skills shared by Claude Code, pi and Codex.
 - `agent-hooks/` and `packages/`: the Ruby source and Nix packages for the
   `agent-guard` and `agent-worktree` hooks and the `mr-cold-read` command.
 - `evals/`: synthetic cases and scripts that measure how agent skills perform.
@@ -37,6 +37,16 @@ devenv tasks run agent-hooks:mutant  # mutation-test code changed since HEAD^
 It derives the host from `scutil --get LocalHostName` and converges
 everything in order: the nix-darwin system, then each account's home (the
 invoking user directly, other accounts via `sudo -u`).
+
+## Codex
+
+Install Codex separately. `rebuild` writes `~/.codex/AGENTS.md` and links
+each skill under `~/.agents/skills/`. It leaves your Codex settings and
+hooks alone. The shared command guards and automatic worktree cleanup
+run only in Claude Code and pi.
+
+In a trusted checkout, `codex mcp get devenv` shows the server declared
+in `.codex/config.toml`.
 
 ## Bootstrap fresh Mac
 

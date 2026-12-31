@@ -22,13 +22,36 @@ let
   availableTools = lib.intersectLists profileCommands purposeBuiltTools;
   availableToolList = lib.concatMapStringsSep ", " (tool: "`${tool}`") availableTools;
 
-  instructions = ''
+  claude = {
+    finishWorktree = "leave the worktree with `ExitWorktree` and `keep` (`exit_worktree` in pi); run `git merge --ff-only <branch>` in the main checkout; then remove the worktree and delete the branch.";
+    editing = ''
+      - Use Edit for targeted changes to existing files.
+      - Use Write for new files and complete rewrites.
+      - Use Bash for inspection and verification. Repository-owned formatters, generators, and dependency commands may update files.
+      - If Edit cannot express a targeted change, report the blocker before choosing another editing method. When the change only moves code verbatim, continue right after reporting.
+    '';
+    wait = "Wait for a condition in the background: start the command detached, or watch it with Monitor and an until-loop in Claude Code. A foreground `sleep` or polling loop ends at the 10-minute command limit.";
+    services = "Leave those services running: a hook stops them when the last session using the worktree ends.";
+    git = "In a worktree session, keep Git inside that worktree and give it literal arguments, outside loops and command substitution; Claude Code refuses git it cannot trace to the worktree.";
+  };
+  codex = {
+    finishWorktree = "run `git -C <main-checkout> merge --ff-only <branch>`. If this session started in the worktree, keep it and its branch for cleanup from a later session. Otherwise remove the worktree and delete the merged branch.";
+    editing = ''
+      - Use `apply_patch` for manual edits and the shell for inspection and verification. Repository-owned formatters, generators, and dependency commands may update files.
+      - Read the change-writing skill when loading commit or merge-request. Use a temporary file and `git commit -F` for the commit message.
+    '';
+    wait = "Use a background shell session for long-running commands and check its result before reporting completion.";
+    services = "Before removing a worktree, stop the services you started there with `devenv down` once no other session uses them.";
+    git = "Run commands with the task worktree as the working directory. Use the main checkout only for integration and cleanup.";
+  };
+
+  instructions = agent: ''
     # Agent instructions
 
     - Keep comments rare — only for a hidden constraint, a subtle invariant, or a workaround for a specific case where the code and commit message failed to show it. Always keep comments concise.
     - All code repositories live in `~/Code`; check for local copies there first.
     - Do code-changing work in a linked git worktree under `~/Code/worktrees/<repo>/<name>` unless the user explicitly asks to use the main checkout.
-    - Finish a slice of work without asking once its checks pass. When `origin` belongs to `mostlyobvious` or `julitatacopyta` on GitHub, or the repository has no remote, merge the slice locally: if the local default branch moved, rebase onto it in the worktree and rerun the checks; leave the worktree with `ExitWorktree` and `keep` (`exit_worktree` in pi); run `git merge --ff-only <branch>` in the main checkout; then remove the worktree and delete the branch. In every other repository, push the branch and propose an MR.
+    - Finish a slice of work without asking once its checks pass. When `origin` belongs to `mostlyobvious` or `julitatacopyta` on GitHub, or the repository has no remote, merge the slice locally: if the local default branch moved, rebase onto it in the worktree and rerun the checks; ${agent.finishWorktree} In every other repository, push the branch and propose an MR.
     - Treat repository commands that may modify a local environment as code-changing work; run them in the task's worktree. For read-only inspection in a main checkout, use `uv run --no-sync --locked`.
     - When no sharper rule applies, match the surrounding code — its formatting, naming, layout, and test structure. Match conventions, not defects: when the surrounding pattern causes the problem at hand, name it and write the better form in the code you add. This governs how you write, not whether to add explanatory prose; comment density follows the rule above.
     - Before adding code, configuration, documentation, tests, or process, search for an existing part to remove, simplify, or reuse and compare it with addition. Reuse a part only when both uses must change for the same reason; otherwise keep the duplicate. Reject options that miss the requirement, then choose the smallest remaining interface. After verification, make a subtraction pass and keep only what the required behaviour and tests constrain.
@@ -82,7 +105,7 @@ let
     ## Long-running work
 
     - During long-running work, report progress at each milestone or every few minutes: what finished, what runs now, and the expected remaining time.
-    - Wait for a condition in the background: start the command detached, or watch it with Monitor and an until-loop in Claude Code. A foreground `sleep` or polling loop ends at the 10-minute command limit.
+    - ${agent.wait}
 
     ## Task checklists
 
@@ -90,10 +113,7 @@ let
 
     ## File editing
 
-    - Use Edit for targeted changes to existing files.
-    - Use Write for new files and complete rewrites.
-    - Use Bash for inspection and verification. Repository-owned formatters, generators, and dependency commands may update files.
-    - If Edit cannot express a targeted change, report the blocker before choosing another editing method. When the change only moves code verbatim, continue right after reporting.
+    ${lib.removeSuffix "\n" agent.editing}
 
     ## Tools
 
@@ -109,9 +129,9 @@ let
     - Before proposing a split or merge order across repositories, check the other repository for an existing draft first.
     - After pushing a repository pinned by `~/Code/dotfiles/devenv.lock`, run `devenv update <input>` in `~/Code/dotfiles` and commit the lockfile before completing the task.
     - When starting work in a repository without `devenv.nix`, create the smallest `devenv.nix` that supports the current problem before changing application code. Add tools and services only when the current problem requires them.
-    - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `devenv up -d` from that worktree's repository root so logs, state, and process-compose control stay isolated. Leave those services running: a hook stops them when the last session using the worktree ends.
+    - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `devenv up -d` from that worktree's repository root so logs, state, and process-compose control stay isolated. ${agent.services}
     - Run a worktree's app commands through `devenv shell --` from that worktree, so they connect to its own services rather than ones named in the inherited environment.
-    - In a worktree session, keep Git inside that worktree and give it literal arguments, outside loops and command substitution; Claude Code refuses git it cannot trace to the worktree. For the latest default branch, run `git fetch origin` there and read with `git show origin/<branch>:<path>` or `git ls-tree origin/<branch>`; leave the main checkout unpulled.
+    - ${agent.git} For the latest default branch, run `git fetch origin` there and read with `git show origin/<branch>:<path>` or `git ls-tree origin/<branch>`; leave the main checkout unpulled.
 
     ## Checking before claiming
 
@@ -123,6 +143,11 @@ let
   '';
 in
 {
-  programs.claude-code.context = instructions;
-  programs.pi-coding-agent.context = instructions;
+  programs.claude-code.context = instructions claude;
+  programs.pi-coding-agent.context = instructions claude;
+  programs.codex = {
+    enable = true;
+    package = null;
+    context = instructions codex;
+  };
 }
