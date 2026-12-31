@@ -75,7 +75,7 @@ const results = await pipeline(
     intent,
     { label: `review:${review.key}`, phase: 'Review', schema: FINDINGS, effort: args?.effort ?? review.effort },
   ),
-  (found, review) => found.findings.length === 0 ? { findings: [] } : agent(
+  (found, review) => !found?.findings.length ? found : agent(
     `You are checking review findings for ${scope}. For each finding below, run the check ` +
     `that would confirm or refute it (read the code, run the test, run the command). ` +
     `Keep a finding only when your check confirms it; rewrite its evidence to name that check. ` +

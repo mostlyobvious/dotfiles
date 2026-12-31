@@ -49,6 +49,16 @@ test('reviewers and checkers can quote rules of any length verbatim', async () =
   })
 })
 
+test('a missing correctness review leaves the test findings available', async () => {
+  const args = { reviews: ['cc', 'tests'], local: true, scope: 'billing' }
+  const result = await workflow('find', args, (_, { label }) => {
+    if (label === 'review:cc') return null
+    return { findings: [{ severity: 'high', title: 'Refund amount hidden in setup' }] }
+  })
+  assert.deepEqual(result.failed, ['cc'])
+  assert.deepEqual(result.findings.map(f => f.title), ['Refund amount hidden in setup'])
+})
+
 test('a path filter alone cannot turn a branch review into a local review', async () => {
   await assert.rejects(workflow('find', { reviews: ['cc'], scope: 'billing' }), /requires a base/)
 })
