@@ -25,6 +25,7 @@ module AgentHooks
         assert_equal(
           {
             "session" => session,
+            "harness" => "claude",
             "tool" => "Bash",
             "cwd" => "/tmp/repository",
             "policy" => "git",

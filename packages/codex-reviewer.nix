@@ -6,7 +6,7 @@ let
   };
   python = pkgs.python3.withPackages (ps: [ ps.tomlkit ]);
   configure = pkgs.writeShellScript "codex-reviewer" ''
-    exec ${python}/bin/python ${../config/codex/configure.py} "$1" ${upstream} ${../config/codex/review-policy.md}
+    exec ${python}/bin/python ${../config/codex/configure.py} "$1" ${upstream} ${../config/codex/review-policy.md} "''${@:2}"
   '';
 in
 {

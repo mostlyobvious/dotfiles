@@ -69,6 +69,7 @@ module AgentHooks
         home,
         {
           "session" => event.fetch("session_id"),
+          "harness" => event.fetch("host", "claude"),
           "tool" => event["tool_name"],
           "cwd" => event.fetch("cwd"),
           "policy" => decision.policy,

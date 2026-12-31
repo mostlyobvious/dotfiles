@@ -25,6 +25,12 @@ let
     ++ extraOperators
     ++ [
       {
+        type = "copy";
+        "if" = "attributes.harness != nil";
+        from = "attributes.harness";
+        to = ''resource["agent.harness"]'';
+      }
+      {
         type = "add";
         field = "body";
         value = event;
@@ -39,7 +45,6 @@ let
       http.endpoint = "127.0.0.1:4318";
     };
     receivers."filelog/cold_reads" = guardLog "cold-reads.jsonl" "agent_guard.cold_read" [ ];
-    # blocks.jsonl also holds the user's replies; Claude Code telemetry leaves prompt text out.
     receivers."filelog/blocks" = guardLog "blocks.jsonl" "agent_guard.block" [
       {
         type = "filter";
@@ -77,6 +82,8 @@ let
 in
 {
   home.packages = [ pkgs.opentelemetry-collector-contrib ];
+  home.sessionVariables.PI_LOCAL_OTEL = "1";
+  programs.claude-code.settings.env.OTEL_RESOURCE_ATTRIBUTES = "agent.harness=claude";
 
   home.activation.otelCollectorState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     mkdir -p ${lib.escapeShellArg "${stateDir}/storage"}

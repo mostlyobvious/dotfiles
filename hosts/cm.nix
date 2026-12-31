@@ -26,7 +26,7 @@
       modules = [
         ../modules/profiles/darwin-home.nix
         ../modules/clickhouse.nix
-        ../modules/claude-telemetry.nix
+        ../modules/agent-telemetry.nix
         ../modules/safari-reading-list.nix
         inputs.chattermill.homeModules.default
       ];

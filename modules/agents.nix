@@ -163,7 +163,7 @@ in
   home.activation.codexReviewer = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${
       (import ../packages/codex-reviewer.nix { inherit pkgs; }).configure
-    } "$HOME/.codex/config.toml"
+    } "$HOME/.codex/config.toml" ${lib.optionalString (config.launchd.agents ? otel-collector) "--otel"}
   '';
 
   programs.pi-coding-agent.extraPackages = [

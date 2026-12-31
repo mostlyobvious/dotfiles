@@ -27,6 +27,7 @@ function run(executable: string, event: Record<string, unknown>) {
 
 export default function (pi: ExtensionAPI) {
 	const sessionId = `pi-${process.pid}-${Math.trunc(performance.timeOrigin)}`;
+	process.env.PI_SESSION_ID = sessionId;
 	const notes = nestedNotes();
 	let pendingDestination: string | undefined;
 	let movingSession = false;

@@ -12,7 +12,7 @@ def replace(path, text):
     Path(output.name).replace(path)
 
 
-config, upstream, rules = map(Path, sys.argv[1:])
+config, upstream, rules = map(Path, sys.argv[1:4])
 hooks = config.with_name("hooks.json")
 for path in [config, hooks]:
     if path.is_symlink():
@@ -28,6 +28,13 @@ settings.setdefault("tui", {})["status_line"] = [
     "model", "reasoning", "context-used", "five-hour-limit", "current-dir", "git-branch"
 ]
 settings.setdefault("auto_review", {})["policy"] = upstream.read_text() + "\n" + rules.read_text()
+
+if sys.argv[4:] == ["--otel"]:
+    otel = settings.setdefault("otel", {})
+    for signal in ("exporter", "trace_exporter", "metrics_exporter"):
+        otel[signal] = {"otlp-grpc": {"endpoint": "http://127.0.0.1:4317"}}
+    otel.setdefault("resource_attributes", {})["agent.harness"] = "codex"
+    otel.setdefault("tool_result", {})["max_bytes"] = 0
 
 document = json.loads(hooks.read_text()) if hooks.exists() else {}
 events = document.setdefault("hooks", {})

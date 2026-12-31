@@ -169,6 +169,7 @@ module AgentHooks
       reader: "claude",
       model: "sonnet",
       executable: nil,
+      harness: nil,
       session: nil
     )
       unless %w[claude pi codex].include?(reader) && model && !model.empty?
@@ -190,6 +191,7 @@ module AgentHooks
           JSON.generate([reader, model, PROMPT, SCHEMA, text])
         )
       identity = { "reader" => reader, "model" => model, "session" => session }
+      identity["harness"] = harness if harness
       if read?(home, file) && File.file?(saved)
         signature, _, rendered = File.read(saved).partition("\n")
         if signature == key && !rendered.empty?

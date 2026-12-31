@@ -48,6 +48,17 @@ policy = "old"
     assert config.stat().st_mode & 0o777 == 0o600
     subprocess.run(command, check=True)
     assert config.read_text() == updated
+    assert "otel" not in defaults
+
+    subprocess.run([*command, "--otel"], check=True)
+    enabled = config.read_text()
+    otel = tomllib.loads(enabled)["otel"]
+    for signal in ("exporter", "trace_exporter", "metrics_exporter"):
+        assert otel[signal]["otlp-grpc"]["endpoint"] == "http://127.0.0.1:4317"
+    assert otel["resource_attributes"]["agent.harness"] == "codex"
+    assert otel["tool_result"]["max_bytes"] == 0
+    subprocess.run([*command, "--otel"], check=True)
+    assert config.read_text() == enabled
 
 with tempfile.TemporaryDirectory() as home:
     config = Path(home) / "config.toml"

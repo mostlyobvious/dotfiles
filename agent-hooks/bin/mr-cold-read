@@ -8,15 +8,20 @@ unless ARGV.length == 1
 end
 
 reader, model = ENV.fetch("MR_COLD_READ_READER", "claude:sonnet").split(":", 2)
+harness, session =
+  {
+    "pi" => ENV["PI_SESSION_ID"],
+    "codex" => ENV["CODEX_THREAD_ID"],
+    "claude" => ENV["CLAUDE_CODE_SESSION_ID"]
+  }.find { |_, id| id }
 status, report, message =
   AgentHooks::ColdRead.run(
     ARGV.fetch(0),
     ENV.fetch("HOME"),
     reader: reader,
     model: model,
-    session:
-      ENV["CLAUDE_CODE_SESSION_ID"] || ENV["CODEX_THREAD_ID"] ||
-        ENV["PI_SESSION_ID"]
+    harness: harness,
+    session: session
   )
 $stderr.write(message)
 $stdout.write(report)

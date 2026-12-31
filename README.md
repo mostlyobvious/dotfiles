@@ -149,13 +149,14 @@ the container service from the package path at login. See
 
 ### Agent telemetry stays local
 
-Claude Code sends OpenTelemetry metrics, logs, and traces to a collector on
-`127.0.0.1`, which `modules/claude-telemetry.nix` runs as a launch agent. The
-collector writes them to the `otel` database of a local ClickHouse and keeps
-them for 30 days. It also reads two guard logs from
-`~/.local/state/agent-guard/` and stores them as `agent_guard.block` and
-`agent_guard.cold_read` events. It drops the user replies that `blocks.jsonl`
-also records, so prompt text stays out of ClickHouse.
+On `cm`, Claude Code and Codex send logs, metrics and traces to the local
+OpenTelemetry collector. Pi exports turn and tool spans and token counts.
+Filter by the `agent.harness` resource attribute to compare agents.
+`modules/agent-telemetry.nix` runs the collector as a launch agent.
+The collector keeps data in the local ClickHouse `otel` database for 30 days.
+It reads two guard logs from `~/.local/state/agent-guard/` and stores them
+as `agent_guard.block` and `agent_guard.cold_read` events. The collector
+filters user replies out of `blocks.jsonl` before export.
 
 ### Theme
 
