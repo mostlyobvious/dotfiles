@@ -583,6 +583,15 @@ module AgentHooks
       assert_empty devenv_log
     end
 
+    def test_stopping_untracked_services_requires_no_cleanup
+      root = managed_root
+      result = post("one", root, "devenv down")
+      finish("one")
+
+      assert_equal [0, ""], result.values_at(:status, :stderr)
+      assert_empty devenv_log
+    end
+
     def test_explicit_stop_clears_the_last_owners_lease
       root = managed_root
       observe("one", root, at: 1)
