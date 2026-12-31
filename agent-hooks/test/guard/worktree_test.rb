@@ -59,13 +59,7 @@ module AgentHooks
 
     def test_a_service_owner_keeps_the_worktree_until_cleanup
       with_backend_worktree do |feature, home|
-        directory = "#{home}/.local/state/agent-worktree"
-        FileUtils.mkdir_p(directory)
-        state = "#{directory}/state.json"
-        File.write(
-          state,
-          JSON.generate(roots: { feature => { owners: { "pi-1" => 100 } } })
-        )
+        hold_services(home, feature)
         %w[claude pi codex].each do |host|
           [feature, "feature"].each do |target|
             status, message =
@@ -76,16 +70,62 @@ module AgentHooks
                 host: host
               )
             assert_equal 2, status
-            assert_includes message, "before service cleanup"
+            assert_includes message,
+                            "would remove #{feature} before service cleanup"
           end
         end
-        File.write(state, JSON.generate(roots: {}))
+        hold_services(home)
         assert_equal [0, ""],
                      call(
                        "git worktree remove #{feature}",
                        home: home,
                        host: "codex"
                      )
+      end
+    end
+
+    def test_removal_checks_relative_and_home_paths_after_earlier_commands
+      with_backend_worktree do |feature, home|
+        hold_services(home, feature)
+        main = "#{home}/Code/backend"
+        [
+          "git status && git worktree remove ../worktrees/backend/feature",
+          "git worktree remove -h; git worktree remove ~/Code/worktrees/backend/feature",
+          "git worktree remove feature --force"
+        ].each do |command|
+          status, message = call(command, cwd: main, home: home)
+          assert_equal 2, status, command
+          assert_includes message, "would remove #{feature}"
+        end
+      end
+    end
+
+    def test_removal_ignores_leases_for_another_name_or_repository
+      with_backend_worktree do |_feature, home|
+        hold_services(
+          home,
+          "#{home}/Code/worktrees/backend/other",
+          "#{home}/Code/worktrees/renovate/feature"
+        )
+        assert_equal [0, ""],
+                     call(
+                       "git worktree remove feature",
+                       cwd: "#{home}/Code/backend",
+                       home: home
+                     )
+      end
+    end
+
+    def test_a_lease_allows_locking_the_worktree_and_removing_a_remote
+      with_backend_worktree do |feature, home|
+        hold_services(home, feature)
+        [
+          "git worktree lock feature",
+          "git remote remove feature"
+        ].each do |command|
+          assert_equal [0, ""],
+                       call(command, cwd: "#{home}/Code/backend", home: home)
+        end
       end
     end
 
@@ -543,6 +583,15 @@ module AgentHooks
     def test_worktree_creation_through_the_bash_tool_is_blocked
       assert_equal blocked,
                    call("git worktree add ../feature", tool_name: "Bash")
+    end
+
+    private
+
+    def hold_services(home, *paths)
+      directory = "#{home}/.local/state/agent-worktree"
+      FileUtils.mkdir_p(directory)
+      roots = paths.to_h { |path| [path, { owners: { "pi-1" => 100 } }] }
+      File.write("#{directory}/state.json", JSON.generate(roots: roots))
     end
   end
 
