@@ -9,6 +9,11 @@ evals/bin/writing-trial evals/merge-request-writing/cases/status-shares claude-o
 evals/bin/writing-judge evals/merge-request-writing/cases/status-shares /tmp/status-shares.json claude-opus-5-5 /tmp/status-shares-judge.json
 ```
 
+Use an unprefixed model for Claude, `pi:<provider>/<model>` for Pi or
+`codex:<model>` for Codex. Pi and Codex receive the case text directly
+in a fresh directory with shell tools disabled. The same Claude judge
+reads each harness's result.
+
 Run each case several times when comparing skill revisions. Model output varies, so one pass checks wiring rather than reliability.
 
 The `cold-read` directory contains a prose comparison, the same comparison as a table, and a simple change. Use them to check that `mr-cold-read` requests a compact shape only for the prose comparison and reconstructs the table without missing replay fields.

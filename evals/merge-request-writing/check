@@ -11,8 +11,9 @@ for file in $suite/*.json $suite/known/*.json
     jq empty $file; or exit 1
 end
 
-if rg -n -i 'chattermill|gitlab\.com|linear\.app|claude\.ai|/Users/|merge_requests/[0-9]|![0-9]{2,}' $suite/cases $suite/cold-read $suite/known $suite/README.md $suite/task.md $suite/judge.md
-    echo "merge-request-writing: private or identifying material found" >&2
+rg -n -i 'chattermill|gitlab\.com|linear\.app|claude\.ai|/Users/|merge_requests/[0-9]|![0-9]{2,}' $suite/cases $suite/cold-read $suite/known $suite/README.md $suite/task.md $suite/judge.md
+if test $status -ne 1
+    echo "merge-request-writing: private material found or scan failed" >&2
     exit 1
 end
 
@@ -27,4 +28,33 @@ for case_dir in $suite/cases/*
     end
 end
 
-fish -n $root/evals/bin/writing-trial $root/evals/bin/writing-judge
+fish -n $root/evals/bin/writing-trial; or exit 1
+fish -n $root/evals/bin/writing-judge; or exit 1
+
+set -lx example '{"title":"Share status","description":"Details","shape":"none","replay":{"input":null,"before":null,"after":null,"cause":null}}'
+set out (mktemp); or exit 1
+for harness in claude pi codex
+    set model test
+    if test $harness != claude
+        set model "$harness:test"
+    end
+    fish --no-config -c '
+        set -g rules "(?s)name: merge-request.*name: change-writing.*# Plain-text diagrams"
+        function claude
+            printf "%s" "$argv[-1]" | rg -Uq "$rules" -; or return 1
+            jq -n --argjson report "$example" "{structured_output: \$report, is_error: false}"
+        end
+        function pi
+            rg -Uq "$rules.*A run contains three jobs" -; or return 1
+            echo "$example"
+        end
+        function codex
+            contains -- --output-schema $argv; or return 1
+            pi
+        end
+        source $argv
+    ' $root/evals/bin/writing-trial $suite/cases/status-shares $model $out; or exit 1
+    jq -e --arg harness $harness --argjson expected "$example" \
+        '.harness == $harness and .model == "test" and .result == $expected and .exit == 0' $out >/dev/null; or exit 1
+end
+rm $out

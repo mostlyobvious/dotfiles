@@ -1,5 +1,5 @@
 {
-  "type": "object",
+  "type": "object", "additionalProperties": false,
   "properties": {
     "title": { "type": "string" },
     "description": { "type": "string" },
@@ -8,7 +8,7 @@
       "enum": ["none", "worked-example", "code", "table", "diagram"]
     },
     "replay": {
-      "type": "object",
+      "type": "object", "additionalProperties": false,
       "properties": {
         "input": { "type": ["string", "null"] },
         "before": { "type": ["string", "null"] },

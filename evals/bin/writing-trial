@@ -1,7 +1,7 @@
 #!/usr/bin/env fish
 
 if test (count $argv) -ne 3
-    echo "usage: writing-trial <case-dir> <model> <out.json>" >&2
+    echo "usage: writing-trial <case-dir> <[pi:|codex:]model> <out.json>" >&2
     exit 2
 end
 
@@ -15,24 +15,57 @@ set merge_skill $root/skills/merge-request/SKILL.md
 set writing_skill $root/skills/change-writing/SKILL.md
 set diagrams $root/skills/change-writing/DIAGRAMS.md
 
-set prompt (cat $task | string collect)"\n\n# Merge-request rules\n\n"(cat $merge_skill | string collect)"\n\n# Change-writing rules\n\n"(cat $writing_skill | string collect)"\n\n# Representation guidance\n\n"(cat $diagrams | string collect)
+set prompt (string join -- \n\n (cat $task | string collect) \
+    "# Merge-request rules" (cat $merge_skill | string collect) \
+    "# Change-writing rules" (cat $writing_skill | string collect) \
+    "# Representation guidance" (cat $diagrams | string collect) | string collect); or exit 1
 
-set raw (mktemp)
-pushd $case_dir
-claude -p --model $model --tools Read,Bash \
-    --allowedTools 'Bash(mermaid-ascii *)' \
-    --strict-mcp-config --no-session-persistence \
-    --output-format json --json-schema (cat $schema | string collect) \
-    $prompt >$raw
-set claude_status $status
-popd
+set harness claude
+if string match -qr '^(pi|codex):' -- $model
+    set harness (string split -m1 : -- $model)[1]
+    set model (string split -m1 : -- $model)[2]
+end
 
-jq --arg case (path basename $case_dir) --arg model $model --argjson exit $claude_status \
-    '{case: $case, model: $model, exit: $exit, is_error, duration_ms, total_cost_usd, model_usage: .modelUsage, result: .structured_output}' \
+set trial_status
+set raw (mktemp); or exit 1
+if test $harness = claude
+    pushd $case_dir; or exit 1
+    claude -p --model $model --tools Read,Bash \
+        --allowedTools 'Bash(mermaid-ascii *)' \
+        --strict-mcp-config --no-session-persistence \
+        --output-format json --json-schema (cat $schema | string collect) \
+        $prompt >$raw
+    set trial_status $status
+    popd
+else
+    set input (cat $case_dir/input.md | string collect); or exit 1
+    set scratch (mktemp -d); or exit 1
+    pushd $scratch; or exit 1
+    if test $harness = pi
+        printf '%s\n' $prompt "input.md" $input "Return only JSON matching this schema." (cat $schema | string collect) | \
+            pi --print --model $model --no-tools --no-context-files --no-session --no-extensions --no-skills --no-mcp >$raw
+        set trial_status $status
+    else
+        printf '%s\n' $prompt "input.md" $input | \
+            codex exec --ephemeral --model $model --skip-git-repo-check --sandbox read-only \
+                --no-read-memories --no-subagents --ignore-user-config --web-search disabled \
+                --disable shell_tool --disable apps --disable plugins -c project_doc_max_bytes=0 \
+                --output-schema $schema - >$raw
+        set trial_status $status
+    end
+    popd
+    rmdir $scratch
+end
+
+jq -e --arg case (path basename $case_dir) --arg model $model --arg harness $harness --argjson exit $trial_status \
+    'if $harness == "claude" then . else {structured_output: ., is_error: ($exit != 0)} end
+     | {case: $case, harness: $harness, model: $model, exit: $exit, is_error, duration_ms, total_cost_usd, model_usage: .modelUsage, result: .structured_output}
+     | select(.result | type == "object" and has("title") and has("description") and has("shape") and has("replay"))' \
     $raw >$out
 or begin
     cp $raw $out.raw
-    echo "writing-trial: could not parse Claude output, kept $out.raw" >&2
+    echo "writing-trial: invalid $harness output, kept $out.raw" >&2
     exit 1
 end
 rm $raw
+exit $trial_status

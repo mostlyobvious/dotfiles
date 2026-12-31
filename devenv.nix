@@ -65,6 +65,14 @@ let
       root = ./.;
       fileset = lib.fileset.intersection (lib.fileset.gitTracked ./.) fileset;
     };
+  writingSource = tracked (
+    lib.fileset.unions [
+      ./evals
+      ./skills/merge-request/SKILL.md
+      ./skills/change-writing/SKILL.md
+      ./skills/change-writing/DIAGRAMS.md
+    ]
+  );
   footerSource = tracked (
     lib.fileset.unions [
       ./config/pi
@@ -195,7 +203,7 @@ in
             }
             ''
               export HOME=$TMPDIR/home
-              fish ${./evals/merge-request-writing/check} ${tracked ./evals}
+              fish --no-config ${./evals/merge-request-writing/check} ${writingSource}
               touch $out
             '';
 
