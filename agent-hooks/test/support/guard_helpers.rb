@@ -6,6 +6,9 @@ require "tmpdir"
 require_relative "../../lib/agent_hooks/guard"
 require_relative "repositories"
 
+# The guard would read the developer's own leases instead of a test home's.
+ENV.delete("XDG_STATE_HOME")
+
 module AgentHooks
   module GuardHelpers
     include Repositories

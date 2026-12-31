@@ -130,7 +130,6 @@ module AgentHooks
     end
 
     def test_removal_finds_leases_in_the_configured_state_directory
-      previous = ENV["XDG_STATE_HOME"]
       with_backend_worktree do |feature, home|
         ENV["XDG_STATE_HOME"] = "#{home}/custom-state"
         hold_services(home, feature, state: ENV.fetch("XDG_STATE_HOME"))
@@ -145,7 +144,7 @@ module AgentHooks
         assert_includes message, "would remove #{feature}"
       end
     ensure
-      ENV["XDG_STATE_HOME"] = previous
+      ENV.delete("XDG_STATE_HOME")
     end
 
     def test_worktree_list_is_allowed

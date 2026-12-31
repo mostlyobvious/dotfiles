@@ -29,7 +29,12 @@ module GuardRunner
 
     stdout, stderr, status =
       Open3.capture3(
-        { "HOME" => home, "RUBYOPT" => nil, "RUBYLIB" => nil },
+        {
+          "HOME" => home,
+          "XDG_STATE_HOME" => nil,
+          "RUBYOPT" => nil,
+          "RUBYLIB" => nil
+        },
         *GUARD,
         *(codex ? ["--codex"] : []),
         stdin_data: JSON.generate(event)
