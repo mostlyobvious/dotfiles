@@ -68,7 +68,10 @@ class AgentWorktreeTest < Minitest::Test
     codex =
       start.merge(
         session_id: "codex",
-        tool_response: "Process exited with code 0\nOutput:\n"
+        tool_input: {
+          command: "devenv up -d && echo agent-ok"
+        },
+        tool_response: "agent-ok\n"
       )
     joined = run_worktree_process(codex, environment, "--codex")
     assert_equal 0, joined[:status], joined[:stderr]
@@ -90,9 +93,9 @@ class AgentWorktreeTest < Minitest::Test
       session_id: "codex",
       cwd: root,
       tool_input: {
-        command: "devenv up -d"
+        command: "devenv up -d && echo agent-ok"
       },
-      tool_response: "Exit code: 1\nOutput:\nfailed"
+      tool_response: "failed\n"
     }
     result = run_worktree_process(start, { "GIT_ROOT" => root }, "--codex")
     assert_equal 0, result[:status], result[:stderr]

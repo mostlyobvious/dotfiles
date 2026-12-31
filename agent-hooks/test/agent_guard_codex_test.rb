@@ -26,7 +26,8 @@ class AgentGuardCodexTest < Minitest::Test
           tool_name: "Bash",
           session_id: "one",
           hook_event_name: "PostToolUse",
-          tool_response: "Exit code: 0\nOutput:\n---\nname: commit\n---\n"
+          tool_response:
+            "---\nname: commit\ndescription: Create a commit\n---\n"
         )
       assert_equal 0, result[:status], result[:stderr]
       assert_includes result[:stdout], "Use plain language."
@@ -46,11 +47,11 @@ class AgentGuardCodexTest < Minitest::Test
   def test_a_failed_push_does_not_trigger_the_mr_reminder
     result =
       run_guard(
-        "git push origin feature",
+        "git push origin feature && echo agent-ok",
         codex: true,
         tool_name: "Bash",
         hook_event_name: "PostToolUse",
-        tool_response: "Exit code: 1\nOutput:\nrejected"
+        tool_response: "rejected: missing agent-ok\n"
       )
     assert_equal 0, result[:status]
     assert_empty result[:stdout]

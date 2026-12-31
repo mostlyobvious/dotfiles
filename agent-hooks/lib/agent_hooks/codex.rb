@@ -23,12 +23,12 @@ module AgentHooks
 
     def self.observe_shell(event)
       response = event.fetch("tool_response")
-      header = response.to_s.partition("\nOutput:").first
-      event["success"] = header.match?(
-        /^(?:Exit code: |Process exited with code )0$/
-      )
-      name = event.dig("tool_input", "command")[SKILL, 1]
-      if name && event["success"] && response.include?("---\nname: #{name}\n")
+      command = event.fetch("tool_input").fetch("command")
+      # Codex sends raw shell output without an exit status, even on failure.
+      event["success"] = command.end_with?(" && echo agent-ok") &&
+        response.to_s.lines.last&.chomp == "agent-ok"
+      name = command[SKILL, 1]
+      if name && response.to_s.start_with?("---\nname: #{name}\n")
         event["tool_name"] = "Skill"
         event["tool_input"] = { "skill" => name }
       end

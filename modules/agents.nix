@@ -37,6 +37,7 @@ let
       - If Edit cannot express a targeted change, report the blocker before choosing another editing method. When the change only moves code verbatim, continue right after reporting.
     '';
     wait = "Wait for a condition in the background: start the command detached, or watch it with Monitor and an until-loop in Claude Code. A foreground `sleep` or polling loop ends at the 10-minute command limit.";
+    startServices = "devenv up -d";
     services = "Leave those services running: a hook stops them when the last session using the worktree ends.";
     git = "In a worktree session, keep Git inside that worktree and give it literal arguments, outside loops and command substitution; Claude Code refuses git it cannot trace to the worktree.";
   };
@@ -47,7 +48,8 @@ let
       - For commit, merge-request and change-writing, read each skill with a standalone `cat ~/.agents/skills/<name>/SKILL.md` so the guard sees the invocation. Read change-writing again after editing an MR description. Use a temporary file and `git commit -F` for the commit message.
     '';
     wait = "Use a background shell session for long-running commands and check its result before reporting completion.";
-    services = "When worktree hooks are trusted, the last session that started services releases them at session end. Before removing a worktree, verify service cleanup. If hooks are inactive, stop services you started with `devenv down` once no other session uses them.";
+    startServices = "devenv up -d && echo agent-ok";
+    services = "Codex hooks receive no exit code. Append ` && echo agent-ok` to `devenv down`, `git push` and `mr-cold-read` too. Run each separately and wait for its result. The last session that started services releases them at session end. Verify cleanup before removing the worktree.";
     git = "Run `agent-worktree create <name>` from the repository to create or reuse the task worktree. Set the working directory of each command to the returned path. Use the main checkout only for integration and cleanup.";
   };
 
@@ -135,7 +137,7 @@ let
     - Before proposing a split or merge order across repositories, check the other repository for an existing draft first.
     - After pushing a repository pinned by `~/Code/dotfiles/devenv.lock`, run `devenv update <input>` in `~/Code/dotfiles` and commit the lockfile before completing the task.
     - When starting work in a repository without `devenv.nix`, create the smallest `devenv.nix` that supports the current problem before changing application code. Add tools and services only when the current problem requires them.
-    - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `devenv up -d` from that worktree's repository root so logs, state, and process-compose control stay isolated. ${agent.services}
+    - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `${agent.startServices}` from that worktree's repository root so logs, state, and process-compose control stay isolated. ${agent.services}
     - Run a worktree's app commands through `devenv shell --` from that worktree, so they connect to its own services rather than ones named in the inherited environment.
     - ${agent.git} For the latest default branch, run `git fetch origin` there and read with `git show origin/<branch>:<path>` or `git ls-tree origin/<branch>`; leave the main checkout unpulled.
 

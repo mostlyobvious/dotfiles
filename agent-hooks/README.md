@@ -85,10 +85,14 @@ builds and activates the packages through Home Manager.
 
 Run `agent-worktree create <branch>` in a repository and use the printed
 path as the working directory. Codex reports session activity to the
-same worktree tracker as Claude Code and pi. A successful `devenv up -d`
-in a managed checkout claims a lease. `Stop` marks the session idle.
-`SessionEnd` releases its leases. A failed command or an unrecognised
-exit status cannot claim a lease.
+same worktree tracker as Claude Code and pi. Run
+`devenv up -d && echo agent-ok` in the managed checkout. Codex reports
+shell output without an exit code, so the tracker checks for the final
+`agent-ok` line before claiming a lease. `Stop` marks the session idle.
+`SessionEnd` releases its leases.
+
+Use the same suffix for `devenv down`, `git push` and `mr-cold-read`
+so the guard can record completion. Run each command separately.
 
 Home Manager links `~/.codex/agent-guard` to the same executable Claude
 uses. The `--codex` adapter checks Bash and Linear calls before execution.
