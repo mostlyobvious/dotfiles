@@ -92,6 +92,26 @@ in
     };
   };
 
+  tasks."skills:check" = {
+    showOutput = true;
+    exec = ''
+      stale=0
+      for source in "$DEVENV_ROOT"/skills/*/SKILL.md; do
+        for directory in "$HOME/.claude/skills" "$HOME/.pi/agent/skills"; do
+          installed="$directory/''${source#"$DEVENV_ROOT/skills/"}"
+          if ! [[ "$installed" -ef "$source" && -r "$installed" ]]; then
+            echo "Missing or stale skill: $installed"
+            stale=1
+          fi
+        done
+      done
+      if (( stale )); then
+        echo "Run rebuild to refresh the skill links."
+        exit 1
+      fi
+    '';
+  };
+
   tasks."agent-hooks:mutant" = {
     cwd = "agent-hooks";
     showOutput = true;

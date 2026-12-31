@@ -29,6 +29,7 @@ the merge-request writing evals.
 ```sh
 rebuild                              # apply this host
 devenv build                         # build every host and run the checks
+devenv tasks run skills:check        # compare installed skill links with this checkout
 devenv tasks run agent-hooks:mutant  # mutation-test code changed since HEAD^
 ```
 
