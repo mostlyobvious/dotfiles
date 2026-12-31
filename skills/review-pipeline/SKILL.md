@@ -1,6 +1,6 @@
 ---
 name: review-pipeline
-description: Review a branch in rounds (design, then code and tests, then commits), let the user pick findings, fix and commit them, then push. Use when asked to run the review pipeline, review "ccc", or review and fix a branch.
+description: Review a branch in rounds (design, then code and tests, then commits), let the user pick findings, fix and commit them, then push. Use when asked to run the review pipeline or review and fix a branch.
 ---
 
 # Review Pipeline
