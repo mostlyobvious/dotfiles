@@ -401,6 +401,7 @@ module AgentHooks
     def test_codex_requires_confirmation_before_claiming_services
       root = managed_root
       post("one", root, "devenv up -d", host: "codex")
+      post("one", root, "devenv up -d", host: "codex", success: "false")
       finish("one")
 
       assert_empty devenv_log
