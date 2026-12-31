@@ -9,7 +9,7 @@ export const meta = {
 }
 
 const REVIEWS = [
-  { key: 'design', skill: 'codebase-design', focus: 'module depth, seams and interfaces' },
+  { key: 'design', skill: 'codebase-design', focus: 'the Architecture and domain review section, including its linked domain-modeling skill' },
   { key: 'cc', skill: 'review-cc', focus: 'correctness and consistency', effort: 'high' },
   { key: 'tests', skill: 'test-design', focus: 'design of the tests in scope' },
 ].filter(review => (args?.reviews ?? []).includes(review.key))

@@ -64,6 +64,19 @@ When designing an interface, ask:
 - **The interface is the test surface.** Callers and tests cross the same seam. If you want to test *past* the interface, the module is probably the wrong shape.
 - **One adapter means a hypothetical seam. Two adapters means a real one.** Don't introduce a seam unless something actually varies across it.
 
+## Architecture and domain review
+
+Read the relevant architectural decision records (ADRs) and apply [domain-modeling](../domain-modeling/SKILL.md) before proposing structural changes. Use the project's terms. For each behaviour in scope, trace a concrete example from a caller to the decision and its observable result.
+
+- **Meaning:** Where do callers use one term for different concepts, or treat a decision as a generic update? Check the distinction against requirements, examples and tests.
+- **Ownership:** Name the rule that must hold and the module responsible for enforcing it. Compare paths that can change the same state. Can one bypass the rule, or must several callers keep independent copies in sync?
+- **Dependency direction:** Which details must the decision know about storage, transport or presentation? Show a change to an adapter that would force an unrelated change to the rule, or a rule callers must reconstruct from adapter details.
+- **Depth:** Apply the deletion test. Trace what callers must coordinate and whether tests can demonstrate the rule through the same interface.
+
+For example, if refunds cannot exceed the payment, trace a second refund after a partial one through both the customer and support paths. Check who knows the remaining amount and where each path enforces the limit.
+
+Report only problems backed by a code path and a concrete failure or maintenance cost. Treat an unresolved business rule as a question, not a defect. Respect recorded trade-offs unless new evidence justifies reopening them.
+
 ## Designing for testability
 
 Good interfaces make testing natural:
