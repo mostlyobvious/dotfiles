@@ -3,10 +3,10 @@ require "json"
 
 module AgentHooks
   module Worktree
-    def self.service_roots(home)
+    def self.service_leases(home)
       env = { "HOME" => home, "XDG_STATE_HOME" => ENV["XDG_STATE_HOME"] }
       path = File.join(StateFile.state_home(env), "agent-worktree/state.json")
-      StateFile.load(path).fetch("roots").keys
+      StateFile.load(path).fetch("roots")
     end
 
     module StateFile

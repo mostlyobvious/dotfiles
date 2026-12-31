@@ -538,7 +538,20 @@ module AgentHooks
           context.program.commands.each do |command|
             directory = command.directory
             if command.stops_services?
-              started -= [GitRepository.current(directory).root]
+              root = GitRepository.current(directory).root
+              leases = AgentHooks::Worktree.service_leases(context.home)
+              owners = leases.dig(root, "owners")
+              session = context.event["session_id"]
+              if owners && owners.any? { |owner, _| owner != session }
+                return(
+                  Decision.new(
+                    status: 2,
+                    message:
+                      "BLOCKED: another session owns services in #{root}.\n"
+                  )
+                )
+              end
+              started -= [root]
             end
             message =
               if unsafe_uv_run?(command) &&
@@ -1060,7 +1073,8 @@ module AgentHooks
               File.basename(GitRepository.current(command.directory).main_root)
             held =
               AgentHooks::Worktree
-                .service_roots(context.home)
+                .service_leases(context.home)
+                .keys
                 .find do |path|
                   path == root ||
                     (

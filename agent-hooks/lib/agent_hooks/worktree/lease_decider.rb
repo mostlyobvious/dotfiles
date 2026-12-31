@@ -32,6 +32,13 @@ module AgentHooks
             end
         in { type: :record_devenv_started, root:, session:, at: }
           [{ type: :lease_claimed, root: root, session: session, at: at }]
+        in { type: :record_devenv_stopped, root:, session: }
+          ownership = state.fetch("roots")[root]
+          if ownership && ownership.fetch("owners").keys == [session]
+            [{ type: :root_removed, root: root }]
+          else
+            []
+          end
         in { type: :expire_leases, before: }
           state
             .fetch("roots")

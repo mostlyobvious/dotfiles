@@ -558,6 +558,15 @@ module AgentHooks
       assert_empty devenv_log
     end
 
+    def test_explicit_stop_clears_the_last_owners_lease
+      root = managed_root
+      observe("one", root, at: 1)
+      post("one", root, "devenv down", at: 2)
+      finish("one", at: 3)
+
+      assert_empty devenv_log
+    end
+
     def test_shared_worktree_stops_after_its_last_owner_leaves
       root = managed_root
       observe("one", root, at: 1)

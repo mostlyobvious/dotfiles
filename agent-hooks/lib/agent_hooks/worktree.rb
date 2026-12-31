@@ -48,13 +48,13 @@ module AgentHooks
 
         worktrees = "#{env.fetch("HOME")}/Code/worktrees/"
         Devenv
-          .started_roots(event, env)
-          .each do |root|
+          .service_changes(event, env)
+          .each do |root, started|
             next unless root.start_with?(worktrees)
 
             LeaseDecider.apply(
               state,
-              type: :record_devenv_started,
+              type: started ? :record_devenv_started : :record_devenv_stopped,
               root: root,
               session: session,
               at: timestamp

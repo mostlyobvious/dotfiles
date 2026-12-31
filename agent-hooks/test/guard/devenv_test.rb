@@ -7,6 +7,21 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.observe"
     cover "AgentHooks::Guard::Facts.devenv_roots"
 
+    def test_only_the_last_owner_can_stop_services
+      with_worktree do |root, home|
+        stop = -> do
+          call("devenv down", cwd: root, home: home, session_id: "one")
+        end
+
+        service_owners(home, root, "one", "two")
+        assert_equal 2, stop.call.first
+        service_owners(home, root, "two")
+        assert_equal 2, stop.call.first
+        service_owners(home, root, "one")
+        assert_equal [0, ""], stop.call
+      end
+    end
+
     def test_worktree_devenv_starts_detached
       with_worktree do |root, home|
         assert_equal [2, DEVENV_DETACH_MESSAGE],
@@ -724,6 +739,14 @@ module AgentHooks
         },
         home
       )
+    end
+
+    def service_owners(home, root, *sessions)
+      directory = "#{home}/.local/state/agent-worktree"
+      FileUtils.mkdir_p(directory)
+      lease = { owners: sessions.to_h { |session| [session, 1] } }
+      roots = { File.realpath(root) => lease }
+      File.write("#{directory}/state.json", JSON.generate(roots: roots))
     end
 
     def with_python_main_checkout

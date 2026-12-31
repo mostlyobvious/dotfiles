@@ -3,7 +3,7 @@ module AgentHooks
     module Devenv
       NO_PROCESS_MANAGER = "No process manager is running"
 
-      def self.started_roots(event, env)
+      def self.service_changes(event, env)
         return [] if event["host"] == "codex" && event["success"] != true
 
         source = event.fetch("tool_input")["command"]
@@ -14,11 +14,12 @@ module AgentHooks
           .parse(source, cwd: cwd, home: env.fetch("HOME"))
           .commands
           .filter_map do |command|
-            next unless command.starts_services?
+            next unless command.starts_services? || command.stops_services?
 
             # Claude Code reports the directory a relative cd entered, so
             # applying that cd again can lead outside any repository.
-            root(command.directory, env) || root(cwd, env)
+            path = root(command.directory, env) || root(cwd, env)
+            [path, command.starts_services?] if path
           end
       end
 
