@@ -614,6 +614,20 @@ module AgentHooks
       assert_equal ["#{root} down"], devenv_log
     end
 
+    def test_stop_interrupted_with_the_hook_is_retried
+      root = managed_root
+      observe("one", root, at: 1)
+
+      hook =
+        fork { finish("one", at: 2, extra: { "DEVENV_DOWN_RESULT" => "hang" }) }
+      500.times { devenv_log.empty? ? sleep(0.01) : break }
+      Process.kill("KILL", hook)
+      Process.wait(hook)
+      heartbeat("other", at: 3)
+
+      assert_equal ["#{root} down"] * 2, devenv_log
+    end
+
     def test_failed_stop_remains_pending_and_retries
       root = managed_root
       observe("one", root, at: 1)

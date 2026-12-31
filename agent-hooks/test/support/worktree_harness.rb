@@ -234,6 +234,7 @@ module WorktreeHarness
         down)
           case "${DEVENV_DOWN_RESULT:-success}" in
             success) exit 0 ;;
+            hang) exec sleep 5 ;;
             missing) printf '%s\n' 'No process manager is running' >&2; exit 1 ;;
             failure) printf '%s\n' 'process manager failed' >&2; exit 1 ;;
           esac

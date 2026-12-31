@@ -42,7 +42,7 @@ module AgentHooks
       session = event["session_id"]
       return 0 unless session
 
-      StateFile.update(env) do |state|
+      transition(env, err) do |state|
         announce(state, event, env, timestamp, "working")
         LeaseDecider.record_activity(state, session: session, at: timestamp)
 
@@ -60,8 +60,6 @@ module AgentHooks
               at: timestamp
             )
           end
-
-        reconcile(state, env, err)
       end
     end
 
@@ -69,10 +67,9 @@ module AgentHooks
       session = event["session_id"]
       return 0 unless session
 
-      StateFile.update(env) do |state|
+      transition(env, err) do |state|
         announce(state, event, env, timestamp, status)
         LeaseDecider.record_activity(state, session: session, at: timestamp)
-        reconcile(state, env, err)
       end
     end
 
@@ -80,12 +77,18 @@ module AgentHooks
       session = event["session_id"]
       return 0 unless session
 
-      StateFile.update(env) do |state|
+      transition(env, err) do |state|
         LeaseDecider.apply(state, type: :end_session, session: session)
         seen = Presence.release(state, session: session, at: timestamp)
         Review.notify(env, seen.fetch("root"), seen.fetch("status")) if seen
-        reconcile(state, env, err)
       end
+    end
+
+    # Saves the change first, because the host can kill the hook while
+    # devenv down runs.
+    def self.transition(env, err)
+      StateFile.update(env) { |state| yield state }
+      StateFile.update(env) { |state| reconcile(state, env, err) }
     end
 
     def self.announce(state, event, env, timestamp, status)
@@ -167,6 +170,7 @@ module AgentHooks
     private_class_method :observe,
                          :heartbeat,
                          :finish,
+                         :transition,
                          :announce,
                          :reconcile,
                          :review_targets,

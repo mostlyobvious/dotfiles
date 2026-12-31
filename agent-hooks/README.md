@@ -321,8 +321,9 @@ forever.
 State lives at `$XDG_STATE_HOME/agent-worktree/state.json`, or
 `~/.local/state/agent-worktree/state.json` when `XDG_STATE_HOME` is unset.
 Updates take an exclusive file lock and replace the JSON file atomically. A
-failed `devenv down` leaves the root in state with no owners, allowing the next
-event to retry cleanup. The loader also migrates the earlier session-oriented
+release is saved before `devenv down` starts, so a failed stop, or one cut short
+when the host kills the hook, leaves the root in state with no owners for the
+next event to retry. The loader also migrates the earlier session-oriented
 state shape.
 
 ### Review targets
