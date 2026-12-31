@@ -4,7 +4,7 @@ module AgentHooks
       NO_PROCESS_MANAGER = "No process manager is running"
 
       def self.service_changes(event, env)
-        return [] if event["host"] == "codex" && event["success"] != true
+        return [] if event["host"] == "codex" && !event["success"].equal?(true)
 
         source = event.fetch("tool_input")["command"]
         cwd = event["cwd"]
