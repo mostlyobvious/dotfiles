@@ -1107,7 +1107,7 @@ module AgentHooks
             )
           end
 
-          if context.host != "pi" &&
+          if !context.host.eql?("pi") &&
                typed.any? { |command|
                  command.git? && main_checkout?(context, command.directory)
                }
