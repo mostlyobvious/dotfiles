@@ -598,6 +598,14 @@ module AgentHooks
       end
 
       module ChangeWriting
+        ARTIFACT_FILE_TOOLS = %w[
+          Artifact
+          mcp__claude-artifacts__publish_files
+        ].freeze
+        ARTIFACT_PAGE_TOOLS = %w[
+          mcp__claude-artifacts__edit_version
+          mcp__claude-artifacts__publish_version
+        ].freeze
         PAGE_EXTENSIONS = %w[.html .htm .md].freeze
         PROSE_OPTIONS = %w[
           -t
@@ -663,7 +671,9 @@ module AgentHooks
         end
 
         def self.artifact_prose?(event)
-          return false unless event["tool_name"] == "Artifact"
+          tool = event["tool_name"]
+          return true if ARTIFACT_PAGE_TOOLS.include?(tool)
+          return false unless ARTIFACT_FILE_TOOLS.include?(tool)
 
           input = event.fetch("tool_input")
           return false if input["asset"]
@@ -679,7 +689,7 @@ module AgentHooks
           in Hash
             files.keys
           in Array
-            files.map { |file| file.fetch("path") }
+            files.map { |file| file["as"] || file.fetch("path") }
           else
             []
           end
@@ -689,7 +699,10 @@ module AgentHooks
                              :linear_publication?,
                              :artifact_prose?,
                              :published_paths
-        private_constant :PROSE_OPTIONS, :PAGE_EXTENSIONS
+        private_constant :PROSE_OPTIONS,
+                         :PAGE_EXTENSIONS,
+                         :ARTIFACT_FILE_TOOLS,
+                         :ARTIFACT_PAGE_TOOLS
       end
 
       module MergeRequest

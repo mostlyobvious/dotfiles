@@ -190,7 +190,8 @@ recorded in `blocks.jsonl`.
    - devenv services start detached from the worktree root, once per session
      and worktree until `devenv down`;
 7. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
-   Artifact page publication, and Linear prose publication; Artifact asset
+   Artifact page publication (through the `Artifact` tool or the
+   `claude-artifacts` MCP server), and Linear prose publication; Artifact asset
    uploads and non-page `files` publish without it; an MR description
    file (`mr-describe`'s argument, `--description-file`, or `-F` or
    `--body-file` of `gh pr create` and `gh pr edit`; or any `*desc*.md`

@@ -398,6 +398,40 @@ module AgentHooks
                    )
     end
 
+    def test_artifact_page_sent_from_disk_over_mcp_requires_change_writing
+      assert_equal [2, CHANGE_WRITING_MESSAGE],
+                   guarded_tool(
+                     "mcp__claude-artifacts__publish_files",
+                     {
+                       files: [{ "as" => "index.html", "path" => "/tmp/page" }]
+                     }
+                   )
+    end
+
+    def test_artifact_data_sent_from_disk_over_mcp_is_allowed
+      assert_equal [0, ""],
+                   guarded_tool(
+                     "mcp__claude-artifacts__publish_files",
+                     {
+                       files: [
+                         { "as" => "scores.json", "path" => "/tmp/scores.md" }
+                       ]
+                     }
+                   )
+    end
+
+    %w[publish_version edit_version].each do |tool|
+      define_method("test_artifact_#{tool}_over_mcp_requires_change_writing") do
+        assert_equal [2, CHANGE_WRITING_MESSAGE],
+                     guarded_tool("mcp__claude-artifacts__#{tool}", {})
+      end
+    end
+
+    def test_reading_an_artifact_over_mcp_is_allowed
+      assert_equal [0, ""],
+                   guarded_tool("mcp__claude-artifacts__read_artifact", {})
+    end
+
     def test_artifact_image_upload_is_allowed_without_change_writing
       assert_equal [0, ""],
                    artifact(
