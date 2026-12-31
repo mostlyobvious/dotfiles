@@ -3,11 +3,24 @@ require "json"
 
 module AgentHooks
   module Worktree
-    def self.service_leases(home)
+    def self.service_roots(home)
+      recorded_state(home).fetch("roots").keys
+    end
+
+    def self.owned_by_another?(home, root, session)
+      LeaseDecider.owned_by_another?(
+        recorded_state(home),
+        root: root,
+        session: session
+      )
+    end
+
+    def self.recorded_state(home)
       env = { "HOME" => home, "XDG_STATE_HOME" => ENV["XDG_STATE_HOME"] }
       path = File.join(StateFile.state_home(env), "agent-worktree/state.json")
-      StateFile.load(path).fetch("roots")
+      StateFile.load(path)
     end
+    private_class_method :recorded_state
 
     module StateFile
       def self.update(env)

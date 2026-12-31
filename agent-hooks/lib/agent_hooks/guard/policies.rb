@@ -1,3 +1,4 @@
+require_relative "../worktree/lease_decider"
 require_relative "../worktree/state_file"
 
 module AgentHooks
@@ -539,10 +540,7 @@ module AgentHooks
             directory = command.directory
             if command.stops_services?
               root = GitRepository.current(directory).root
-              leases = AgentHooks::Worktree.service_leases(context.home)
-              owners = leases.dig(root, "owners")
-              session = context.event["session_id"]
-              if owners && owners.any? { |owner, _| !owner.eql?(session) }
+              if owned_by_another?(context, root)
                 return(
                   Decision.new(
                     status: 2,
@@ -563,6 +561,14 @@ module AgentHooks
             return Decision.new(status: 2, message: message) if message
           end
           nil
+        end
+
+        def self.owned_by_another?(context, root)
+          AgentHooks::Worktree.owned_by_another?(
+            context.home,
+            root,
+            context.event["session_id"]
+          )
         end
 
         def self.worktree_message(command, started)
@@ -631,7 +637,8 @@ module AgentHooks
           PYTHON_PROJECT_EXECUTABLES.include?(executable)
         end
 
-        private_class_method :worktree_message,
+        private_class_method :owned_by_another?,
+                             :worktree_message,
                              :protected_python_checkout?,
                              :python_project?,
                              :python_project_files?,
@@ -1073,8 +1080,7 @@ module AgentHooks
               File.basename(GitRepository.current(command.directory).main_root)
             held =
               AgentHooks::Worktree
-                .service_leases(context.home)
-                .keys
+                .service_roots(context.home)
                 .find do |path|
                   path == root ||
                     (
