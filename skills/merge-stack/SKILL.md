@@ -36,7 +36,7 @@ Run every `glab api` call from the project's checkout, so `:id` resolves to that
      -F remove_source_branch=true
    ```
 
-   A retarget starts a new merged-results pipeline, and while it runs GitLab answers an enqueue by setting auto-merge instead of adding the MR to the train. An MR left off the train conflicts once an earlier MR merges, because a fast-forward or rebase `merge_method` rewrites the earlier MR's commits. Wait with Monitor until every MR's `detailed_merge_status` reads `mergeable`. When any MR settles on another status, such as `ci_must_pass` after a failed pipeline or `conflict`, stop and report the MR and status.
+   A retarget starts a new merged-results pipeline, and while it runs GitLab answers an enqueue by setting auto-merge instead of adding the MR to the train. An MR left off the train conflicts once an earlier MR merges, because a fast-forward or rebase `merge_method` rewrites the earlier MR's commits. Wait in the background until every MR's `detailed_merge_status` reads `mergeable`. When any MR settles on another status, such as `ci_must_pass` after a failed pipeline or `conflict`, stop and report the MR and status.
 7. In dependency order, enqueue each MR with its reviewed SHA, one call per MR:
 
    ```bash

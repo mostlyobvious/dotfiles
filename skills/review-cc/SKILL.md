@@ -22,7 +22,7 @@ Use the caller's scope. For a local review, inspect the current files directly. 
 
 ## Rules
 
-- Read the instruction files in force for the repository: `~/.claude/CLAUDE.md`, then the repository's `CLAUDE.md` and `AGENTS.md`, honouring exclusions they state.
+- Read the user and project instructions in force for the current session and files in scope. Honour exclusions they state.
 - Check the code in scope against applicable rules: comments, config defaults, dead code, dependency scope, files outside the change's purpose, and the repository's own conventions. Leave test style to test-design and commit structure to review-wc.
 - Quote the rule word for word in each rule finding.
 

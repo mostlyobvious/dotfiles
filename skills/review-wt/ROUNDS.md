@@ -17,7 +17,7 @@ End the round when there is nothing to offer.
 
 List every eligible finding as a bullet `id · severity · review · title — file:line`, with two sub-bullets. For a bug, `Before: <failure scenario>` and `After: <expected>`; for any other finding, `Before: <problem>` and `After: <fix>`; add the quoted rule for a rule break. When the failure runs through several steps or states, show before and after as a side-by-side plain-text diagram following `../change-writing/DIAGRAMS.md`.
 
-Ask which findings to fix with AskUserQuestion:
+When the workflow tools are available, ask which findings to fix with `AskUserQuestion`:
 
 - First question, single choice: `Fix all (N)`, `Pick findings`, `Skip this round`, `Stop`. The list above already shows the findings, so the question text is only `Which <round> findings should I fix?`.
 - For `Pick findings`, ask multiSelect questions of up to 4 findings each, at most 4 questions per call, ordered by severity; repeat calls until every finding was offered. Option label: `F3 · title`; description: the problem sentence.
@@ -31,7 +31,7 @@ Run `review-fix` with `args: { findings, note, effort }`, adding `local: true` o
 
 ## Without workflows
 
-In Pi, follow the same rounds and selection rules in this session:
+When `review-find` or `review-fix` is unavailable, skip the workflow calls and follow the same rounds and selection rules in this session:
 
 - For design, follow [Architecture and domain review](../codebase-design/SKILL.md#architecture-and-domain-review). Apply `review-cc` for correctness and consistency, and the `test-design` review procedure for tests. Verify each finding against the code or a focused test. Leave full checks and mutation testing to the final step. Only in branch mode, compare with the base to mark findings `introduced` or `pre_existing`.
 - Ask in plain text, offering all, a list of IDs, skip or stop. Wait for the reply.
