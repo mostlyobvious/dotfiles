@@ -103,6 +103,22 @@ module AgentHooks
         "(cd /r; (cd s); git push)",
         "/r"
       ],
+      "the directory entered around its subshell" => [
+        "(cd /r; (git push))",
+        "/r"
+      ],
+      "the directory held before another subshell" => [
+        "true; (cd /r); (git push)",
+        "/work"
+      ],
+      "the directory entered around its inline script" => [
+        "(cd /r; bash -c 'git push')",
+        "/r"
+      ],
+      "the directory held before a subshell in its inline script" => [
+        "bash -c '(cd /r); git push'",
+        "/work"
+      ],
       "the directory held before an inline script" => [
         "bash -c 'cd /r'; bash -c 'git push'",
         "/work"
@@ -166,6 +182,11 @@ module AgentHooks
         ["git", "commit", "-m", "two words"]
       ],
       "an alias that runs a shell command" => ["!make", "git x", %w[git x]],
+      "an alias with an unclosed quote" => [
+        "commit -m 'open",
+        "git x",
+        %w[git x]
+      ],
       "an alias of another name" => ["status", "git other", %w[git other]]
     }.each do |name, (value, source, argv)|
       define_method("test_#{name.tr(" ", "_")}_is_read_as_git_reads_it") do
@@ -188,6 +209,30 @@ module AgentHooks
           ShellCommand.parse("cd repo && git push", cwd: directory, home: "/")
 
         assert_equal %w[git push], program.commands.last.argv
+      end
+    end
+
+    def test_only_an_unknown_git_subcommand_pays_for_an_alias_lookup
+      Dir.mktmpdir do |directory|
+        calls = "#{directory}/calls"
+        File.write("#{directory}/git", <<~SH)
+          #!/bin/sh
+          echo "$*" >> #{calls}
+          exit 1
+        SH
+        File.chmod(0o755, "#{directory}/git")
+        path = ENV.fetch("PATH")
+        ENV["PATH"] = "#{directory}:#{path}"
+
+        ShellCommand.parse(
+          "ls; git --version; git status; git x",
+          cwd: "/work",
+          home: "/home"
+        )
+
+        assert_equal ["-C /work config --get alias.x\n"], File.readlines(calls)
+      ensure
+        ENV["PATH"] = path
       end
     end
 

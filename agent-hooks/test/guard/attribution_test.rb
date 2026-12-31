@@ -127,6 +127,12 @@ module AgentHooks
       end
     end
 
+    def test_git_log_of_a_file_that_credits_claude_is_allowed
+      with_commit_message("Document hook policy\n\n#{TRAILER}\n") do |path|
+        assert_equal [0, ""], call("git log -- #{path}")
+      end
+    end
+
     def test_assignment_only_command_is_allowed
       assert_equal [0, ""], call("FOO=bar")
     end

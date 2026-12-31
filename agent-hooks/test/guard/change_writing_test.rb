@@ -251,6 +251,21 @@ module AgentHooks
       end
     end
 
+    def test_description_file_with_an_equals_sign_in_its_name_is_matched
+      with_session do |home, session|
+        change_writing(home, session)
+        merge_request(home, session)
+        observe(home, session, "Edit", file_path: "/tmp/plan=b.md")
+
+        assert_equal [2, CHANGE_WRITING_MESSAGE],
+                     call(
+                       "glab mr create --description-file=/tmp/plan=b.md",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
     def test_description_update_without_a_file_falls_back_to_the_pattern
       with_session do |home, session|
         change_writing(home, session)

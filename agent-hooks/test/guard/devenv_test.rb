@@ -132,6 +132,53 @@ module AgentHooks
       end
     end
 
+    def test_a_start_after_a_cd_already_reported_as_entered_counts_there
+      with_session_worktree do |root, home, session|
+        ran(home, session, root, "cd feature && devenv up -d")
+
+        assert_equal [2, DEVENV_RUNNING_MESSAGE],
+                     call(
+                       "devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_a_start_after_a_cd_from_home_counts_there
+      with_session_worktree do |root, home, session|
+        other = "#{home}/Code/worktrees/backend/other"
+        git("init", "--quiet", "--initial-branch=other", other)
+        ran(
+          home,
+          session,
+          root,
+          "cd ~/Code/worktrees/backend/other && devenv up -d"
+        )
+
+        assert_equal [2, DEVENV_RUNNING_MESSAGE],
+                     call(
+                       "devenv up -d",
+                       cwd: other,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_devenv_start_in_a_missing_directory_is_blocked
+      with_session_worktree do |root, home, session|
+        assert_equal [2, DEVENV_ROOT_MESSAGE],
+                     call(
+                       "cd missing && devenv up -d",
+                       cwd: root,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
     def test_devenv_start_after_devenv_down_is_allowed
       with_session_worktree do |root, home, session|
         ran(home, session, root, "devenv up -d")

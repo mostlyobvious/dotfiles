@@ -46,7 +46,7 @@ module AgentHooks
               if name == slug
                 name
               else
-                git(destination, %w[branch --show-current], env).to_s
+                git(destination, %w[branch --show-current], env)
               end
             unless ["", name].include?(branch)
               return(

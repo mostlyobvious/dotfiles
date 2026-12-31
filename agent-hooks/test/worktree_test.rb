@@ -492,6 +492,50 @@ module AgentHooks
       end
     end
 
+    def test_a_start_in_the_main_checkout_does_not_hide_one_in_a_worktree
+      root = managed_root
+      main = "#{@home}/Code/backend"
+      FileUtils.mkdir_p(main)
+
+      post(
+        "one",
+        main,
+        "devenv up -d; cd #{root} && devenv up -d",
+        at: 1,
+        extra: {
+          "GIT_ROOT" => ""
+        }
+      )
+      finish("one", at: 2)
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
+    def test_devenv_started_after_a_cd_from_home_stops_there
+      root = managed_root("feature")
+
+      post(
+        "one",
+        managed_root("other"),
+        "cd ~/Code/worktrees/backend/feature && devenv up -d",
+        at: 1,
+        extra: {
+          "GIT_ROOT" => ""
+        }
+      )
+      finish("one", at: 2)
+
+      assert_equal ["#{root} down"], devenv_log
+    end
+
+    def test_devenv_start_without_a_reported_directory_is_not_owned
+      result = post("one", nil, "devenv up -d", at: 1)
+      finish("one", at: 2)
+
+      assert_equal [0, ""], result.values_at(:status, :stderr)
+      assert_empty devenv_log
+    end
+
     def test_only_commands_naming_devenv_pay_for_shell_parsing
       root = managed_root
 

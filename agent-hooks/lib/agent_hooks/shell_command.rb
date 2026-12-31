@@ -301,7 +301,7 @@ module AgentHooks
       program.commands.each do |command|
         from = command.script ? cwd : entered(directories, command.scope)
         command.directory = expand(command.target.to_s, home, from)
-        if command.changes_directory? && !command.script
+        if command.changes_directory?
           directories[command.scope] = command.directory
         end
         expand_alias(command)
@@ -374,9 +374,7 @@ module AgentHooks
           command.inline_source&.then do |source|
             inner = parse_source(source, script)
             inner.commands.each do |nested|
-              if nested.wrapper.nil? || command.wrapper == "devenv"
-                nested.wrapper = command.wrapper
-              end
+              nested.wrapper = "devenv" if command.wrapper == "devenv"
               nested.scope = "#{command.scope}inline-#{index}/#{nested.scope}"
             end
             inner
@@ -433,7 +431,7 @@ module AgentHooks
       case node
       when Hash
         if SUBSHELLS.include?(node["Type"])
-          scope = "#{scope}#{node.fetch("Pos")["Offset"]}/"
+          scope = "#{scope}#{node.fetch("Pos").fetch("Offset")}/"
         end
         commands << invocation(node, scope) if node["Type"] == "CallExpr"
         output_paths.concat(
