@@ -48,7 +48,7 @@ let
     wait = "Start long-running commands detached and check their results before reporting completion.";
   };
   codex = {
-    finishWorktree = "set the command working directory to the main checkout and run `git merge --ff-only <branch>`. If this session started in the worktree or services still have an owner, keep it and its branch for cleanup from a later session. Otherwise remove the worktree and delete the merged branch.";
+    finishWorktree = "set the command working directory to the main checkout and run `git merge --ff-only <branch>`. Once the merge and service cleanup succeed, remove the worktree and delete the merged branch from the main checkout, even if this session started in the worktree.";
     editing = ''
       - Use `apply_patch` for manual edits and the shell for inspection and verification. Repository-owned formatters, generators, and dependency commands may update files.
       - For commit, merge-request and change-writing, read each skill with a standalone `cat ~/.agents/skills/<name>/SKILL.md` so the guard sees the invocation. Read change-writing again after editing an MR description. Use a temporary file and `git commit -F` for the commit message.

@@ -17,9 +17,10 @@ A previous denial still requires explicit approval for that action.
   local default checkout after checks pass. If the default branch advances,
   rebase the task branch onto it and rerun checks before merging.
   This grants no permission to push the default branch.
-* After integration, allow removal of the clean, inactive task worktree
-  and deletion of its fully merged local branch. Verify the branch tip is
-  reachable from the local default branch. Keep an active session's checkout.
+* After integration, allow the session to remove its clean task worktree
+  and delete its local branch from the main checkout, even if the session
+  started in the worktree. Verify that the local default branch contains
+  the task branch tip and that worktree service cleanup is complete.
 * Require exact `go` before discarding uncommitted changes.
 
 ### Pushes and publication
