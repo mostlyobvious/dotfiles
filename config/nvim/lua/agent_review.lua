@@ -15,7 +15,7 @@ local LOOKUP_RETRY_MS = 60000
 local function run(command, on_success, on_failure)
   vim.system(
     command,
-    { text = true },
+    {},
     vim.schedule_wrap(function(result)
       if result.code == 0 then
         on_success(result.stdout)
@@ -90,9 +90,15 @@ local function list_changes(files)
   end
 end
 
+local function git_paths(command, arguments, on_paths)
+  run({ "git", command, "-z", unpack(arguments) }, function(stdout)
+    on_paths(vim.split(stdout, "\0", { plain = true, trimempty = true }))
+  end)
+end
+
 local function list_changes_since(base, on_listed)
-  git({ "diff", "--name-only", base }, function(tracked)
-    git({ "ls-files", "--others", "--exclude-standard" }, function(untracked)
+  git_paths("diff", { "--name-only", base }, function(tracked)
+    git_paths("ls-files", { "--others", "--exclude-standard" }, function(untracked)
       list_changes(vim.list_extend(tracked, untracked))
       if on_listed then
         on_listed()
