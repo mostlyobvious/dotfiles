@@ -3,6 +3,9 @@ require "fileutils"
 module AgentHooks
   module Worktree
     module Creator
+      COMMON_DIR = %w[rev-parse --path-format=absolute --git-common-dir].freeze
+      ORIGIN_HEAD = %w[symbolic-ref --quiet refs/remotes/origin/HEAD].freeze
+
       def self.call(event, env, out, err)
         home = env.fetch("HOME")
         name = event.fetch("name")
@@ -21,18 +24,7 @@ module AgentHooks
           else
             cwd
           end
-        common_dir =
-          capture(
-            [
-              "git",
-              "-C",
-              checkout,
-              "rev-parse",
-              "--path-format=absolute",
-              "--git-common-dir"
-            ],
-            env
-          )
+        common_dir = git(checkout, COMMON_DIR, env)
         unless common_dir
           return(
             fail_with(
@@ -47,19 +39,7 @@ module AgentHooks
         destination =
           "#{home}/Code/worktrees/#{File.basename(main_root)}/#{slug}"
         if File.exist?(destination)
-          existing_common_dir =
-            capture(
-              [
-                "git",
-                "-C",
-                destination,
-                "rev-parse",
-                "--path-format=absolute",
-                "--git-common-dir"
-              ],
-              env
-            )
-          if existing_common_dir&.chomp == common_dir.chomp
+          if git(destination, COMMON_DIR, env) == common_dir
             out.puts(destination)
             return 0
           end
@@ -72,51 +52,26 @@ module AgentHooks
           )
         end
 
-        origin_head =
-          capture(
-            [
-              "git",
-              "-C",
-              main_root,
-              "symbolic-ref",
-              "--quiet",
-              "refs/remotes/origin/HEAD"
-            ],
-            env
-          )
+        origin_head = git(main_root, ORIGIN_HEAD, env)
         unless origin_head
           execute(
             ["git", "-C", main_root, "remote", "set-head", "origin", "--auto"],
             env,
             err
           )
-          origin_head =
-            capture(
-              [
-                "git",
-                "-C",
-                main_root,
-                "symbolic-ref",
-                "--quiet",
-                "refs/remotes/origin/HEAD"
-              ],
-              env
-            )
+          origin_head = git(main_root, ORIGIN_HEAD, env)
         end
         base_ref = "HEAD"
         if origin_head
-          origin_ref = origin_head.chomp
-          base_ref = origin_ref.delete_prefix("refs/remotes/")
+          base_ref = origin_head.delete_prefix("refs/remotes/")
           local_branch = base_ref.delete_prefix("origin/")
           local_contains_origin =
-            capture(
+            git(
+              main_root,
               [
-                "git",
-                "-C",
-                main_root,
                 "merge-base",
                 "--is-ancestor",
-                origin_ref,
+                origin_head,
                 "refs/heads/#{local_branch}"
               ],
               env
@@ -125,37 +80,11 @@ module AgentHooks
         end
 
         FileUtils.mkdir_p(File.dirname(destination))
-        branch_exists =
-          !capture(
-            [
-              "git",
-              "-C",
-              main_root,
-              "show-ref",
-              "--verify",
-              "--quiet",
-              "refs/heads/#{name}"
-            ],
-            env
-          ).nil?
-        remote_exists =
-          !capture(
-            [
-              "git",
-              "-C",
-              main_root,
-              "show-ref",
-              "--verify",
-              "--quiet",
-              "refs/remotes/origin/#{name}"
-            ],
-            env
-          ).nil?
         command = ["git", "-C", main_root, "worktree", "add"]
         command +=
-          if branch_exists
+          if ref?(main_root, "refs/heads/#{name}", env)
             [destination, name]
-          elsif remote_exists
+          elsif ref?(main_root, "refs/remotes/origin/#{name}", env)
             ["--track", "-b", name, destination, "origin/#{name}"]
           else
             ["-b", name, destination, base_ref]
@@ -176,9 +105,13 @@ module AgentHooks
         0
       end
 
-      def self.capture(command, env)
-        result = CommandRunner.run(command, env)
-        result.output if result.success
+      def self.git(directory, arguments, env)
+        result = CommandRunner.run(["git", "-C", directory] + arguments, env)
+        result.output.chomp if result.success
+      end
+
+      def self.ref?(directory, ref, env)
+        !git(directory, ["show-ref", "--verify", "--quiet", ref], env).nil?
       end
 
       def self.execute(command, env, err, chdir: nil)
@@ -192,7 +125,8 @@ module AgentHooks
         1
       end
 
-      private_class_method :capture, :execute, :fail_with
+      private_class_method :git, :ref?, :execute, :fail_with
+      private_constant :COMMON_DIR, :ORIGIN_HEAD
     end
     private_constant :Creator
   end
