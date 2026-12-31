@@ -102,13 +102,16 @@ module AgentHooks
 
       def self.description_files(command)
         arguments = command.arguments
+        options =
+          if command.argv in ["gh", "pr", "create" | "edit", *]
+            %w[-F --body-file]
+          else
+            %w[--description-file]
+          end
         files =
           arguments.each_with_index.filter_map do |argument, index|
-            if argument == "--description-file"
-              arguments.at(index + 1)
-            elsif argument.start_with?("--description-file=")
-              argument.delete_prefix("--description-file=")
-            end
+            option, value = argument.split("=", 2)
+            value || arguments.at(index + 1) if options.include?(option)
           end
         if command.argv in ["mr-describe", _, description, *]
           files << description

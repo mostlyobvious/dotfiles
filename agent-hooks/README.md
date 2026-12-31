@@ -186,7 +186,8 @@ recorded in `blocks.jsonl`.
 7. (`change-writing`) require the change-writing skill before commits, MR/PR publication,
    Artifact page publication, and Linear prose publication; Artifact asset
    uploads and non-page `files` publish without it; an MR description
-   file (`mr-describe`'s argument or `--description-file`, or any `*desc*.md`
+   file (`mr-describe`'s argument, `--description-file`, or `-F` or
+   `--body-file` of `gh pr create` and `gh pr edit`; or any `*desc*.md`
    when the command names no file)
    written or edited after the skill's last use blocks until the skill is
    used again; MR/PR publication also requires the merge-request skill; a
@@ -203,15 +204,14 @@ recorded in `blocks.jsonl`.
    stay as written, so their long lines still block;
 10. (`attribution`) reject Claude or Anthropic credit (co-author trailers,
    "Generated with Claude Code") in a commit command, in a commit message file
-   (`-F`, `--file`, or a combined flag such as `-aF`), in the file given to
-   `mr-describe` or `--description-file`, and in such files named by an MR
-   script;
+   (`-F`, `--file`, or a combined flag such as `-aF`), in an MR/PR description
+   file, and in such files named by an MR script;
 11. (`prose-lint`) pass those same files through the change-writing linter,
    Markdown files by path and other files as a draft; any alert blocks;
    Markdown files whose name matches `*desc*.md` also get the description-only
    rules, which include length budgets for prose, list items, sections, and
    words per list item;
-12. (`cold-read`) require a current cold read of every MR description file a
+12. (`cold-read`) require a current cold read of every MR/PR description file a
    non-Git command publishes, and a user reply after that read (see
    [Cold read](#cold-read));
 13. (`worktree`) enforce worktree creation and entry through the session host

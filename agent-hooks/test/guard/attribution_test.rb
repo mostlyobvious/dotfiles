@@ -184,6 +184,21 @@ module AgentHooks
       end
     end
 
+    {
+      "the short option when creating" => "gh pr create -F %s",
+      "the long option when creating" => "gh pr create --body-file %s",
+      "an attached long option when editing" => "gh pr edit 42 --body-file=%s"
+    }.each do |form, command|
+      define_method(
+        "test_footer_in_a_pr_body_file_given_by_#{form.tr(" ", "_")}_is_blocked"
+      ) do
+        with_commit_message("## Why\n\n#{FOOTER}\n") do |body|
+          assert_equal [2, ATTRIBUTION_MESSAGE],
+                       call(format(command, body), skills: true)
+        end
+      end
+    end
+
     def test_dangling_description_file_option_is_allowed
       assert_equal [0, ""],
                    call("glab mr update 42 --description-file", skills: true)

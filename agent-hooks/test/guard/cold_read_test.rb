@@ -345,6 +345,16 @@ module AgentHooks
       end
     end
 
+    def test_pr_body_file_needs_a_read
+      with_description do |description|
+        command = "gh pr edit 42 --body-file #{description}"
+
+        assert_equal cold_read_blocked(description), call(command, skills: true)
+        assert_equal [0, ""],
+                     call(command, skills: true, presented: [description])
+      end
+    end
+
     def test_commit_message_needs_no_read
       with_commit_message("Document hook policy\n") do |path|
         assert_equal [0, ""], call("git commit -F #{path}", skills: true)
