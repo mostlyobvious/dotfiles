@@ -28,6 +28,26 @@ module AgentHooks
       end
     end
 
+    {
+      "the directory entered before the commit" =>
+        "cd drafts && git commit -F message",
+      "the directory given to git" => "git -C drafts commit -F message"
+    }.each do |place, command|
+      define_method(
+        "test_commit_message_path_can_be_relative_to_#{place.tr(" ", "_")}"
+      ) do
+        Dir.mktmpdir do |directory|
+          FileUtils.mkdir_p("#{directory}/drafts")
+          File.write("#{directory}/drafts/message", "document hook policy\n")
+
+          assert_equal commit_format(
+                         "the subject does not start with a capital letter"
+                       ),
+                       call(command, cwd: directory, skills: true)
+        end
+      end
+    end
+
     def test_commit_message_cannot_come_from_standard_input
       assert_equal [2, COMMIT_FILE_MESSAGE],
                    call("git commit -F -", skills: true)

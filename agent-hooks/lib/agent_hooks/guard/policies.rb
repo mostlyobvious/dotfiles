@@ -100,7 +100,7 @@ module AgentHooks
         )
       end
 
-      def self.description_files(command, cwd)
+      def self.description_files(command)
         arguments = command.arguments
         files =
           arguments.each_with_index.filter_map do |argument, index|
@@ -113,7 +113,7 @@ module AgentHooks
         if command.argv in ["mr-describe", _, description, *]
           files << description
         end
-        files.map { |file| File.expand_path(file, cwd) }
+        files.map { |file| File.expand_path(file, command.directory) }
       end
 
       def self.help?(command)
@@ -621,7 +621,7 @@ module AgentHooks
               Facts.description_edited?(
                 context.facts,
                 context.program.commands.flat_map do |command|
-                  Policies.description_files(command, context.cwd)
+                  Policies.description_files(command)
                 end
               )
           if !Facts.change_writing?(context.facts) || edited
@@ -713,7 +713,7 @@ module AgentHooks
           if path.nil? || path == "-"
             return Decision.new(status: 2, message: COMMIT_FILE_MESSAGE)
           end
-          file = File.expand_path(path, context.cwd)
+          file = File.expand_path(path, command.directory)
           unless File.file?(file)
             return(
               Decision.new(
@@ -834,8 +834,7 @@ module AgentHooks
         def self.call(context)
           texts =
             context.program.commands.flat_map do |command|
-              contents =
-                prose_files(command, context).map { |path| File.read(path) }
+              contents = prose_files(command).map { |path| File.read(path) }
               if command.git_subcommand == "commit"
                 contents << (
                   command.script ? File.read(command.script) : context.command
@@ -848,11 +847,11 @@ module AgentHooks
           end
         end
 
-        def self.prose_files(command, context)
-          files = Policies.description_files(command, context.cwd)
+        def self.prose_files(command)
+          files = Policies.description_files(command)
           if command.git_subcommand == "commit"
             message = Commit.message_path(command.git_arguments)
-            files << File.expand_path(message, context.cwd) if message
+            files << File.expand_path(message, command.directory) if message
           end
           files.select { |path| File.file?(path) }
         end
@@ -867,7 +866,7 @@ module AgentHooks
           alerts =
             context.program.commands.flat_map do |command|
               Attribution
-                .prose_files(command, context)
+                .prose_files(command)
                 .flat_map { |path| alerts(path, context.lint) }
             end
           return if alerts.empty?
@@ -910,7 +909,7 @@ module AgentHooks
               .program
               .commands
               .reject { |command| command.git_subcommand }
-              .flat_map { |command| Attribution.prose_files(command, context) }
+              .flat_map { |command| Attribution.prose_files(command) }
           unread =
             files.reject do |path|
               AgentHooks::ColdRead.read?(context.home, path)

@@ -29,7 +29,11 @@ module AgentHooks
       when "PostToolUse"
         skill = change_writing_skill(event, home)
         commands =
-          ShellCommand.parse(event.fetch("tool_input")["command"]).commands
+          ShellCommand.parse(
+            event.fetch("tool_input")["command"],
+            cwd: event["cwd"],
+            home: home
+          ).commands
         Facts.update(home, session) do |facts|
           Facts.observe(facts, event, commands)
           Facts.change_writing(facts) if skill

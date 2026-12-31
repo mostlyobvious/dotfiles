@@ -129,6 +129,25 @@ module AgentHooks
       assert_equal [0, ""], call("FOO=bar")
     end
 
+    {
+      "description published" =>
+        "cd drafts && mr-describe 42 mr-description.md",
+      "commit message used" =>
+        "cd drafts && git commit --no-edit -F mr-description.md"
+    }.each do |prose, command|
+      define_method(
+        "test_footer_in_a_#{prose.tr(" ", "_")}_after_cd_is_blocked"
+      ) do
+        Dir.mktmpdir do |directory|
+          FileUtils.mkdir_p("#{directory}/drafts")
+          File.write("#{directory}/drafts/mr-description.md", FOOTER)
+
+          assert_equal [2, ATTRIBUTION_MESSAGE],
+                       call(command, cwd: directory, skills: true)
+        end
+      end
+    end
+
     def test_footer_in_a_described_merge_request_is_blocked
       Dir.mktmpdir do |directory|
         description = "#{directory}/mr-description.md"

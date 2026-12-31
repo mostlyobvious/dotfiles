@@ -143,6 +143,51 @@ module AgentHooks
       end
     end
 
+    def test_an_unread_description_published_after_cd_is_blocked
+      with_description do |description|
+        drafts = File.dirname(description)
+
+        assert_equal cold_read_blocked(description),
+                     call(
+                       "cd #{File.basename(drafts)} && mr-describe 42 mr-description.md",
+                       cwd: File.dirname(drafts),
+                       skills: true
+                     )
+      end
+    end
+
+    {
+      "pi_which_reports_the_directory_before_cd" => "..",
+      "claude_code_which_reports_the_directory_after_cd" => "."
+    }.each do |host, reported|
+      define_method("test_an_unanswered_read_after_cd_counts_in_#{host}") do
+        with_description do |description|
+          drafts = File.dirname(description)
+          with_session do |home, session|
+            change_writing(home, session)
+            merge_request(home, session)
+            cold_read(
+              home,
+              session,
+              description,
+              cwd: File.expand_path(reported, drafts),
+              tool_input: {
+                "command" =>
+                  "cd #{File.basename(drafts)} && mr-cold-read mr-description.md"
+              }
+            )
+
+            assert_equal unpresented_blocked(description),
+                         call(
+                           "mr-describe 42 #{description}",
+                           home: home,
+                           session_id: session
+                         )
+          end
+        end
+      end
+    end
+
     def test_a_read_the_user_has_not_answered_blocks_publishing
       published_after(%w[skill read]) do |result, description|
         assert_equal unpresented_blocked(description), result

@@ -58,8 +58,13 @@ module AgentHooks
           commands.each do |command|
             case command.argv
             in ["mr-cold-read", file, *]
-              path = File.expand_path(file, event["cwd"])
-              facts["unpresented"] = facts.fetch("unpresented", []) + [path]
+              # After a cd, Claude Code reports the directory it entered and pi
+              # the one it left, so either can name the file.
+              paths =
+                [command.directory, event["cwd"]].map do |directory|
+                  File.expand_path(file, directory)
+                end
+              facts["unpresented"] = facts.fetch("unpresented", []) | paths
             in ["devenv", "up", *]
               facts["devenv"] = devenv_roots(facts) |
                 [File.realpath(event.fetch("cwd"))]
