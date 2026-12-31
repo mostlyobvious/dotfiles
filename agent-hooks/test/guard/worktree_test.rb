@@ -129,6 +129,25 @@ module AgentHooks
       end
     end
 
+    def test_removal_finds_leases_in_the_configured_state_directory
+      previous = ENV["XDG_STATE_HOME"]
+      with_backend_worktree do |feature, home|
+        ENV["XDG_STATE_HOME"] = "#{home}/custom-state"
+        hold_services(home, feature, state: ENV.fetch("XDG_STATE_HOME"))
+
+        status, message =
+          call(
+            "git worktree remove #{feature}",
+            cwd: "#{home}/Code/backend",
+            home: home
+          )
+        assert_equal 2, status
+        assert_includes message, "would remove #{feature}"
+      end
+    ensure
+      ENV["XDG_STATE_HOME"] = previous
+    end
+
     def test_worktree_list_is_allowed
       assert_equal [0, ""], call("git worktree list")
     end
@@ -587,8 +606,8 @@ module AgentHooks
 
     private
 
-    def hold_services(home, *paths)
-      directory = "#{home}/.local/state/agent-worktree"
+    def hold_services(home, *paths, state: "#{home}/.local/state")
+      directory = "#{state}/agent-worktree"
       FileUtils.mkdir_p(directory)
       roots = paths.to_h { |path| [path, { owners: { "pi-1" => 100 } }] }
       File.write("#{directory}/state.json", JSON.generate(roots: roots))
