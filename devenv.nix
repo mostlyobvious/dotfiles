@@ -85,7 +85,7 @@ in
     enable = true;
     hooks.check = {
       hookType = "Stop";
-      command = ''input=$(cat); cwd=$(jq -r .cwd <<< "$input"); cd "$(git -C "$cwd" rev-parse --show-toplevel)" || exit 1; devenv build outputs.checks >&2 && exit 0; jq -e .stop_hook_active <<< "$input" >/dev/null && exit 1; exit 2'';
+      command = ''"$(git rev-parse --show-toplevel)/config/check-project"'';
     };
     mcpServers.devenv = {
       type = "stdio";

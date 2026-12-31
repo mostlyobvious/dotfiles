@@ -65,6 +65,10 @@ with the [pinned OpenAI policy](packages/codex-reviewer.nix) followed by
 settings and hooks stay in place. The reviewer sees only actions that
 require approval. Managed policy takes precedence.
 
+Review the project Stop hook in `/hooks` too. Claude Code, Pi and Codex
+run `config/check-project` at the end of a turn in a trusted checkout.
+A failed build asks the agent for one more turn.
+
 In a trusted checkout, `codex mcp get devenv` shows the server declared
 in `.codex/config.toml`.
 

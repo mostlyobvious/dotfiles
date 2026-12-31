@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+input=$(cat)
+cwd=$(printf '%s' "$input" | jq -er .cwd)
+root=$(git -C "$cwd" rev-parse --show-toplevel)
+cd "$root"
+devenv build outputs.checks >&2 && exit 0
+printf '%s' "$input" | jq -e .stop_hook_active >/dev/null && exit 1
+exit 2

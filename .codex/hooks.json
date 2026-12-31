@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(git rev-parse --show-toplevel)/config/check-project\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
