@@ -29,7 +29,7 @@ let
   availableToolList = lib.concatMapStringsSep ", " (tool: "`${tool}`") availableTools;
 
   claude = {
-    finishWorktree = "leave the worktree with `ExitWorktree` and `keep` (`exit_worktree` in pi); run `git merge --ff-only <branch>` in the main checkout; then remove the worktree and delete the branch.";
+    finishWorktree = "leave the worktree with `ExitWorktree` and `keep`; run `git merge --ff-only <branch>` in the main checkout; then remove the worktree and delete the branch.";
     editing = ''
       - Use Edit for targeted changes to existing files.
       - Use Write for new files and complete rewrites.
@@ -40,6 +40,11 @@ let
     startServices = "devenv up -d";
     services = "Leave those services running: a hook stops them when the last session using the worktree ends.";
     git = "In a worktree session, keep Git inside that worktree and give it literal arguments, outside loops and command substitution; Claude Code refuses git it cannot trace to the worktree.";
+  };
+  pi = claude // {
+    finishWorktree = "leave the worktree with `exit_worktree`, run `git merge --ff-only <branch>` in the main checkout, then remove the worktree and delete the branch.";
+    git = "Use `enter_worktree` to create or reuse the task worktree and move this session there.";
+    wait = "Start long-running commands detached and check their results before reporting completion.";
   };
   codex = {
     finishWorktree = "run `git -C <main-checkout> merge --ff-only <branch>`. If this session started in the worktree, keep it and its branch for cleanup from a later session. Otherwise remove the worktree and delete the merged branch.";
@@ -57,6 +62,7 @@ let
     # Agent instructions
 
     - Keep comments rare — only for a hidden constraint, a subtle invariant, or a workaround for a specific case where the code and commit message failed to show it. Always keep comments concise.
+    - Put shared project instructions in `AGENTS.md`. Keep harness-specific settings in the harness's own configuration.
     - All code repositories live in `~/Code`; check for local copies there first.
     - Do code-changing work in a linked git worktree under `~/Code/worktrees/<repo>/<name>` unless the user explicitly asks to use the main checkout.
     - Finish a slice of work without asking once its checks pass. When `origin` belongs to `mostlyobvious` or `julitatacopyta` on GitHub, or the repository has no remote, merge the slice locally: if the local default branch moved, rebase onto it in the worktree and rerun the checks; ${agent.finishWorktree} In every other repository, push the branch and propose an MR.
@@ -127,7 +133,7 @@ let
 
     - Purpose-built profile commands on this host: ${availableToolList}.
     - Before writing an ad hoc validator in a general-purpose language, use a purpose-built profile or repository command when one fits.
-    - For navigating Ruby and Python code, use LSP tools to jump to definitions, find references, and list document symbols before falling back to `rg`.
+    - For navigating Ruby and Python code, use available LSP tools to jump to definitions, find references, and list document symbols before falling back to `rg`.
     - Fish is the login shell; prefer Fish for standalone scripts. Write commands for me to run in Fish too: pass multi-line input from a file with `< file`, since Fish has no heredocs.
 
     ## Working method
@@ -152,7 +158,7 @@ let
 in
 {
   programs.claude-code.context = instructions claude;
-  programs.pi-coding-agent.context = instructions claude;
+  programs.pi-coding-agent.context = instructions pi;
   home.activation.codexReviewer = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     run ${
       (import ../packages/codex-reviewer.nix { inherit pkgs; }).configure
