@@ -19,6 +19,11 @@ module AgentHooks
                    )
     end
 
+    def test_gitlab_merge_request_created_with_new_runs_from_a_script
+      assert_equal [2, MR_SCRIPT_MESSAGE],
+                   call("glab mr -R group/project new", skills: true)
+    end
+
     def test_gitlab_merge_request_script_disables_squash
       Dir.mktmpdir do |directory|
         File.write("#{directory}/publish.sh", "glab mr create\n")

@@ -113,7 +113,7 @@ module AgentHooks
           words = command_entries.map(&:first)
           name = File.basename(words.first.to_s)
           words[0] = name if INSPECTED.include?(name)
-          words
+          %w[gh glab].include?(name) ? canonical_request(words) : words
         end
 
         def wrapped
@@ -250,6 +250,20 @@ module AgentHooks
 
           [remaining.first] +
             without_options(remaining.drop(1), DEVENV_OPTION_VALUES)
+        end
+
+        def canonical_request(words)
+          remaining = words.dup
+          named = []
+          while named.length < 3 && (word = remaining.shift)
+            if %w[-R --repo].include?(word)
+              remaining.shift
+            elsif !word.start_with?("-R", "--repo=")
+              named << word
+            end
+          end
+          named[2] = "create" if named[2] == "new"
+          named + remaining
         end
 
         def after_options(entries, values)

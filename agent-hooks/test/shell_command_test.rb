@@ -34,6 +34,22 @@ module AgentHooks
       end
     end
 
+    {
+      "the new alias" => "gh pr new --draft",
+      "a repository before the noun" => "gh -R o/r pr create --draft",
+      "a repository before the verb" => "gh pr --repo o/r create --draft",
+      "attached repositories" => "gh -Ro/r pr --repo=o/r new --draft"
+    }.each do |name, source|
+      define_method("test_#{name.tr(" ", "_")}_still_reads_as_pr_create") do
+        assert_equal %w[gh pr create --draft], parse(source).commands.first.argv
+      end
+    end
+
+    def test_a_repository_after_the_verb_stays_an_argument
+      assert_equal %w[glab mr view 318 -R o/r],
+                   parse("glab mr view 318 -R o/r").commands.first.argv
+    end
+
     def test_git_help_about_a_subcommand_does_not_run_it
       assert_equal "--help",
                    parse("git --help push").commands.first.git_subcommand

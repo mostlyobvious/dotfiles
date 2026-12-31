@@ -130,6 +130,8 @@ assignments, and the options Git takes before its subcommand, such as `-C` and
 `--no-pager`, are normalized away for policy checks. A Git alias is replaced
 by the command it stands for, unless it runs a shell command, and a guarded
 tool called by path, such as `/usr/bin/git`, counts as the tool itself.
+For `gh` and `glab`, `new` counts as `create`, and `-R` or `--repo` may come
+before the subcommand.
 `command`, `exec`, `nohup`, `sudo`, `timeout`, `devenv shell` and `devenv exec`
 are unwrapped to the command they run, past options such as `devenv -q` or
 `timeout -k 5`. The string given to `bash`, `sh`, or `zsh` with `-c` is
