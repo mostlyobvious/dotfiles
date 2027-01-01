@@ -24,7 +24,7 @@ graph TD
   b --> ob[<outcome B>]
 ```
 
-Put before and after side by side in one `subgraph before … end` and one `subgraph after … end`.
+Put before and after side by side in one `subgraph before … end` and one `subgraph after … end`. Give their nodes different IDs, such as `old_input` and `new_input`: a shared ID draws one node, in the first subgraph only.
 
 - Replace every placeholder with verified domain values and terms.
 - Label behaviour and outcomes rather than only class or method names.
