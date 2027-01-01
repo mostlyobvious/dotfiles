@@ -1,6 +1,6 @@
 ---
 name: review-commits
-description: Review a branch's why and cohesion, meaning its MR description and whether its commits make logical units. Use when asked to review the MR description, commit structure, or whether commits make logical units.
+description: Review the MR/PR rationale and commit structure. Check the description and commit messages against the diff.
 context: fork
 effort: high
 ---

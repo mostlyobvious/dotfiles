@@ -1,6 +1,6 @@
 ---
 name: review-rounds
-description: Review local changes, selected paths, a whole project, or a branch, PR or MR in rounds, and offer verified fixes after each. Use for a local code review, or to review or prepare a PR or MR.
+description: General code review for local changes, paths, projects, branches or PRs/MRs. Offer fixes for verified findings after each round.
 ---
 
 # Review in rounds

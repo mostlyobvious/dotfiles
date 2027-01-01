@@ -1,6 +1,6 @@
 ---
 name: review-correctness
-description: Review code for correctness and consistency. Use when asked to review code for correctness, for consistency, or whether the code does what it claims.
+description: Review code for correctness and consistency. Flag rule violations and needless additions.
 context: fork
 effort: high
 ---
