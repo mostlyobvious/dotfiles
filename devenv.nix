@@ -93,7 +93,7 @@ in
     pkgs.git
     pkgs.nixd
     pkgs.nixfmt
-    pkgs.nodejs
+    pkgs.nodejs-slim
     pkgs.shfmt
     pkgs.vale
     rebuild
@@ -221,7 +221,7 @@ in
                 agentWorktree
                 pkgs.git
                 (pkgs.extend inputs.llm-agents.overlays.shared-nixpkgs).llm-agents.pi
-                pkgs.nodejs
+                pkgs.nodejs-slim
                 pkgs.shfmt
                 rubyEnv
                 rubyEnv.wrappedRuby
