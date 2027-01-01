@@ -214,14 +214,15 @@ module AgentHooks
         directory = "#{home}/.local/state/agent-guard"
 
         assert File.file?("#{directory}/#{session}.json")
-        assert_equal 0o600, File.stat("#{directory}/lock").mode & 0o777
+        assert_equal 0o600,
+                     File.stat("#{directory}/#{session}.lock").mode & 0o777
       end
     end
 
     def test_a_hook_waits_for_another_hook_holding_the_session_lock
       with_session do |home, session|
         prompt(home, session, "go")
-        lock = File.open("#{home}/.local/state/agent-guard/lock")
+        lock = File.open("#{home}/.local/state/agent-guard/#{session}.lock")
         lock.flock(File::LOCK_EX)
         waiting = Thread.new { prompt(home, session, "go") }
 
@@ -234,6 +235,20 @@ module AgentHooks
       end
     end
 
+    def test_a_hook_runs_while_another_session_holds_its_lock
+      with_session do |home, session|
+        prompt(home, "other", "go")
+        lock = File.open("#{home}/.local/state/agent-guard/other.lock")
+        lock.flock(File::LOCK_EX)
+        running = Thread.new { prompt(home, session, "go") }
+
+        assert_equal [0, "", nil], running.join(5)&.value
+      ensure
+        running&.kill
+        lock&.close
+      end
+    end
+
     def test_session_end_forgets_the_session
       with_session do |home, session|
         command = "git push origin main"
@@ -241,7 +256,7 @@ module AgentHooks
         prompt(home, session, "go")
 
         assert_equal [0, "", nil], finish(home, session)
-        refute File.exist?(facts_file(home, session))
+        assert_empty Dir["#{home}/.local/state/agent-guard/#{session}.*"]
         assert_equal needs_go(command, "pushes a protected branch."),
                      call(command, home: home, session_id: session)
       end

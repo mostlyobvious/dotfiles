@@ -167,10 +167,6 @@ module AgentHooks
       )
     end
 
-    def facts_file(home, session)
-      "#{home}/.local/state/agent-guard/#{session}.json"
-    end
-
     def create_worktree(cwd, name)
       [
         2,

@@ -139,12 +139,12 @@ run `cat ~/.agents/skills/change-writing/SKILL.md` again.
 [`guard/facts.rb`](lib/agent_hooks/guard/facts.rb) keeps what the policies
 need to know about the session, recorded at the moment it happens rather than
 reconstructed from a transcript: the latest prompt, why the last command was
-blocked pending `go`, the approved command that has not run yet, whether
-the change-writing and merge-request skills have been
-used, the files written or edited since, and the description files read by
-`mr-cold-read` that the user has not yet answered. Facts live at
-`~/.local/state/agent-guard/<session>.json`, updated under an exclusive lock
-and replaced atomically, and are deleted when the session ends. An event
+blocked pending `go`, the approved command that has not run yet, whether the
+change-writing and merge-request skills have been used, the files written or
+edited since, and the description files read by `mr-cold-read` that the user
+has not yet answered. Facts live at
+`~/.local/state/agent-guard/<session>.json`, updated under the session's own
+lock and replaced atomically, and are deleted when the session ends. An event
 without a session id runs against empty facts, so it blocks whatever needs an
 approval or the skill.
 

@@ -12,7 +12,7 @@ module AgentHooks
         directory = "#{home}/.local/state/agent-guard"
         FileUtils.mkdir_p(directory)
         path = "#{directory}/#{session}.json"
-        open("#{directory}/lock", File::CREAT, 0o600) do |lock|
+        open("#{directory}/#{session}.lock", File::CREAT, 0o600) do |lock|
           lock.flock(File::LOCK_EX)
           facts = File.file?(path) ? JSON.parse(File.read(path)) : {}
           result = yield facts
@@ -23,7 +23,8 @@ module AgentHooks
       end
 
       def self.forget(home, session)
-        FileUtils.rm_f("#{home}/.local/state/agent-guard/#{session}.json")
+        path = "#{home}/.local/state/agent-guard/#{session}"
+        FileUtils.rm_f(["#{path}.json", "#{path}.lock"])
       end
 
       def self.prompt(facts, text)
