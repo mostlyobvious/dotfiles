@@ -8,7 +8,19 @@
 {
   programs.pi-coding-agent = {
     enable = true;
-    package = pkgs.llm-agents.pi;
+    package =
+      if config.launchd.agents ? otel-collector then
+        pkgs.symlinkJoin {
+          name = "pi-local-telemetry";
+          paths = [ pkgs.llm-agents.pi ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            wrapProgram "$out/bin/pi" --set-default PI_LOCAL_OTEL 1
+          '';
+          inherit (pkgs.llm-agents.pi) version meta;
+        }
+      else
+        pkgs.llm-agents.pi;
     mutableSettings = true;
     extraPackages = [ pkgs.nodejs ];
     settings = {

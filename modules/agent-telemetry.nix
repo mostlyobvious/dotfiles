@@ -82,7 +82,6 @@ let
 in
 {
   home.packages = [ pkgs.opentelemetry-collector-contrib ];
-  home.sessionVariables.PI_LOCAL_OTEL = "1";
   programs.claude-code.settings.env.OTEL_RESOURCE_ATTRIBUTES = "agent.harness=claude";
 
   home.activation.otelCollectorState = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
