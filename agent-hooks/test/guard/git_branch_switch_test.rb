@@ -82,12 +82,12 @@ module AgentHooks
       end
     end
 
-    def test_taking_one_side_of_a_conflict_inside_a_linked_worktree_is_allowed
-      with_backend_worktree do |feature, home|
-        %w[--ours --theirs].each do |side|
+    %w[ours theirs].each do |side|
+      define_method("test_taking_#{side}_in_a_worktree_conflict_is_allowed") do
+        with_backend_worktree do |feature, home|
           assert_equal [0, ""],
                        call(
-                         "git checkout #{side} Gemfile.lock",
+                         "git checkout --#{side} Gemfile.lock",
                          cwd: feature,
                          home: home
                        )

@@ -442,9 +442,14 @@ module AgentHooks
       end
     end
 
-    def test_uv_run_help_in_the_main_checkout_is_allowed
-      with_python_main_checkout do |root, home|
-        ["uv run --help", "uv run -h"].each do |command|
+    {
+      "long" => "uv run --help",
+      "short" => "uv run -h"
+    }.each do |form, command|
+      define_method(
+        "test_uv_run_help_by_the_#{form}_option_in_the_main_checkout_is_allowed"
+      ) do
+        with_python_main_checkout do |root, home|
           assert_equal [0, ""], call(command, cwd: root, home: home)
         end
       end

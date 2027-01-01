@@ -82,10 +82,13 @@ module AgentHooks
       end
     end
 
-    def test_switching_model_or_reader_requires_a_fresh_report
-      read(response(REPORT)) do |_, home, description|
-        reader_fails
-        [%w[pi sonnet], %w[claude opus]].each do |reader, model|
+    {
+      "reader" => %w[pi sonnet],
+      "model" => %w[claude opus]
+    }.each do |change, (reader, model)|
+      define_method("test_switching_the_#{change}_requires_a_fresh_report") do
+        read(response(REPORT)) do |_, home, description|
+          reader_fails
           result =
             ColdRead.run(
               description,
@@ -94,6 +97,7 @@ module AgentHooks
               reader: reader,
               model: model
             )
+
           assert_equal 1, result.first
         end
       end

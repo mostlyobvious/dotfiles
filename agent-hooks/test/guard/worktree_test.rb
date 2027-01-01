@@ -57,11 +57,14 @@ module AgentHooks
       end
     end
 
-    def test_a_service_owner_keeps_the_worktree_until_cleanup
-      with_backend_worktree do |feature, home|
-        hold_services(home, feature)
-        %w[claude pi codex].each do |host|
-          [feature, "feature"].each do |target|
+    %w[claude pi codex].each do |host|
+      %w[name path].each do |form|
+        define_method(
+          "test_#{host}_keeps_a_worktree_with_running_services_named_by_#{form}"
+        ) do
+          with_backend_worktree do |feature, home|
+            hold_services(home, feature)
+            target = { "name" => "feature", "path" => feature }.fetch(form)
             status, message =
               call(
                 "git worktree remove --force #{target}",
@@ -69,12 +72,19 @@ module AgentHooks
                 home: home,
                 host: host
               )
+
             assert_equal 2, status
             assert_includes message,
                             "would remove #{feature} before service cleanup"
           end
         end
+      end
+    end
+
+    def test_a_worktree_without_running_services_can_be_removed
+      with_backend_worktree do |feature, home|
         hold_services(home)
+
         assert_equal [0, ""],
                      call(
                        "git worktree remove #{feature}",
@@ -202,32 +212,21 @@ module AgentHooks
       end
     end
 
-    def test_other_repository_worktree_outside_its_worktree_directory_is_blocked
-      with_repositories do |backend, home|
-        assert_equal blocked,
-                     call(
-                       "git -C ~/Code/renovate worktree add ~/Code/worktrees/backend/job",
-                       cwd: backend,
-                       home: home
-                     )
-        assert_equal blocked,
-                     call(
-                       "git -C ~/Code/renovate worktree add ~/Code/worktrees/renovate/job/app",
-                       cwd: backend,
-                       home: home
-                     )
-        assert_equal blocked,
-                     call(
-                       "git -C ~/Code/renovate worktree add ~/Code/worktrees/renovate/",
-                       cwd: backend,
-                       home: home
-                     )
-        assert_equal blocked,
-                     call(
-                       "git -C ~/Code/renovate worktree add /tmp/Code/worktrees/renovate/job",
-                       cwd: backend,
-                       home: home
-                     )
+    {
+      "under_the_session_repository" => "~/Code/worktrees/backend/job",
+      "below_another_worktree" => "~/Code/worktrees/renovate/job/app",
+      "without_a_name" => "~/Code/worktrees/renovate/",
+      "outside_home" => "/tmp/Code/worktrees/renovate/job"
+    }.each do |place, path|
+      define_method("test_other_repository_worktree_#{place}_is_blocked") do
+        with_repositories do |backend, home|
+          assert_equal blocked,
+                       call(
+                         "git -C ~/Code/renovate worktree add #{path}",
+                         cwd: backend,
+                         home: home
+                       )
+        end
       end
     end
 
