@@ -26,14 +26,13 @@ Keep `mutants/` between runs: mutmut re-tests only mutants whose function or cov
 
 mutmut tracks test files and `conftest.py`, but not the modules they import. List shared test helpers in `cache_invalidation_files` and set `on_dependency_change = "rerun"`; otherwise a changed helper keeps stale verdicts.
 
-`mutmut run` redraws a progress line many times a second and has no switch to quiet it. Send its output to a log and read the tail only when it exits non-zero; `results` and the gate checker report the outcome.
+`mutmut run` redraws a progress line many times a second and has no switch to quiet it. Send its output to a log and read the tail only when it exits non-zero; `results` and the gate checker report the outcome. Write the log path out literally: agent-guard rejects a redirect to a variable.
 
-mutmut starts one worker per CPU, efficiency cores included. Pass the performance-core count to every `mutmut run`.
+mutmut starts one worker per CPU, efficiency cores included. Pass the performance-core count to every `mutmut run`, setting `children` in the same shell call.
 
 ```sh
-log=$(mktemp)
 children=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || nproc)
-uv run mutmut run --max-children "$children" > "$log" 2>&1 || tail -50 "$log"
+uv run mutmut run --max-children "$children" > /tmp/mutmut-<worktree>.log 2>&1 || tail -50 /tmp/mutmut-<worktree>.log
 uv run mutmut results
 uv run mutmut show <mutant-name>
 uv run mutmut tests-for-mutant <mutant-name>
@@ -42,8 +41,9 @@ uv run mutmut tests-for-mutant <mutant-name>
 Run one mutant or a wildcard while iterating:
 
 ```sh
-uv run mutmut run --max-children "$children" '<mutant-name>' > "$log" 2>&1 || tail -50 "$log"
-uv run mutmut run --max-children "$children" 'package.module.function*' > "$log" 2>&1 || tail -50 "$log"
+children=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || nproc)
+uv run mutmut run --max-children "$children" '<mutant-name>' > /tmp/mutmut-<worktree>.log 2>&1 || tail -50 /tmp/mutmut-<worktree>.log
+uv run mutmut run --max-children "$children" 'package.module.function*' > /tmp/mutmut-<worktree>.log 2>&1 || tail -50 /tmp/mutmut-<worktree>.log
 ```
 
 Use `mutmut browse` when the terminal interface makes a large result set easier to inspect.
@@ -168,7 +168,8 @@ Work in this order. Time a run without cached verdicts before and after each ste
 For projects with a strict CI gate, run every command of the CI mutation job, not only mutmut:
 
 ```sh
-uv run mutmut run --max-children "$children" > "$log" 2>&1 || tail -50 "$log"
+children=$(sysctl -n hw.perflevel0.physicalcpu 2>/dev/null || nproc)
+uv run mutmut run --max-children "$children" > /tmp/mutmut-<worktree>.log 2>&1 || tail -50 /tmp/mutmut-<worktree>.log
 uv run python <project-mutation-checker>
 ```
 
