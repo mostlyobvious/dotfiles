@@ -30,11 +30,16 @@ Claude Code hooks        pi extension           Codex hooks
        exit status / reminder       Git, devenv, state file
 ```
 
-Both executables read one JSON event from standard input. Blocking messages and
-operational errors go to standard error and name the safe next command or host
-tool when one exists. `agent-guard` can also return a JSON reminder on standard
-output; `agent-worktree` returns a created worktree path or the review targets
-on standard output.
+Hosts send both executables one JSON event on standard input. `agent-worktree`
+also accepts commands from a shell or an agent: `targets` under
+[Review targets](#review-targets), `create` and `list` under
+[Worktree creation](#worktree-creation), and `remove` and `prune` under
+[Worktree removal](#worktree-removal).
+
+Blocking messages and operational errors go to standard error and name the safe
+next command or host tool when one exists. `agent-guard` can also return a JSON
+reminder on standard output; `agent-worktree` prints a created worktree path or
+the result of a command there.
 
 ## Dotfiles integration
 
@@ -418,7 +423,8 @@ Targets are listed most recently active first. Inside a repository, only that
 repository's worktrees are listed, because a Ghostty split starts in the main
 checkout the agent started from. Outside any repository, every target is
 listed. To open a checkout with no active session, run `ae ~/Code/backend`.
-The directory argument skips the session lookup and opens the repository root.
+The directory argument skips the session lookup and opens the root of the
+checkout or worktree that contains the directory.
 
 The socket name is the first 16 hexadecimal digits of the root's SHA-256, kept
 short because macOS limits socket paths to 104 bytes. `ae` attaches a second
