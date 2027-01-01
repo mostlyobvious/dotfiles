@@ -66,9 +66,10 @@ module AgentHooks
           commands.each do |command|
             if command.argv in ["mr-cold-read", file, *]
               paths =
-                directories(command, event).map do |directory|
-                  real_path(File.expand_path(file, directory))
-                end
+                directories(command, event)
+                  .map { |directory| File.expand_path(file, directory) }
+                  .select { |path| File.exist?(path) }
+                  .map { |path| File.realpath(path) }
               facts["unpresented"] = facts.fetch("unpresented", []) | paths
             elsif command.starts_services?
               facts["devenv"] = devenv_roots(facts) | checkout(command, event)
@@ -102,11 +103,7 @@ module AgentHooks
       end
 
       def self.unpresented?(facts, file)
-        facts.fetch("unpresented", []).include?(real_path(file))
-      end
-
-      def self.real_path(path)
-        File.exist?(path) ? File.realpath(path) : path
+        facts.fetch("unpresented", []).include?(File.realpath(file))
       end
 
       def self.approve(facts, command, reasons, proactive:)
@@ -129,7 +126,9 @@ module AgentHooks
 
       def self.spend(facts, command)
         approved = facts["approved"]
-        facts.delete("approved") if approved && approved["command"] == command
+        return unless approved
+
+        facts.delete("approved") if approved.fetch("command") == command
       end
 
       def self.covers?(pending, reasons)
@@ -157,7 +156,7 @@ module AgentHooks
         end
       end
 
-      private_class_method :directories, :checkout, :real_path, :covers?
+      private_class_method :directories, :checkout, :covers?
       private_constant :DESCRIPTION
     end
     private_constant :Facts

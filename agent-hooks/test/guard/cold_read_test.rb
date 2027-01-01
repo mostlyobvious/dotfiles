@@ -7,7 +7,6 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies.description_files"
     cover "AgentHooks::Guard::Facts.observe"
     cover "AgentHooks::Guard::Facts.unpresented?"
-    cover "AgentHooks::Guard::Facts.real_path"
     cover "AgentHooks::Guard::Facts.prompt"
     cover "AgentHooks::Guard.run"
 
