@@ -20,6 +20,9 @@ with tempfile.TemporaryDirectory() as home:
 model = "local"
 approval_policy = "on-request"
 approvals_reviewer = "user"
+[features]
+omit_skill_descriptions = true
+steer = true
 [tui]
 theme = "base16"
 status_line = ["model"]
@@ -35,6 +38,7 @@ policy = "old"
     assert tomllib.loads(updated) == {
         **defaults,
         "model": "local",
+        "features": {"omit_skill_descriptions": False, "steer": True},
         "tui": {
             "theme": "base16",
             "status_line": [

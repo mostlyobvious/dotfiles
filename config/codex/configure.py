@@ -24,6 +24,7 @@ settings = tomlkit.parse(original)
 if settings.get("approval_policy") == "on-request":
     del settings["approval_policy"]
 settings["approvals_reviewer"] = "auto_review"
+settings.setdefault("features", {})["omit_skill_descriptions"] = False
 settings.setdefault("tui", {})["status_line"] = [
     "model", "reasoning", "context-used", "five-hour-limit", "current-dir", "git-branch"
 ]
