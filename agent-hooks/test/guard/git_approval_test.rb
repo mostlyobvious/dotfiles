@@ -7,9 +7,11 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.push_decision"
     cover "AgentHooks::Guard::Policies::Git.discard_decision"
     cover "AgentHooks::Guard::Policies::Git.forced?"
-    cover "AgentHooks::Guard::Policies.unless_go"
+    cover "AgentHooks::Guard::Policies.require_go"
+    cover "AgentHooks::Guard::Policies.approval_decision"
     cover "AgentHooks::Guard::GitRepository.tracked_changes?"
     cover "AgentHooks::Guard::Facts.approve"
+    cover "AgentHooks::Guard::Facts.covers?"
 
     def test_push_to_main_after_go_is_allowed
       with_session do |home, session|
@@ -417,6 +419,87 @@ module AgentHooks
 
         assert_equal needs_go(command, "pushes a protected branch."),
                      call(command, home: home)
+      end
+    end
+
+    def test_one_go_allows_a_push_to_main_and_a_branch_deletion
+      with_session do |home, session|
+        command = "git push origin main && git push origin --delete feature"
+        assert_equal needs_go(
+                       command,
+                       "pushes a protected branch and deletes remote branches."
+                     ),
+                     call(command, home: home, session_id: session)
+
+        prompt(home, session, "go")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_one_go_allows_two_pushes_in_one_command
+      with_session do |home, session|
+        command = "git push origin main && git push backup main"
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+
+        prompt(home, session, "go")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_for_two_approvals_allows_one_of_them_alone
+      with_session do |home, session|
+        call(
+          "git push origin main && git push origin --delete feature",
+          home: home,
+          session_id: session
+        )
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git push origin --delete feature",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_go_for_one_push_does_not_allow_two
+      with_session do |home, session|
+        command = "git push origin main && git push backup main"
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_typed_before_two_pushes_allows_neither
+      with_session do |home, session|
+        command = "git push origin main && git push backup main"
+        prompt(home, session, "go")
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_survives_a_block_by_another_rule
+      with_session do |home, session|
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+        call("git push origin main > push.log", home: home, session_id: session)
+
+        assert_equal [0, ""],
+                     call(
+                       "git push origin main",
+                       home: home,
+                       session_id: session
+                     )
       end
     end
 

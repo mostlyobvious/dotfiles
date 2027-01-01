@@ -50,7 +50,8 @@ module AgentHooks
             cwd: event.fetch("cwd"),
             program:
               ShellCommand.parse(command, cwd: event.fetch("cwd"), home: home),
-            lint: lint
+            lint: lint,
+            approvals: []
           )
         decision =
           Facts.update(home, session) do |facts|

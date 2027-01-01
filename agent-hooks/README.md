@@ -137,8 +137,8 @@ run `cat ~/.agents/skills/change-writing/SKILL.md` again.
 
 [`guard/facts.rb`](lib/agent_hooks/guard/facts.rb) keeps what the policies
 need to know about the session, recorded at the moment it happens rather than
-reconstructed from a transcript: the latest prompt, the last command blocked
-pending `go`, whether the change-writing and merge-request skills have been
+reconstructed from a transcript: the latest prompt, why the last command was
+blocked pending `go`, whether the change-writing and merge-request skills have been
 used, the files written or edited since, and the description files read by
 `mr-cold-read` that the user has not yet answered. Facts live at
 `~/.local/state/agent-guard/<session>.json`, updated under an exclusive lock
@@ -176,8 +176,10 @@ reads accepts substitutions after its literal name and subcommand: Git's
 and `glab` and `gh` `view`, `diff` and `list`.
 
 [`guard/policies.rb`](lib/agent_hooks/guard/policies.rb) runs these policies in
-order; the first one that blocks wins. The name in parentheses is the one
-recorded in `blocks.jsonl`.
+order; the first one that blocks wins. Approvals come last: the guard asks for
+one `go` only when no policy rejects the command, and the block lists every
+reason the command needs it. The name in parentheses is the one recorded in
+`blocks.jsonl`.
 
 1. (`unsupported-shell`) reject commands the guard cannot inspect:
    unparseable syntax, substituted command names, and substitutions fed to
@@ -194,8 +196,9 @@ recorded in `blocks.jsonl`.
      restore --staged .` without `--worktree` only unstages and needs none,
      and a forced `git clean` always needs it;
    - after the user's next message is `go`, one command blocked for the same
-     reason passes, whatever its wording; a `go` given before the first
-     attempt unlocks one hard reset or one push of `main` or `master`;
+     reasons, or for some of them, passes, whatever its wording; a `go` given
+     before the first attempt unlocks one hard reset or one push of `main` or
+     `master`;
 3. (`unsupported-shell`) reject substitutions fed to inspected commands inside
    a script, after the Git rules so their more specific advice comes first;
 4. (`shell-edit`) reject in-place shell edits and file output redirects such

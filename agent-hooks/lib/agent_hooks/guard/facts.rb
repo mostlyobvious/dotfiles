@@ -98,20 +98,22 @@ module AgentHooks
         facts.fetch("unpresented", []).include?(file)
       end
 
-      def self.approve(facts, reason, proactive:)
+      def self.approve(facts, reasons, proactive:)
+        pending = facts["pending_reasons"]
         if facts["prompt"] == "go" &&
-             (
-               facts["pending"] == reason ||
-                 (proactive && !facts.key?("pending"))
-             )
-          facts.delete("pending")
+             (pending ? covers?(pending, reasons) : proactive)
+          facts.delete("pending_reasons")
           facts.delete("prompt")
           return true
         end
 
-        facts["pending"] = reason
+        facts["pending_reasons"] = reasons
         facts.delete("prompt")
         false
+      end
+
+      def self.covers?(pending, reasons)
+        reasons.all? { |reason| reasons.count(reason) <= pending.count(reason) }
       end
 
       def self.change_writing?(facts)
@@ -135,7 +137,7 @@ module AgentHooks
         end
       end
 
-      private_class_method :directories, :checkout
+      private_class_method :directories, :checkout, :covers?
       private_constant :DESCRIPTION
     end
     private_constant :Facts

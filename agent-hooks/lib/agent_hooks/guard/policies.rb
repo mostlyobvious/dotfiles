@@ -5,6 +5,7 @@ module AgentHooks
   module Guard
     Decision =
       Struct.new(:status, :message, :policy, :output, keyword_init: true)
+    Approval = Struct.new(:policy, :reason, :proactive, keyword_init: true)
     Context =
       Struct.new(
         :event,
@@ -14,6 +15,7 @@ module AgentHooks
         :program,
         :facts,
         :lint,
+        :approvals,
         keyword_init: true
       ) do
         def repository
@@ -88,6 +90,7 @@ module AgentHooks
         decision ||= named("prose-lint", ProseLint.call(context))
         decision ||= named("cold-read", ColdRead.call(context))
         decision ||= named("worktree", Worktree.call(context))
+        decision ||= approval_decision(context)
         decision || Decision.new(status: 0, message: "")
       end
 
@@ -182,13 +185,28 @@ module AgentHooks
         end
       end
 
-      def self.unless_go(context, reason, proactive: false)
-        return if Facts.approve(context.facts, reason, proactive: proactive)
+      def self.require_go(context, policy, reason, proactive: false)
+        context.approvals << Approval.new(
+          policy: policy,
+          reason: reason,
+          proactive: proactive
+        )
+        nil
+      end
+
+      def self.approval_decision(context)
+        approvals = context.approvals
+        return if approvals.empty?
+
+        reasons = approvals.map(&:reason)
+        proactive = approvals.one? && approvals.first.proactive
+        return if Facts.approve(context.facts, reasons, proactive: proactive)
 
         Decision.new(
           status: 2,
+          policy: approvals.first.policy,
           message:
-            "BLOCKED: '#{context.command}' #{reason} Ask the user for exact 'go', then retry.\n"
+            "BLOCKED: '#{context.command}' #{reasons.uniq.join(" and ")}. Ask the user for exact 'go', then retry.\n"
         )
       end
 
@@ -295,7 +313,9 @@ module AgentHooks
                %w[--delete --mirror --prune].include?(argument) ||
                  argument.match?(/\A(?:-[^-]*d|:)/)
              }
-            return Policies.unless_go(context, "deletes remote branches.")
+            return(
+              Policies.require_go(context, "git", "deletes remote branches")
+            )
           end
 
           directory = command.directory
@@ -315,9 +335,10 @@ module AgentHooks
                  protected = protected_branch(branch)
                  protected && !chattermill_main?(directory, protected)
                }
-            Policies.unless_go(
+            Policies.require_go(
               context,
-              "pushes a protected branch.",
+              "git",
+              "pushes a protected branch",
               proactive: true
             )
           end
@@ -371,9 +392,10 @@ module AgentHooks
               .any? { |left, right| left == "reset" && right == "--hard" }
           return unless label
 
-          Policies.unless_go(
+          Policies.require_go(
             context,
-            "matches dangerous pattern '#{label}'.",
+            "git",
+            "matches dangerous pattern '#{label}'",
             proactive: hard_reset
           )
         end
@@ -1044,9 +1066,10 @@ module AgentHooks
               )
             end
             return(
-              Policies.unless_go(
+              Policies.require_go(
                 context,
-                "publishes an MR or PR.",
+                "cold-read",
+                "publishes an MR or PR",
                 proactive: true
               )
             )
@@ -1250,6 +1273,6 @@ module AgentHooks
                        :Worktree
     end
 
-    private_constant :Decision, :Context, :Policies
+    private_constant :Decision, :Approval, :Context, :Policies
   end
 end
