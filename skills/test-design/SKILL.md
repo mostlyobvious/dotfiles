@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Design tests before writing them. Review or refactor tests for readability, hidden setup, test doubles, solitary or sociable tests, and coupling to implementation. Use for WEWUT reviews.
+description: Design tests before writing them. Review or refactor tests for readability, hidden setup, test doubles, solitary or sociable tests, and coupling to implementation.
 ---
 
 # Test Design
