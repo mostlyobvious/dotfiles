@@ -26,6 +26,10 @@ the merge-request writing evals.
 
 ## Apply
 
+Before running `rebuild` on a Mac with Homebrew, check the package lists for
+that host. Homebrew runs with `cleanup = "zap"` and removes undeclared packages
+and apps, including app data that a cask's zap rules name.
+
 ```sh
 rebuild                              # apply this host
 devenv build                         # build every host and run the checks
@@ -133,8 +137,7 @@ only gem and IRB settings.
 
 Casks, MAS apps, and host-only formulae are declared per host in `hosts/`;
 Nix provides the remaining CLI tooling. ArtCraft installs its desktop apps
-as casks and its agent-facing CLIs as formulae. `cleanup = "zap"` makes the
-declared lists the single source of truth. Automatic updates and upgrades
+as casks and its agent-facing CLIs as formulae. Automatic updates and upgrades
 remain disabled to keep switching fast. nix-darwin manages an existing
 Homebrew installation; `rebuild` installs Homebrew when absent.
 
