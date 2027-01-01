@@ -4,27 +4,10 @@ require "json"
 require "agent_hooks/worktree"
 require "agent_hooks/codex"
 
-event =
-  case ARGV
-  in ["--codex"]
-    AgentHooks::Codex.translate(JSON.parse($stdin.read))
-  in []
-    JSON.parse($stdin.read)
-  in ["create", name] if !["", ".", ".."].include?(name) &&
-       !name.start_with?("-")
-    {
-      "hook_event_name" => "WorktreeCreate",
-      "host" => "codex",
-      "name" => name,
-      "cwd" => Dir.pwd
-    }
-  else
-    abort "Usage: agent-worktree create <name>"
-  end
-exit AgentHooks::Worktree.run(
-       event,
-       env: ENV.to_h,
-       out: $stdout,
-       err: $stderr,
-       now: Time.now.to_i
-     )
+options = { env: ENV.to_h, out: $stdout, err: $stderr, now: Time.now.to_i }
+if ARGV.empty? || ARGV == ["--codex"]
+  event = JSON.parse($stdin.read)
+  event = AgentHooks::Codex.translate(event) unless ARGV.empty?
+  exit AgentHooks::Worktree.run(event, **options)
+end
+exit AgentHooks::Worktree.cli(ARGV, **options)

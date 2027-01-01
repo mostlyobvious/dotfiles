@@ -3,30 +3,27 @@ require "fileutils"
 module AgentHooks
   module Worktree
     module Creator
-      COMMON_DIR = %w[rev-parse --path-format=absolute --git-common-dir].freeze
-      ORIGIN_HEAD = %w[symbolic-ref --quiet refs/remotes/origin/HEAD].freeze
-
       def self.call(event, env, out, err)
         home = env.fetch("HOME")
         name = event.fetch("name")
         cwd = event.fetch("cwd")
         retry_instruction =
           case event["host"]
-          when "codex"
+          when "cli", "codex"
             "run agent-worktree create <name> again"
           when "pi"
             "run enter_worktree again"
           else
             "call EnterWorktree with {\"name\":\"#{name}\"} again"
           end
-        worktrees = "#{home}/Code/worktrees/"
+        worktrees = Path.base(home)
         checkout =
           if cwd.start_with?(worktrees) && !File.exist?(cwd)
             "#{home}/Code/#{cwd.delete_prefix(worktrees).split("/").first}"
           else
             cwd
           end
-        common_dir = git(checkout, COMMON_DIR, env)
+        common_dir = GitRepository.common_dir(checkout, env)
         unless common_dir
           return(
             fail_with(
@@ -38,17 +35,16 @@ module AgentHooks
 
         main_root = File.dirname(common_dir)
         slug = name.gsub(/[^[:alnum:]._-]/, "-")
-        destination =
-          "#{home}/Code/worktrees/#{File.basename(main_root)}/#{slug}"
+        destination = "#{Path.under(home, main_root)}#{slug}"
         if File.exist?(destination)
-          if git(destination, COMMON_DIR, env) == common_dir
+          if GitRepository.common_dir(destination, env) == common_dir
             # Sessions also name a worktree by its directory. A rebase leaves no
             # current branch.
             branch =
               if name == slug
                 name
               else
-                git(destination, %w[branch --show-current], env)
+                GitRepository.read(destination, %w[branch --show-current], env)
               end
             unless ["", name].include?(branch)
               return(
@@ -70,21 +66,21 @@ module AgentHooks
           )
         end
 
-        origin_head = git(main_root, ORIGIN_HEAD, env)
+        origin_head = GitRepository.origin_head(main_root, env)
         unless origin_head
           execute(
             ["git", "-C", main_root, "remote", "set-head", "origin", "--auto"],
             env,
             err
           )
-          origin_head = git(main_root, ORIGIN_HEAD, env)
+          origin_head = GitRepository.origin_head(main_root, env)
         end
         base_ref = "HEAD"
         if origin_head
           base_ref = origin_head.delete_prefix("refs/remotes/")
           local_branch = base_ref.delete_prefix("origin/")
           local_contains_origin =
-            git(
+            GitRepository.read(
               main_root,
               [
                 "merge-base",
@@ -123,13 +119,12 @@ module AgentHooks
         0
       end
 
-      def self.git(directory, arguments, env)
-        result = CommandRunner.run(["git", "-C", directory] + arguments, env)
-        result.output.chomp if result.success
-      end
-
       def self.ref?(directory, ref, env)
-        !git(directory, ["show-ref", "--verify", "--quiet", ref], env).nil?
+        !GitRepository.read(
+          directory,
+          ["show-ref", "--verify", "--quiet", ref],
+          env
+        ).nil?
       end
 
       def self.execute(command, env, err, chdir: nil)
@@ -143,8 +138,7 @@ module AgentHooks
         1
       end
 
-      private_class_method :git, :ref?, :execute, :fail_with
-      private_constant :COMMON_DIR, :ORIGIN_HEAD
+      private_class_method :ref?, :execute, :fail_with
     end
     private_constant :Creator
   end

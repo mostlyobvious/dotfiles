@@ -1564,7 +1564,7 @@ module AgentHooks
 
     def review_targets(root: nil, at: Time.now.to_i, extra: {})
       run_worktree_source(
-        { hook_event_name: "ReviewTargets", cwd: @tmp, root: root },
+        ["targets", root].compact,
         { "GIT_COMMON_DIR" => "#{@home}/Code/backend/.git" }.merge(extra),
         now: Time.at(at)
       )

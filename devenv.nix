@@ -147,7 +147,7 @@ in
       ${lib.getExe pkgs.jq} '.contexts |= map(sub("\\[.*$"; ""))' "$recording/raw/coverage.json" > "$recording/coverage.json"
       env -u MUTANT_JOBS TMPDIR="$recording" mutant run -r ./test/support/mutant_selection \
         --selection context_map --selection-path "$recording" --since HEAD^ \
-        'AgentHooks::ColdRead*' 'AgentHooks::Guard*' 'AgentHooks::ShellCommand*' 'AgentHooks::Worktree*'
+        'AgentHooks::ColdRead*' 'AgentHooks::GitRepository*' 'AgentHooks::Guard*' 'AgentHooks::ShellCommand*' 'AgentHooks::Worktree*'
     '';
   };
 
@@ -232,7 +232,7 @@ in
               stree check bin/* $(find lib test -type f -name '*.rb' | sort)
               ruby -Itest -Ilib -e '${hookTests}'
               AGENT_GUARD=${lib.getExe agentGuard} ruby -Itest -e 'Dir["test/agent_guard*_test.rb"].sort.each { |file| require File.expand_path(file) }'
-              AGENT_WORKTREE=${lib.getExe agentWorktree} ruby -Itest test/agent_worktree_test.rb
+              AGENT_WORKTREE=${lib.getExe agentWorktree} ruby -Itest -Ilib -e 'require "agent_worktree_test"; require "cleanup_test"'
               touch $out
             '';
       };

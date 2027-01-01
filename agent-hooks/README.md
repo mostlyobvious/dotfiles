@@ -390,12 +390,12 @@ state shape.
 
 The `ae` Fish function in [`modules/fish.nix`](../modules/fish.nix) opens
 Neovim in the worktree an agent works in. Ghostty types `ae` into the focused
-shell on `Cmd+Shift+E`. `ae` sends a `ReviewTargets` event and receives one
-line per target: the Neovim socket path, the worktree root, and the session's
-status, separated by tabs.
+shell on `Cmd+Shift+E`. `ae` runs `agent-worktree targets [directory]`.
+Each line gives the Neovim socket path, worktree root and session status,
+separated by tabs.
 
 ```text
-{"hook_event_name": "ReviewTargets", "cwd": "/Users/me/Code/backend", "root": null}
+agent-worktree targets
         │
         ▼
 ~/.local/state/agent-nvim/9a4ef0fefdd059ad.sock<TAB>/Users/me/Code/worktrees/backend/feature<TAB>working
@@ -489,24 +489,32 @@ Worktree creation follows these rules:
   A shell `cd` would affect only one command and leave later commands in the
   original checkout.
 
-The `wtc <branch>` Fish function in [`modules/fish.nix`](../modules/fish.nix)
-sends the same `WorktreeCreate` event and changes to the printed destination.
+The [Fish shortcuts](../modules/fish.nix) use the same commands as agents.
+`wtc <branch>` enters the path printed by `agent-worktree create <branch>`.
+`wt` offers the directories from `agent-worktree list` in fzf. Inside a
+worktree the main checkout comes first. Listing needs no network access.
 
 ### Worktree removal
 
-Removal happens from the shell, through Fish functions in
-[`modules/fish.nix`](../modules/fish.nix):
+Run `agent-worktree prune --dry-run` to see which worktrees qualify and why.
+For example, a clean worktree with a merged MR stays if the only other branch
+containing its latest commit would also be removed.
 
-- `wtd [repo/worktree]` removes a clean worktree, picked with `fzf` when no
-  argument is given, and deletes its merged branch. `wtf` forces both.
-- `wtp` removes every worktree whose MR or PR is merged or closed and that has
-  no uncommitted files, deletes its branch, and prunes each main checkout it
-  touched. It lists the worktrees and their MR state with `worktree-mrs`, the
-  same command the worktree-cleanup skill uses, and prints every worktree it
-  keeps.
+| Fish | agent-worktree command | Result |
+| --- | --- | --- |
+| `wtp` | `prune` | Removes clean worktrees with a merged or closed review when another local branch outside the selection preserves the commit. |
+| `wtd backend/fix` | `remove backend/fix` | Removes a clean worktree. Git keeps the branch if `git branch -d` refuses it. |
+| `wtf backend/fix` | `remove --force backend/fix` | Discards uncommitted changes and deletes even an unmerged branch. |
 
-These functions do not consult the leases above. `wtp` runs `devenv down` in
-each worktree it removes; `wtd` and `wtf` leave running services alone.
+Omit the path with `wtd` or `wtf` to choose in fzf. All modes keep the
+default branch and worktrees with service owners. A failed service stop
+leaves the worktree and branch in place.
+
+A bare `prune` covers all managed worktrees. To limit cleanup to reviewed
+commits, pass the selected names and full commit IDs from the preview together
+as `agent-worktree prune repo/name:tip ...`. A changed tip keeps the worktree.
+An open review takes precedence over a closed one. After a second failed
+lookup, the command keeps the worktree and reports `error`.
 
 ## Design choices
 

@@ -17,17 +17,6 @@ let
   mrColdRead = pkgs.callPackage ../packages/mr-cold-read.nix {
     claude = config.programs.claude-code.package;
   };
-  worktreeMrs = pkgs.writeShellApplication {
-    name = "worktree-mrs";
-    runtimeInputs = [
-      pkgs.findutils
-      pkgs.gh
-      pkgs.git
-      pkgs.glab
-      pkgs.jq
-    ];
-    text = builtins.readFile ./claude/worktree-mrs.sh;
-  };
 in
 {
   programs.claude-code = {
@@ -44,6 +33,5 @@ in
   home.packages = [
     mrDescribe
     mrColdRead
-    worktreeMrs
   ];
 }

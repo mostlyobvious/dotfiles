@@ -7,7 +7,9 @@ module AgentHooks
       def self.record(state, session:, cwd:, home:, at:, status:)
         sessions = state["presence"] ||= {}
         seen = sessions[session]
-        root = managed_root(cwd, home) || seen&.fetch("root")
+        root = Path.managed_root(cwd, home)
+        root = nil if root && SUBAGENT.match?(File.basename(root))
+        root ||= seen&.fetch("root")
         if root
           sessions[session] = {
             "root" => root,
@@ -54,17 +56,7 @@ module AgentHooks
         end
       end
 
-      def self.managed_root(cwd, home)
-        prefix = "#{home}/Code/worktrees/"
-        return unless cwd&.start_with?(prefix)
-
-        repository, name = cwd.delete_prefix(prefix).split("/")
-        return if name.nil? || SUBAGENT.match?(name)
-
-        "#{prefix}#{repository}/#{name}"
-      end
-
-      private_class_method :expire, :managed_root
+      private_class_method :expire
       private_constant :ACTIVE_FOR, :SUBAGENT
     end
     private_constant :Presence

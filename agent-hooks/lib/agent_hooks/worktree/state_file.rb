@@ -17,12 +17,15 @@ module AgentHooks
 
     def self.recorded_state(home)
       env = { "HOME" => home, "XDG_STATE_HOME" => ENV["XDG_STATE_HOME"] }
-      path = File.join(StateFile.state_home(env), "agent-worktree/state.json")
-      StateFile.load(path)
+      StateFile.read(env)
     end
     private_class_method :recorded_state
 
     module StateFile
+      def self.read(env)
+        load(File.join(state_home(env), "agent-worktree/state.json"))
+      end
+
       def self.update(env)
         locked(env) do |directory|
           path = "#{directory}/state.json"

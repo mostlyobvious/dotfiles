@@ -564,7 +564,7 @@ module AgentHooks
       module Devenv
         def self.call(context)
           started = Facts.devenv_roots(context.facts)
-          worktrees = "#{context.home}/Code/worktrees/"
+          worktrees = AgentHooks::Worktree::Path.base(context.home)
           context.program.commands.each do |command|
             directory = command.directory
             if command.interrupts_services?
@@ -1106,19 +1106,13 @@ module AgentHooks
                 .find { |word| !word.start_with?("-") }
             next unless target
             root = ShellCommand.expand(target, context.home, command.directory)
-            repository =
-              File.basename(GitRepository.current(command.directory).main_root)
+            main = GitRepository.current(command.directory).main_root
+            named =
+              "#{AgentHooks::Worktree::Path.under(context.home, main)}#{target}"
             held =
               AgentHooks::Worktree
                 .service_roots(context.home)
-                .find do |path|
-                  path == root ||
-                    (
-                      File.dirname(path) ==
-                        "#{context.home}/Code/worktrees/#{repository}" &&
-                        path.end_with?("/#{target}")
-                    )
-                end
+                .find { |path| path == root || path == named }
             if held
               return(
                 Policies.blocked(
@@ -1153,20 +1147,27 @@ module AgentHooks
           typed.each do |command|
             next unless command.changes_directory?
 
-            normalized = command.directory
-            root = "#{context.home}/Code/worktrees/"
-            next unless normalized.start_with?(root)
-
-            repository, worktree =
-              normalized[root.length, normalized.length].split("/")
-            next unless worktree
-
-            target = "#{root}#{repository}/#{worktree}"
-            if context.cwd == target || context.cwd.start_with?("#{target}/")
+            target =
+              AgentHooks::Worktree::Path.managed_root(
+                command.directory,
+                context.home
+              )
+            next unless target
+            if target ==
+                 AgentHooks::Worktree::Path.managed_root(
+                   context.cwd,
+                   context.home
+                 )
               next
             end
-            session = context.repository.main_root
-            next unless File.basename(session) == repository
+            unless target.start_with?(
+                     AgentHooks::Worktree::Path.under(
+                       context.home,
+                       context.repository.main_root
+                     )
+                   )
+              next
+            end
 
             return(
               Decision.new(
@@ -1182,7 +1183,7 @@ module AgentHooks
           path = context.event.fetch("tool_input")["path"]
           return unless path
 
-          root = "#{context.home}/Code/worktrees/"
+          root = AgentHooks::Worktree::Path.base(context.home)
           target = ShellCommand.expand(path, context.home, context.cwd)
           return unless target.start_with?(root)
 
@@ -1227,7 +1228,7 @@ module AgentHooks
           main_root = GitRepository.current(repository).main_root
           return false if main_root == context.repository.main_root
 
-          root = "#{context.home}/Code/worktrees/#{File.basename(main_root)}/"
+          root = AgentHooks::Worktree::Path.under(context.home, main_root)
           command.git_arguments.any? do |argument|
             path = ShellCommand.expand(argument, context.home, repository)
             path.start_with?(root) &&

@@ -10,7 +10,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.forced?"
     cover "AgentHooks::Guard::Policies.require_go"
     cover "AgentHooks::Guard::Policies.approval_decision"
-    cover "AgentHooks::Guard::GitRepository.tracked_changes?"
+    cover "AgentHooks::GitRepository.tracked_changes?"
     cover "AgentHooks::Guard::Facts.approve"
     cover "AgentHooks::Guard::Facts.covers?"
     cover "AgentHooks::Guard::Facts.prompt"

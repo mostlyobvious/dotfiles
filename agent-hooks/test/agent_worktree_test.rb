@@ -132,7 +132,6 @@ class AgentWorktreeTest < Minitest::Test
 
   def test_native_review_targets_follow_the_session_lifecycle
     root = managed_root
-    target = { hook_event_name: "ReviewTargets", cwd: @tmp, root: nil }
 
     open_review_pane(root)
 
@@ -141,9 +140,10 @@ class AgentWorktreeTest < Minitest::Test
       session_id: "one",
       cwd: "#{root}/app"
     )
-    active = run_worktree_process(target, "GIT_COMMON_STATUS" => "1")
+    active =
+      run_worktree_process(nil, { "GIT_COMMON_STATUS" => "1" }, "targets")
     run_worktree_process(hook_event_name: "SessionEnd", session_id: "one")
-    ended = run_worktree_process(target, "GIT_COMMON_STATUS" => "1")
+    ended = run_worktree_process(nil, { "GIT_COMMON_STATUS" => "1" }, "targets")
 
     assert_equal(
       {

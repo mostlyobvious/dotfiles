@@ -13,6 +13,7 @@ let
       ../agent-hooks/bin/agent-worktree
       ../agent-hooks/lib/agent_hooks/codex.rb
       ../agent-hooks/lib/agent_hooks/shell_command.rb
+      ../agent-hooks/lib/agent_hooks/git_repository.rb
       ../agent-hooks/lib/agent_hooks/worktree.rb
       ../agent-hooks/lib/agent_hooks/worktree
     ];

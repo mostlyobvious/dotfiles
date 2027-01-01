@@ -1,7 +1,8 @@
 require_relative "cold_read"
 require_relative "shell_command"
 require_relative "guard/facts"
-require_relative "guard/git_repository"
+require_relative "git_repository"
+require_relative "worktree/path"
 require_relative "guard/policies"
 
 module AgentHooks

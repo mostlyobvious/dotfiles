@@ -47,6 +47,7 @@ module WorktreeHarness
     extra = nil,
     now: Time.now,
     xdg_state: true,
+    cwd: @tmp,
     **variables
   )
     environment =
@@ -58,15 +59,14 @@ module WorktreeHarness
     stderr = StringIO.new
     status = nil
 
-    Dir.chdir(@tmp) do
+    Dir.chdir(cwd) do
+      options = { env: environment, out: stdout, err: stderr, now: now.to_i }
       status =
-        AgentHooks::Worktree.run(
-          stringify(event),
-          env: environment,
-          out: stdout,
-          err: stderr,
-          now: now.to_i
-        )
+        if event.is_a?(Array)
+          AgentHooks::Worktree.cli(event, **options)
+        else
+          AgentHooks::Worktree.run(stringify(event), **options)
+        end
     end
 
     { status: status, stdout: stdout.string, stderr: stderr.string }
@@ -76,13 +76,23 @@ module WorktreeHarness
     executable = ENV["AGENT_WORKTREE"]
     command =
       executable ? [executable] : [RbConfig.ruby, "-Ilib", "bin/agent-worktree"]
+    capture_worktree(
+      command,
+      event,
+      extra,
+      arguments,
+      File.expand_path("../..", __dir__)
+    )
+  end
+
+  def capture_worktree(command, event, extra, arguments, cwd)
     stdout, stderr, status =
       Open3.capture3(
         worktree_environment(extra),
         *command,
         *arguments,
         stdin_data: JSON.generate(event),
-        chdir: File.expand_path("../..", __dir__)
+        chdir: cwd
       )
     { status: status.exitstatus, stdout: stdout, stderr: stderr }
   end
@@ -156,6 +166,10 @@ module WorktreeHarness
         printf '%s\n' 'fake git expects -C <directory> first' >&2
         exit 129
       }
+      if [ "${GIT_FAIL_FOR_EACH_REF:-}" = 1 ]; then
+        [ "$3" != for-each-ref ] || exit 1
+        PATH="${PATH#*:}" exec git "$@"
+      fi
       if [ -n "${GIT_EXISTING_DESTINATION:-}" ] &&
          [ "$*" = "-C $GIT_EXISTING_DESTINATION rev-parse --path-format=absolute --git-common-dir" ]; then
         [ "${GIT_EXISTING_COMMON_STATUS:-0}" -eq 0 ] || exit "$GIT_EXISTING_COMMON_STATUS"
@@ -239,6 +253,7 @@ module WorktreeHarness
           case "${DEVENV_DOWN_RESULT:-success}" in
             success) exit 0 ;;
             hang) exec sleep 5 ;;
+            edit) touch notes ;;
             missing) printf '%s\n' 'No process manager is running' >&2; exit 1 ;;
             failure) printf '%s\n' 'process manager failed' >&2; exit 1 ;;
           esac

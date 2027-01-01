@@ -7,7 +7,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.branch_switch_decision"
     cover "AgentHooks::Guard::Policies::Git.linked_worktree?"
     cover "AgentHooks::Guard::Policies.worktree_switch_reason"
-    cover "AgentHooks::Guard::GitRepository.current"
+    cover "AgentHooks::GitRepository.current"
 
     def test_switching_branches_inside_a_linked_worktree_is_blocked
       with_backend_worktree do |feature, home|

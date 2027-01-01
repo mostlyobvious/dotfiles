@@ -20,6 +20,8 @@ let
       ../agent-hooks/bin/agent-guard
       ../agent-hooks/lib/agent_hooks/cold_read.rb
       ../agent-hooks/lib/agent_hooks/guard.rb
+      ../agent-hooks/lib/agent_hooks/git_repository.rb
+      ../agent-hooks/lib/agent_hooks/worktree/path.rb
       ../agent-hooks/lib/agent_hooks/worktree/lease_decider.rb
       ../agent-hooks/lib/agent_hooks/worktree/state_file.rb
       ../agent-hooks/lib/agent_hooks/guard

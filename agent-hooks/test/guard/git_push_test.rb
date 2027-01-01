@@ -8,7 +8,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies::Git.push_positionals"
     cover "AgentHooks::Guard::Policies::Git.protected_branch"
     cover "AgentHooks::Guard::Policies::Git.chattermill_main?"
-    cover "AgentHooks::Guard::GitRepository.branch"
+    cover "AgentHooks::GitRepository.branch"
     cover "AgentHooks::ShellCommand*"
 
     def test_plain_force_push_is_blocked

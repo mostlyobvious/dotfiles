@@ -34,46 +34,14 @@ in
     '';
 
     functions.wt = ''
-      set -l code "$HOME/Code"
-      set -l root "$code/worktrees"
-      set -l entries
-
-      set -l common_dir (git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-      if test $status -eq 0
-          set -l main_root (dirname "$common_dir")
-          set -l repo (basename "$main_root")
-          set -l main_checkout (string replace -- "$code/" "" "$main_root")
-
-          if string match --quiet "$root/$repo/*" (pwd); and test "$main_checkout" != "$main_root"
-              set entries $entries "$main_checkout"
-          end
-
-      end
-
-      if test -d "$root"
-          for worktree in (fd --base-directory "$root" --max-depth 2 --min-depth 2 --type directory .)
-              if not contains -- "$worktree" $entries
-                  set entries $entries "$worktree"
-              end
-          end
-      end
-
-      if test (count $entries) -eq 0
-          echo "No worktrees or checkouts in $code" >&2
+      set -l entries (${lib.getExe agentWorktree} list); or return
+      if not set -q entries[1]
+          echo "No worktrees or checkouts in $HOME/Code" >&2
           return 1
       end
 
-      set -l selected (printf "%s\n" $entries | fzf --no-sort)
-
-      if test -z "$selected"
-          return
-      end
-
-      if test -d "$code/$selected"
-          cd "$code/$selected"
-      else
-          cd "$root/$selected"
-      end
+      set -l selected (printf "%s\n" $entries | fzf --no-sort --delimiter / --with-nth -2..); or return
+      cd "$selected"; or return
 
       if functions --query _devenv_hook
           _devenv_hook
@@ -86,88 +54,48 @@ in
           return 2
       end
 
-      if not git rev-parse --git-common-dir >/dev/null 2>&1
-          echo "Not in a git repository" >&2
-          return 1
+      set -l dest (${lib.getExe agentWorktree} create $argv); or return
+      cd "$dest"
+    '';
+
+    functions.__wt_cleanup = ''
+      set -l previous "$PWD"
+      if not contains -- --dry-run $argv; and string match -q -- "$HOME/Code/worktrees/*/*" (pwd -P)
+          set -l main (${lib.getExe agentWorktree} list)[1]
+          if test -n "$main"; and not string match -q -- "$HOME/Code/worktrees/*" "$main"
+              cd "$main"; or return
+          end
       end
 
-      set -l dest (
-          jq --null-input --compact-output --arg name $argv[1] --arg cwd (pwd) \
-              '{hook_event_name: "WorktreeCreate", name: $name, cwd: $cwd}' \
-              | ${lib.getExe agentWorktree}
-      ); or return
-
-      cd $dest
+      ${lib.getExe agentWorktree} $argv
+      set -l result $status
+      if test -d "$previous"; and test "$PWD" != "$previous"
+          cd "$previous"; or return
+      end
+      return $result
     '';
 
     functions.__wtd = ''
-      set -l force 0
-      set -l command wtd
-      if test (count $argv) -gt 0; and test "$argv[1]" = --force
-          set force 1
-          set command wtf
-          set --erase argv[1]
-      end
-
-      if test (count $argv) -gt 1
+      set -l command $argv[1]
+      if test (count $argv) -gt 2
           echo "Usage: $command [repo/worktree]" >&2
           return 2
       end
-
-      set -l root "$HOME/Code/worktrees"
-      if not test -d "$root"
-          echo "No worktrees in $root" >&2
-          return 1
-      end
-
-      set -l selected $argv[1]
+      set -l selected $argv[2]
       if test -z "$selected"
           set selected (
-              fd --base-directory "$root" --max-depth 2 --min-depth 2 --type directory . \
-                  | fzf \
-                      --preview "git -C '$root'/{} status --short --branch; echo; git -C '$root'/{} diff --stat HEAD"
-          )
+              ${lib.getExe agentWorktree} list \
+                  | string match -- "$HOME/Code/worktrees/*" \
+                  | fzf --delimiter / --with-nth -2.. \
+                      --preview "git -C {} status --short --branch; echo; git -C {} diff --stat HEAD"
+          ); or return
       end
 
-      if test -z "$selected"
-          return
+      set -l flags
+      if test "$command" = wtf
+          set flags --force
       end
-
-      set -l path "$root/$selected"
-      if not test -d "$path"
-          echo "No worktree at $path" >&2
-          return 1
-      end
-
-      set -l branch (git -C "$path" branch --show-current)
-      set -l common_dir (git -C "$path" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-      set -l main_root (dirname "$common_dir")
-      set -l origin_head (git -C "$main_root" symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
-      set -l default_branch (string replace -r '^refs/remotes/[^/]+/' "" -- "$origin_head")
-
-      if test -z "$default_branch"
-          set default_branch (git -C "$main_root" symbolic-ref --short HEAD 2>/dev/null)
-      end
-
-      set -l current_dir (pwd -P)
-      set -l resolved_path (path resolve "$path")
-      if string match --quiet -- "$resolved_path" "$current_dir"; or string match --quiet -- "$resolved_path/*" "$current_dir"
-          cd "$main_root"; or return
-      end
-
-      if test $force -eq 1
-          git -C "$main_root" worktree remove --force "$path"; or return
-      else
-          git -C "$main_root" worktree remove "$path"; or return
-      end
-
-      if test -n "$branch"; and test "$branch" != "$default_branch"
-          if test $force -eq 1
-              git -C "$main_root" branch -D "$branch"; or true
-          else
-              git -C "$main_root" branch -d "$branch"; or true
-          end
-      end
+      __wt_cleanup remove $flags "$selected"
     '';
 
     functions.ae = ''
@@ -176,12 +104,7 @@ in
           return 2
       end
 
-      set -l targets (
-          jq --null-input --compact-output --arg cwd (pwd) \
-              '{hook_event_name: "ReviewTargets", cwd: $cwd, root: $ARGS.positional[0]}' \
-              --args (path resolve -- $argv) \
-              | ${lib.getExe agentWorktree}
-      ); or return
+      set -l targets (${lib.getExe agentWorktree} targets $argv); or return
 
       if test (count $targets) -eq 0
           echo "No active agent worktree; pass a directory" >&2
@@ -216,49 +139,15 @@ in
     '';
 
     functions.wtd = ''
-      __wtd $argv
+      __wtd wtd $argv
     '';
 
     functions.wtf = ''
-      __wtd --force $argv
+      __wtd wtf $argv
     '';
 
     functions.wtp = ''
-      if test (count $argv) -gt 0
-          echo "Usage: wtp" >&2
-          return 2
-      end
-
-      set -l mains
-      for line in (worktree-mrs | tail -n +2)
-          set -l row (string split \t -- $line)
-          if test "$row[5]" = error
-              set row (string split \t -- (worktree-mrs --row $row[2]))
-          end
-
-          if not contains -- "$row[5]" merged closed; or test "$row[6]" != 0
-              printf 'kept\t%s\t%s, %s uncommitted\n' $row[2] $row[5] $row[6]
-              continue
-          end
-
-          set -l current_dir (pwd -P)
-          if string match --quiet -- "$row[2]" "$current_dir"; or string match --quiet -- "$row[2]/*" "$current_dir"
-              cd $row[1]; or return
-          end
-
-          if test -f $row[2]/devenv.nix
-              env -C $row[2] devenv down >/dev/null 2>&1
-          end
-
-          git -C $row[1] worktree remove $row[2]; or continue
-          git -C $row[1] branch -D $row[3] >/dev/null; or true
-          contains -- $row[1] $mains; or set -a mains $row[1]
-          printf 'removed\t%s\t%s\t%s\n' $row[2] $row[5] $row[4]
-      end
-
-      for main in $mains
-          git -C $main worktree prune
-      end
+      __wt_cleanup prune $argv
     '';
 
     plugins = [

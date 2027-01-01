@@ -1,0 +1,12 @@
+#!/bin/sh
+if [ "$REVIEW_FAILURE" = once ] && [ ! -e "$REVIEWS_LOG" ]; then
+  echo "$*" >> "$REVIEWS_LOG"
+  exit 1
+fi
+echo "$*" >> "$REVIEWS_LOG"
+[ "$REVIEW_FAILURE" != always ] || exit 1
+case "$*" in
+  *"state=opened"*|*"--state open "*) echo "${OPEN_REVIEWS:-[]}" ;;
+  *"state=all"*|*"--state all "*) echo "$ALL_REVIEWS" ;;
+  *) exit 1 ;;
+esac

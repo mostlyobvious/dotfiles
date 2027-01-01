@@ -22,18 +22,11 @@ module AgentHooks
 
             # Claude Code reports the directory a relative cd entered, so
             # applying that cd again can lead outside any repository.
-            path = root(command.directory, env) || root(cwd, env)
+            path =
+              GitRepository.root(command.directory, env) ||
+                GitRepository.root(cwd, env)
             [path, command.starts_services?] if path
           end
-      end
-
-      def self.root(directory, env)
-        result =
-          CommandRunner.run(
-            ["git", "-C", directory, "rev-parse", "--show-toplevel"],
-            env
-          )
-        result.output.chomp if result.success
       end
 
       def self.stop(root, env, err)
@@ -48,7 +41,6 @@ module AgentHooks
           "Failed to stop devenv processes for #{root}: #{result.output}"
         )
       end
-      private_class_method :root
       private_constant :NO_PROCESS_MANAGER
     end
     private_constant :Devenv

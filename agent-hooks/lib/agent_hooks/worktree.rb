@@ -1,7 +1,10 @@
 require "digest"
 require "agent_hooks/shell_command"
+require "agent_hooks/git_repository"
+require "agent_hooks/worktree/path"
 require "agent_hooks/worktree/command_runner"
 require "agent_hooks/worktree/creator"
+require "agent_hooks/worktree/cleanup"
 require "agent_hooks/worktree/devenv"
 require "agent_hooks/worktree/lease_decider"
 require "agent_hooks/worktree/presence"
@@ -19,6 +22,37 @@ module AgentHooks
       "idle_prompt" => "idle",
       "permission_prompt" => "waiting"
     }
+
+    def self.cli(args, env:, out:, err:, now:)
+      case args
+      in ["create", name] if !["", ".", ".."].include?(name) &&
+           !name.start_with?("-")
+        Creator.call(
+          { "name" => name, "host" => "cli", "cwd" => Dir.pwd },
+          env,
+          out,
+          err
+        )
+      in ["list"]
+        Path.list(env, out)
+      in ["targets"] | ["targets", String]
+        review_targets(args[1], env, out, err, now)
+      in ["remove", name] if !name.start_with?("-")
+        Cleanup.new(env, out, err).run([name], :remove)
+      in ["remove", "--force", name]
+        Cleanup.new(env, out, err).run([name], :force)
+      in ["prune", "--dry-run", *names]
+        Cleanup.new(env, out, err).run(names, :prune, preview: true)
+      in ["prune", *names]
+        Cleanup.new(env, out, err).run(names, :prune)
+      else
+        err.puts(
+          "Usage: agent-worktree create <name> | list | targets [directory] | remove [--force] <repo/name[:tip]> | prune [--dry-run] [repo/name[:tip] ...]"
+        )
+        2
+      end
+    end
+
     def self.run(event, env:, out:, err:, now:)
       case name = event.fetch("hook_event_name")
       when "WorktreeCreate"
@@ -31,8 +65,6 @@ module AgentHooks
         heartbeat(event, env, err, now, status)
       when "SessionEnd"
         finish(event, env, err, now)
-      when "ReviewTargets"
-        review_targets(event, env, out, err, now)
       else
         0
       end
@@ -46,7 +78,7 @@ module AgentHooks
         announce(state, event, env, timestamp, "working")
         LeaseDecider.record_activity(state, session: session, at: timestamp)
 
-        worktrees = "#{env.fetch("HOME")}/Code/worktrees/"
+        worktrees = Path.base(env.fetch("HOME"))
         Devenv
           .service_changes(event, env)
           .each do |root, started|
@@ -114,13 +146,12 @@ module AgentHooks
         end
     end
 
-    def self.review_targets(event, env, out, err, timestamp)
-      directory = event.fetch("root")
+    def self.review_targets(directory, env, out, err, timestamp)
       targets =
         if directory
           explicit_root(directory, env, err)
         else
-          active_targets(event, env, timestamp)
+          active_targets(env, timestamp)
         end
       return 1 unless targets
 
@@ -136,30 +167,13 @@ module AgentHooks
         return
       end
 
-      result =
-        CommandRunner.run(
-          ["git", "-C", directory, "rev-parse", "--show-toplevel"],
-          env
-        )
-      [result.success ? result.output.chomp : directory]
+      [GitRepository.root(directory, env) || File.realpath(directory)]
     end
 
-    def self.active_targets(event, env, timestamp)
-      result =
-        CommandRunner.run(
-          [
-            "git",
-            "-C",
-            event.fetch("cwd"),
-            "rev-parse",
-            "--path-format=absolute",
-            "--git-common-dir"
-          ],
-          env
-        )
-      under = "#{env.fetch("HOME")}/Code/worktrees/"
-      under +=
-        "#{File.basename(File.dirname(result.output))}/" if result.success
+    def self.active_targets(env, timestamp)
+      common = GitRepository.common_dir(Dir.pwd, env)
+      home = env.fetch("HOME")
+      under = common ? Path.under(home, File.dirname(common)) : Path.base(home)
       targets = nil
       StateFile.update(env) do |state|
         targets = Presence.targets(state, under: under, at: timestamp)
