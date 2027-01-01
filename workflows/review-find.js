@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-find',
   description: 'Run the named code reviews in scope, then keep only findings backed by evidence',
-  whenToUse: 'Shared review rounds: review-wt requires local: true and scope, review-pr requires base; args: { reviews: ["design"] or ["cc", "tests"], local, base, scope, intent, effort }',
+  whenToUse: 'Rounds of the review-rounds skill: local mode requires local: true and scope, branch mode requires base; args: { reviews: ["design"] or ["cc", "tests"], local, base, scope, intent, effort }',
   phases: [
     { title: 'Review', detail: 'one agent per review skill' },
     { title: 'Check', detail: 'one skeptic per review drops unbacked findings' },
@@ -18,8 +18,8 @@ if (REVIEWS.length === 0) throw new Error('args.reviews names none of: design, c
 
 const local = args.local === true
 const base = local ? null : args.base
-if (local && !args.scope) throw new Error('review-wt requires a scope')
-if (!local && !base) throw new Error('review-pr requires a base')
+if (local && !args.scope) throw new Error('local mode requires a scope')
+if (!local && !base) throw new Error('branch mode requires a base')
 
 const FINDING = {
   type: 'object',

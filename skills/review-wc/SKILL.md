@@ -9,6 +9,8 @@ effort: high
 
 Review the branch as a change: the MR description and each commit against the final diff. Leave the code itself to review-cc.
 
+Use the caller's base, or set the scope by [SCOPE.md](../review-rounds/SCOPE.md). Skip its local changes case, and name any local changes the review left out.
+
 ## Why
 
 Check this before cohesion, and report its findings first.

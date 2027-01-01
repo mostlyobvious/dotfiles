@@ -7,7 +7,7 @@ effort: high
 
 # Review: Correctness, Consistency
 
-Use the caller's scope. For a local review, inspect the current files directly. For a branch review, read the diff against the target, the commits and any request description. Leave the wording of messages and the commit structure to review-wc.
+Use the caller's scope, or set it by [SCOPE.md](../review-rounds/SCOPE.md). For a local review, inspect the current files directly. For a branch review, read the diff against the target, the commits and any request description. Leave the wording of messages and the commit structure to review-wc.
 
 ## Correctness
 

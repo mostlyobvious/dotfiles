@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-fix',
   description: 'Fix picked review findings in order, verifying each fix separately',
-  whenToUse: 'Selected fixes for review-wt (local: true) or review-pr; args: { findings, note, effort, local }',
+  whenToUse: 'Selected fixes of the review-rounds skill, with local: true in local mode; args: { findings, note, effort, local }',
   phases: [{ title: 'Fix', detail: 'one agent works through the findings in order' }],
 }
 
