@@ -13,9 +13,10 @@ inputs, and `devenv.lock` pins them.
   and account in `hosts/`; `modules/profiles/` groups the ones every Mac
   gets.
 - `config/`: raw dotfiles delivered by the modules.
-- `skills/`: agent skills shared by Claude Code, pi and Codex.
-- `agent-hooks/` and `packages/`: the Ruby source and Nix packages for the
-  `agent-guard` and `agent-worktree` hooks and the `mr-cold-read` command.
+- [`skills/`](#shared-skills): agent skills shared by Claude Code, Pi and Codex.
+- [`agent-hooks/`](agent-hooks/README.md) and `packages/`: the Ruby source
+  and Nix packages for the `agent-guard` and `agent-worktree` hooks and
+  the `mr-cold-read` command.
 - `evals/`: synthetic cases and scripts that measure how agent skills perform.
 
 Outputs mirror the tree: `outputs.<host>.system` and
@@ -33,7 +34,7 @@ and apps, including app data that a cask's zap rules name.
 ```sh
 rebuild                              # apply this host
 devenv build                         # build every host and run the checks
-devenv tasks run skills:check        # compare installed skill links with this checkout
+devenv tasks run skills:check        # verify links from the main checkout
 devenv tasks run agent-hooks:mutant  # mutation-test code changed since HEAD^
 ```
 
@@ -42,13 +43,37 @@ It derives the host from `scutil --get LocalHostName` and converges
 everything in order: the nix-darwin system, then each account's home (the
 invoking user directly, other accounts via `sudo -u`).
 
+## Shared skills
+
+[Home Manager](modules/skills.nix) links each skill directory back to
+`skills/` in the main checkout. Claude Code reads `~/.claude/skills/`.
+Pi and Codex read `~/.agents/skills/`. Edits to an existing skill need
+only a local merge. Run `rebuild` after adding, renaming or removing a
+skill directory.
+
+An agent can select [`review-rounds`](skills/review-rounds/SKILL.md) for a
+general code review. [`review-prose`](skills/review-prose/SKILL.md) runs only
+on request. [Skill mechanics](skills/writing-for-agents/SKILL-MECHANICS.md)
+shows how to set up either behaviour.
+
+| Stage of `review-rounds` | Skills | Scope |
+| --- | --- | --- |
+| Design | `codebase-design` | All reviews |
+| Code and tests | `review-correctness` and `test-design` | All reviews |
+| Commit series | `review-commits` | [Branches, PRs and MRs](skills/review-rounds/BRANCH.md) |
+
+Claude Code reads the workflows through `~/.claude/workflows/`.
+In the first two rounds, [`review-find`](workflows/review-find.js) verifies
+findings and [`review-fix`](workflows/review-fix.js) applies the fixes you
+choose. Without those workflows, the agent follows the
+[same rounds](skills/review-rounds/ROUNDS.md) in the current session.
+
 ## Codex
 
 On `pro`, `rebuild` installs ChatGPT and puts the app’s bundled `codex`
 command on `PATH`. On other hosts, install Codex separately.
 
-`rebuild` writes `~/.codex/AGENTS.md` and links the repository’s shared
-skills under `~/.agents/skills/`. It adds guard and worktree hooks to
+`rebuild` writes `~/.codex/AGENTS.md` and adds guard and worktree hooks to
 `~/.codex/hooks.json` alongside existing hooks. After rebuilding, open
 `/hooks` in Codex and review the entries that run `agent-guard --codex`
 or `agent-worktree --codex`.
@@ -61,13 +86,16 @@ and pi. The last session that started devenv in a managed worktree stops
 it on exit. If the hooks are inactive, check for other sessions before
 running `devenv down` yourself.
 
-Each rebuild sets `approvals_reviewer` to `auto_review` in
-`~/.codex/config.toml` and removes the redundant `on-request` approval
-setting. It replaces `auto_review.policy`
+Each `rebuild` [updates `~/.codex/config.toml`](config/codex/configure.py).
+It sets `features.omit_skill_descriptions` to `false` so Codex can match
+requests against skill descriptions. It also sets the status line and
+telemetry exporters.
+
+`rebuild` sets `approvals_reviewer` to `auto_review` and removes the
+redundant `on-request` approval setting. It replaces `auto_review.policy`
 with the [pinned OpenAI policy](packages/codex-reviewer.nix) followed by
-[the Git and publishing rules](config/codex/review-policy.md), and sets
-the status line and the telemetry exporters. Other settings and hooks
-stay in place. The reviewer sees only actions that
+[the Git and publishing rules](config/codex/review-policy.md). Other
+settings and hooks stay in place. The reviewer sees only actions that
 require approval. Managed policy takes precedence.
 
 Review the project Stop hook in `/hooks` too. Claude Code, Pi and Codex
