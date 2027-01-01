@@ -417,9 +417,8 @@ the event's `cwd`. A session is a target under these rules:
 Targets are listed most recently active first. Inside a repository, only that
 repository's worktrees are listed, because a Ghostty split starts in the main
 checkout the agent started from. Outside any repository, every target is
-listed. A non-null `root` skips the
-session lookup and targets that directory's repository root, which opens
-checkouts no session works in.
+listed. To open a checkout with no active session, run `ae ~/Code/backend`.
+The directory argument skips the session lookup and opens the repository root.
 
 The socket name is the first 16 hexadecimal digits of the root's SHA-256, kept
 short because macOS limits socket paths to 104 bytes. `ae` attaches a second
@@ -515,6 +514,13 @@ commits, pass the selected names and full commit IDs from the preview together
 as `agent-worktree prune repo/name:tip ...`. A changed tip keeps the worktree.
 An open review takes precedence over a closed one. After a second failed
 lookup, the command keeps the worktree and reports `error`.
+
+A `removed` decision confirms worktree removal. Check the `reason` column
+for a retained branch:
+
+| `decision` | `worktree` | `reason` |
+| --- | --- | --- |
+| `removed` | `backend/fix` | `branch kept` |
 
 ## Design choices
 
