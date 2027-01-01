@@ -3,6 +3,7 @@ require_relative "../support/guard_helpers"
 module AgentHooks
   class GitApprovalPolicyTest < Minitest::Test
     include GuardHelpers
+    cover "AgentHooks::Guard.run"
     cover "AgentHooks::Guard::Policies::Git.call"
     cover "AgentHooks::Guard::Policies::Git.push_decision"
     cover "AgentHooks::Guard::Policies::Git.discard_decision"
@@ -12,6 +13,7 @@ module AgentHooks
     cover "AgentHooks::Guard::GitRepository.tracked_changes?"
     cover "AgentHooks::Guard::Facts.approve"
     cover "AgentHooks::Guard::Facts.covers?"
+    cover "AgentHooks::Guard::Facts.prompt"
     cover "AgentHooks::Guard::Facts.spend"
 
     def test_push_to_main_after_go_is_allowed
@@ -583,6 +585,38 @@ module AgentHooks
                        home: home,
                        session_id: session
                      )
+      end
+    end
+
+    def test_go_for_two_pushes_allows_one_of_them_alone
+      with_session do |home, session|
+        call(
+          "git push origin main && git push backup main",
+          home: home,
+          session_id: session
+        )
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git push backup main",
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
+    def test_go_for_a_push_does_not_cover_an_added_branch_deletion
+      with_session do |home, session|
+        command = "git push origin main && git push origin --delete feature"
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "go")
+
+        assert_equal needs_go(
+                       command,
+                       "pushes a protected branch and deletes remote branches."
+                     ),
+                     call(command, home: home, session_id: session)
       end
     end
 

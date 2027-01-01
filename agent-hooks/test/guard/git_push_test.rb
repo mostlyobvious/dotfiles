@@ -91,6 +91,7 @@ module AgentHooks
 
     {
       "delete option" => "git push origin --delete feature",
+      "delete option naming main" => "git push origin --delete main",
       "short delete option" => "git push -d origin feature",
       "empty source" => "git push origin :feature",
       "mirror" => "git push --mirror origin",

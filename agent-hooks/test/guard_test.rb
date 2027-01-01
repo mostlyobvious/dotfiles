@@ -11,6 +11,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.prompt"
     cover "AgentHooks::Guard::Facts.compact"
     cover "AgentHooks::Guard::Facts.approve"
+    cover "AgentHooks::Guard::Facts.spend"
 
     def test_push_reminder_is_returned_after_tool_use
       output =

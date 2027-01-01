@@ -10,6 +10,11 @@ module AgentHooks
     cover "AgentHooks::Guard::Facts.block"
     cover "AgentHooks::Guard::Policies.evaluate"
     cover "AgentHooks::Guard::Policies.named"
+    cover "AgentHooks::Guard::Policies.require_go"
+    cover "AgentHooks::Guard::Policies.approval_decision"
+    cover "AgentHooks::Guard::Policies::Git.push_decision"
+    cover "AgentHooks::Guard::Policies::Git.discard_decision"
+    cover "AgentHooks::Guard::Policies::ColdRead.call"
 
     def test_a_block_records_its_policy_input_and_reason
       with_session do |home, session|
@@ -138,6 +143,21 @@ module AgentHooks
 
     def test_a_git_rule_is_recorded
       assert_equal %w[git], policies_after("git push --force")
+    end
+
+    {
+      "a_push_to_main" => "git push origin main",
+      "a_branch_deletion" => "git push origin --delete feature",
+      "a_forced_clean" => "git clean -f"
+    }.each do |name, command|
+      define_method("test_#{name}_waiting_for_go_is_recorded_as_a_git_rule") do
+        assert_equal %w[git], policies_after(command)
+      end
+    end
+
+    def test_a_publication_waiting_for_go_is_recorded_as_a_cold_read_rule
+      assert_equal %w[cold-read],
+                   policies_after("gh pr edit 42 --title Ready", skills: true)
     end
 
     def test_an_in_place_edit_is_recorded
