@@ -440,6 +440,25 @@ module AgentHooks
       end
     end
 
+    def test_a_renewed_go_for_a_deletion_does_not_allow_a_forced_clean
+      with_session do |home, session|
+        2.times do
+          call(
+            "git push origin --delete feature",
+            home: home,
+            session_id: session
+          )
+          prompt(home, session, "go")
+        end
+
+        assert_equal needs_go(
+                       "git clean -f",
+                       "matches dangerous pattern 'git clean -f'."
+                     ),
+                     call("git clean -f", home: home, session_id: session)
+      end
+    end
+
     def test_another_message_withdraws_an_approved_push
       with_approved_push do |home, session, command|
         prompt(home, session, "wait")
