@@ -93,6 +93,7 @@ in
     pkgs.git
     pkgs.nixd
     pkgs.nixfmt
+    pkgs.nodejs
     pkgs.shfmt
     pkgs.vale
     rebuild
