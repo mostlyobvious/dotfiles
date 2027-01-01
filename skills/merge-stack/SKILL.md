@@ -48,7 +48,12 @@ Run every `glab api` call from the project's checkout, so `:id` resolves to that
 
    GitLab rejects the call when the source branch moved past the reviewed SHA; stop and report the MR. `glab mr merge` uses the general merge endpoint, which can bypass the merge train on GitLab before 19.1, so enqueue only through this endpoint.
 
-   After each call, read `glab api projects/:id/merge_trains/merge_requests/<iid>` before enqueueing the next MR. A 404 means GitLab set auto-merge without adding the MR to the train; stop and report the MR with its `detailed_merge_status`, leaving the later MRs unqueued.
+   After each call, read `glab api projects/:id/merge_trains/merge_requests/<iid>` before enqueueing the next MR. A 404 means GitLab set auto-merge without adding the MR to the train; stop and report the MR with its `detailed_merge_status`, leaving auto-merge set and the later MRs unqueued. Warn that the MR can still merge once its checks pass, and give the user the command that cancels it (before GitLab 19.5 the endpoint is `cancel_merge_when_pipeline_succeeds`):
+
+   ```bash
+   glab api --method POST projects/:id/merge_requests/<iid>/cancel_auto_merge
+   ```
+
 8. Confirm each MR's place. An MR has merged when its `state` reads `merged`. Otherwise find it in `glab api "projects/:id/merge_trains?scope=active&sort=asc"`, where ascending train IDs give queue order. Report any MR in neither place with its `detailed_merge_status`.
 9. Re-read each connected Linear issue and confirm its status matches the recorded one. Report a changed status with both values; write nothing to Linear.
 10. Report each MR as merged or queued with its train position, then stop. GitLab and the user own the pipelines, deployments, and production checks that follow.
