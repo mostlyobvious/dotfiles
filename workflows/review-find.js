@@ -52,7 +52,7 @@ const scope = base
   ? `the changes on the current branch against ${base}` + (args.scope ? `, limited to ${args.scope}` : '')
   : `the current workspace: ${args.scope}`
 const classify = base
-  ? `Mark each finding introduced when the branch adds or worsens it, pre_existing when \`git show ${base}:<file>\` already has it. `
+  ? `Mark each finding introduced when the branch adds or worsens it, pre_existing when \`git show $(git merge-base ${base} HEAD):<file>\` already has it. `
   : 'Review the current files directly, including untracked files in scope. '
 
 const intent = base && args.intent
@@ -81,7 +81,7 @@ const results = await pipeline(
     `Keep a finding only when your check confirms it; rewrite its evidence to name that check. ` +
     `For a bug, the check replays its failure_scenario; drop a bug without one. ` +
     `For a rule break, confirm the quoted rule appears in the instruction file. ` +
-    (base ? `Correct origin by comparing with the base version of the file. ` : '') +
+    (base ? `Correct origin by comparing with the file at \`git merge-base ${base} HEAD\`. ` : '') +
     `Drop findings that are style preference without a named cost.` + limits +
     intent + `\n\n` +
     JSON.stringify(found.findings, null, 2),

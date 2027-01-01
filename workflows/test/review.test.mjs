@@ -41,6 +41,15 @@ test('the branch round checks code and tests against the target and retains earl
   ])
 })
 
+test('a problem fixed on the target after the branch forked still counts as pre-existing', async () => {
+  const origins = []
+  await workflow('find', { reviews: ['cc'], base: 'origin/main' }, prompt => {
+    origins.push(prompt.match(/git merge-base origin\/main HEAD/)?.[0])
+    return { findings: [{ severity: 'high', origin: 'pre_existing' }] }
+  })
+  assert.deepEqual(origins, ['git merge-base origin/main HEAD', 'git merge-base origin/main HEAD'])
+})
+
 test('reviewers and checkers can quote rules of any length verbatim', async () => {
   await workflow('find', { reviews: ['cc'], local: true, scope: 'billing' }, (_, { schema }) => {
     const rule = schema.properties.findings.items.properties.rule
