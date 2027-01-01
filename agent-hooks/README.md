@@ -101,10 +101,11 @@ so the guard can record completion. Run each command separately.
 
 Home Manager links `~/.codex/agent-guard` to the same executable Claude
 uses. The `--codex` adapter checks Bash and Linear calls before execution.
-It records user replies, clears writing approvals after compaction and
-releases guard state at session end. It reads added and modified paths
-from the result of `apply_patch` so one patch can invalidate several
-description reviews.
+It records user replies and releases guard state at session end. After
+compaction the guard requires fresh reads of `change-writing` and
+`merge-request` for operations that need them. The adapter reads added
+and modified paths from the result of `apply_patch` so one patch can
+invalidate several description reviews.
 
 Codex can discover a skill without sending the guard a skill event.
 Run `cat ~/.agents/skills/commit/SKILL.md` as a standalone command before
@@ -172,9 +173,10 @@ are unwrapped to the command they run, past options such as `devenv -q` or
 `timeout -k 5`. The string given to `bash`, `sh`, or `zsh` with `-c` is
 parsed as more commands, and so is a `.sh` script the command runs, found
 relative to the working directory and read once even when scripts call each
-other. Every policy sees a script's commands; only the worktree rules, which
-track where the session itself runs, look at the typed command alone. A command
-is rejected when shfmt cannot parse it, when its name comes from a
+other. For worktree creation, worktree entry and Git commands aimed at
+the main checkout, the guard checks only the command the agent typed.
+
+A command is rejected when shfmt cannot parse it, when its name comes from a
 substitution, or when a substitution feeds `git`, `glab`, `gh`, `mr-describe`,
 `sed`, `perl`, `devenv`, `cd`, a shell, or a `.sh` script, because the guard
 cannot know the arguments those policies would check. A command that only
@@ -196,7 +198,12 @@ reason the command needs it. The name in parentheses is the one recorded in
    - reject an MR description passed inline to `glab mr create` or `update`,
      branch switching inside a linked worktree (`git checkout <ref> -- <paths>`
      still restores files, and `--ours` or `--theirs` still resolves a
-     conflict), commits with `--no-verify` or `-n`, and force pushes;
+     conflict), and commits with `--no-verify` or `-n`.
+   - block `git push` with `--force`, `-f` or a refspec starting with `+`.
+     `--force-with-lease` passes this check. The
+     [Codex approval policy](../config/codex/review-policy.md) allows it
+     without another prompt only on the current feature branch after an
+     amend or rebase in the same task.
    - require approval to delete remote branches, to push `main` or `master`
      (the `chattermill` repository pushes `main` without it), and to
      discard work: a hard reset, `git checkout .`, `git restore .`
@@ -263,9 +270,10 @@ reason the command needs it. The name in parentheses is the one recorded in
    Markdown files whose name matches `*desc*.md` also get the description-only
    rules, which include length budgets for prose, list items, sections, and
    words per list item;
-12. (`cold-read`) require a current cold read of every MR/PR description file a
-   non-Git command publishes, and exact `go` after that read (see
-   [Cold read](#cold-read));
+12. (`cold-read`) require a separate command and an exact `go` for each
+    MR or PR publication attempt, even when only the title changes.
+    For a description file, the guard also requires a [cold read](#cold-read)
+    of the current text before the user's `go`.
 13. (`worktree`) enforce worktree creation and entry through the session host
    for the session's own repository; the guard rewrites `EnterWorktree`'s `path` under
    `~/Code/worktrees` to `name` through `updatedInput`, because Claude Code
@@ -276,9 +284,9 @@ reason the command needs it. The name in parentheses is the one recorded in
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
    entered with `cd`; under Claude Code and Codex, reject Git aimed at the main
    checkout from one of its linked worktrees, and name `git fetch origin` plus
-   `git show origin/<branch>:<path>` as the replacement; reject
-   `git worktree remove` while `agent-worktree` still records devenv
-   services for that worktree.
+   `git show origin/<branch>:<path>` as the replacement.
+   While `agent-worktree` records devenv services for a worktree, the
+   guard blocks `git worktree remove` for that worktree even inside a script.
 
 The Python environment policy covers `uv`, Python interpreters, pytest, Ruff,
 Pyright, and mutmut. It leaves `uv tool`, `uvx`, and Python commands outside a
@@ -537,11 +545,20 @@ for a retained branch:
 
 ## Design choices
 
-### One policy implementation serves both agents
+### All three agents share one policy
 
-Claude Code and pi expose different hook APIs. Their adapters translate events
-and keep policy in Ruby. This avoids two sets of regular expressions and
-lifecycle rules drifting apart.
+The adapters translate each agent's events into the same inputs for the
+Ruby guard. When an agent uses `commit`, the guard loads `change-writing`
+and records it as invoked.
+
+| Agent | Event |
+| --- | --- |
+| Claude Code | The `Skill` tool runs `commit`. |
+| Pi | The `read` tool reads `skills/commit/SKILL.md`. |
+| Codex | A [standalone `cat`](#codex) returns the expected skill header. |
+
+The guard records approvals and skill use as events arrive, so it can check
+the next command without parsing a conversation transcript.
 
 ### Guarding and lifecycle remain separate executables
 
@@ -549,14 +566,6 @@ Command policy is latency-sensitive and keeps only per-session facts. Worktree
 management owns cross-session state and subprocess cleanup. Separate entry
 points keep those failure modes and interfaces independent while sharing the
 same packaging and test environment.
-
-### Facts are recorded when they happen
-
-Approval and skill use used to be reconstructed from Claude Code's transcript
-file, whose record shapes are not a documented contract, while pi's adapter
-tracked the same facts in memory, so the two hosts enforced different
-semantics. Both hosts now send the guard the events that carry those facts,
-and the guard stores them itself. The transcript is never read.
 
 ### Decisions stay separate from effects
 
