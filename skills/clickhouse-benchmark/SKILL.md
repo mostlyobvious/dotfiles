@@ -20,13 +20,13 @@ Each question gets its own short script in the scratchpad, never in the reposito
 2. Fix the decision rule before looking: the smallest change that matters, such as 10% peak memory, and for Production the test from statistics-pitfalls (durations and memory are skewed: Mann-Whitney or a t-test on logs).
 3. Choose the sample. Lab: the largest realistic input (the organisation, window or id list that failed or costs most), one ordinary case and one edge case such as no window, sizes read from the data. Production: equal windows either side of the deploy, long enough for each operation to reach about 50 runs.
 4. Build a tight loop. Lab: one command per variant printing one line (rows, peak memory, rows read, bytes read, server time), with variant settings as `key=value` arguments. Production: one query per metric that returns n, p50, p95 and p99 per operation and window.
-5. Prove equality before speed (see Equality). A variant that returns different rows is a different query, not a faster one.
+5. Lab: prove equality before speed (see Equality). A variant that returns different rows is a different query, not a faster one. Production spans carry no rows to compare.
 6. Measure. Lab: at least 5 runs per variant, alternating which runs first; report the median and the range. Production: run the test fixed in step 2 per operation.
 7. Explain the winner with EXPLAIN (see Plans), or run each CTE alone to find the part that holds the memory or reads the rows.
 8. Apply every section under "Checks", marking each pass, fail or not applicable.
 9. Report a table, one row per case or operation, cells as `before → after` with n, plus one line saying how the numbers were measured and each failed check that limits the result.
 
-Done when every variant has passed equality on every case, every number carries n and its method, and every check has a mark.
+Done when every Lab variant has passed equality on every case, every number carries n and its method, and every check has a mark.
 
 ## Numbers
 
@@ -58,7 +58,7 @@ The response's summary header from clickhouse-connect. It needs no grants, so it
 
 ## Equality
 
-- Server side, wrap the query: `SELECT count(), sum(cityHash64(col1, col2, arraySort(arr))) FROM (<query>)`. Sort array columns; group arrays come back in any order.
+- Server side, wrap the query: `SELECT count(), sum(cityHash64(tuple(col1, col2, arraySort(arr)))) FROM (<query>)`. Keep the `tuple`: without it a row containing NULL hashes to NULL and `sum` skips it. Sort array columns; group arrays come back in any order.
 - Client side, compare `len` and a SHA-256 over the sorted rows.
 - Leave out columns the query fills nondeterministically (`any`, `argMax` over ties, unsorted `groupArray`) and say which.
 
