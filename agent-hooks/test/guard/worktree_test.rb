@@ -509,6 +509,15 @@ module AgentHooks
       end
     end
 
+    def test_codex_git_pointed_at_the_main_checkout_from_a_worktree_is_blocked
+      with_backend_worktree do |feature, home|
+        command = "git -C $HOME/Code/backend status --short"
+
+        assert_equal main_checkout_blocked(command),
+                     call(command, cwd: feature, home: home, host: "codex")
+      end
+    end
+
     def test_git_in_a_main_checkout_subdirectory_is_blocked
       with_backend_worktree do |feature, home|
         FileUtils.mkdir_p("#{home}/Code/backend/app")

@@ -268,8 +268,8 @@ reason the command needs it. The name in parentheses is the one recorded in
    blocks that `path` and names both calls; another repository's
    worktree is created with
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
-   entered with `cd`; under Claude Code, reject Git aimed at the main checkout
-   from one of its linked worktrees, and name `git fetch origin` plus
+   entered with `cd`; under Claude Code and Codex, reject Git aimed at the main
+   checkout from one of its linked worktrees, and name `git fetch origin` plus
    `git show origin/<branch>:<path>` as the replacement.
 
 The Python environment policy covers `uv`, Python interpreters, pytest, Ruff,

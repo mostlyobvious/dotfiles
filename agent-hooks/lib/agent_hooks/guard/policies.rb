@@ -65,7 +65,7 @@ module AgentHooks
         ruff
       ].freeze
       MAIN_CHECKOUT_REASON =
-        "runs git in the main checkout from a linked worktree, which Claude Code refuses. From the worktree, run git fetch origin, then read with git show origin/<branch>:<path> or git ls-tree origin/<branch>."
+        "runs git in the main checkout from a linked worktree. From the worktree, run git fetch origin, then read with git show origin/<branch>:<path> or git ls-tree origin/<branch>."
       SHELL_EDIT_REASON =
         "edits files through an in-place shell command. Use Edit for existing files or Write for new files and complete rewrites. A scratch file passes when every file is named by its literal path under /tmp or /private/tmp."
       SHELL_REDIRECT_REASON =
