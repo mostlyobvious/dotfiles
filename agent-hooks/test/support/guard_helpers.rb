@@ -82,10 +82,20 @@ module AgentHooks
       )
     end
 
-    def observe(home, session, tool_name, **tool_input)
+    def observe_failure(home, session, tool_name, **tool_input)
+      observe(
+        home,
+        session,
+        tool_name,
+        event: "PostToolUseFailure",
+        **tool_input
+      )
+    end
+
+    def observe(home, session, tool_name, event: "PostToolUse", **tool_input)
       Guard.run(
         {
-          "hook_event_name" => "PostToolUse",
+          "hook_event_name" => event,
           "session_id" => session,
           "tool_name" => tool_name,
           "tool_input" => tool_input.transform_keys(&:to_s)

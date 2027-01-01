@@ -125,4 +125,21 @@ class AgentGuardTest < Minitest::Test
       refute File.exist?("#{home}/.local/state/agent-guard/one.json")
     end
   end
+
+  def test_approved_push_is_spent_across_processes_once_it_fails
+    Dir.mktmpdir do |home|
+      push = { home: home, session_id: "one" }
+      command = "git push origin main"
+      run_guard(nil, hook_event_name: "UserPromptSubmit", prompt: "go", **push)
+      approved = run_guard(command, **push)
+      repeated = run_guard(command, **push)
+      run_guard(command, hook_event_name: "PostToolUseFailure", **push)
+      after_failure = run_guard(command, **push)
+
+      assert_equal [0, 0, 2],
+                   [approved, repeated, after_failure].map { |run|
+                     run[:status]
+                   }
+    end
+  end
 end

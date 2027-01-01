@@ -26,16 +26,18 @@ module AgentHooks
           log(home, { "session" => session, "reply" => prompt })
         end
         [0, "", nil]
+      when "PostToolUseFailure"
+        command = event.fetch("tool_input")["command"]
+        Facts.update(home, session) { |facts| Facts.spend(facts, command) }
+        [0, "", nil]
       when "PostToolUse"
         skill = change_writing_skill(event, home)
+        command = event.fetch("tool_input")["command"]
         commands =
-          ShellCommand.parse(
-            event.fetch("tool_input")["command"],
-            cwd: event["cwd"],
-            home: home
-          ).commands
+          ShellCommand.parse(command, cwd: event["cwd"], home: home).commands
         commands = [] if event["host"] == "codex" && event["success"] == false
         Facts.update(home, session) do |facts|
+          Facts.spend(facts, command)
           Facts.observe(facts, event, commands)
           Facts.change_writing(facts) if skill
         end

@@ -48,8 +48,8 @@ packages and links their executables to stable paths under `~/.claude/hooks/`.
 `modules/claude.nix` adds `mr-cold-read` to the home profile for every agent.
 [`config/claude/settings.json`](../config/claude/settings.json) registers those
 paths for shell, Artifact, EnterWorktree, and Linear pre-tool checks, for
-prompt, post-tool (Bash, Write, Edit, Skill), worktree creation, activity,
-finished-response, notification, and session-end events, and blocks the tool
+prompt, post-tool (Bash, Write, Edit, Skill), failed Bash, worktree creation,
+activity, finished-response, notification, and session-end events, and blocks the tool
 call when the guard itself fails. Each `rebuild` merges that file into the
 writable `~/.claude/settings.json`, with the repository's values winning, so a
 hook change reaches Claude Code at the next rebuild. Claude passes the
@@ -63,8 +63,8 @@ For pi, `modules/agents.nix` adds both executables to pi's `PATH`.
 `~/.pi/agent/extensions`. Pi loads
 [`agent-guard.ts`](../config/pi/extensions/agent-guard.ts), which translates pi
 events into the same JSON the Claude Code hooks send: the prompt, Bash and
-Linear MCP calls, successful Bash, Write and Edit results, a read of the change-writing,
-merge-request, or commit skill as a Skill result, and session end. It invokes the
+Linear MCP calls, Bash, Write and Edit results and failures, a read of the
+change-writing, merge-request, or commit skill as a Skill result, and session end. It invokes the
 appropriate executable by name and injects guard reminders into tool results.
 When a codemode script makes the call, its blocks and reminders go to the
 codemode result, because the script may drop what a nested call returns.
@@ -130,15 +130,17 @@ run `cat ~/.agents/skills/change-writing/SKILL.md` again.
    `~/.agents/skills/change-writing/SKILL.md` instead and counts as a use of
    change-writing, so agents skip a separate Skill call that they often
    forgot before a commit.
-3. Prompt, post-tool, post-compact and session-end events update the session's
-   facts. pi sends post-compact after compaction summarizes earlier skill
+3. Prompt, post-tool, post-tool-failure, post-compact and session-end events
+   update the session's facts. A failure only spends the `go` of the command
+   that failed. pi sends post-compact after compaction summarizes earlier skill
    reads, so the skills must be read again; Claude Code re-attaches invoked
    skills after compaction and sends no such event.
 
 [`guard/facts.rb`](lib/agent_hooks/guard/facts.rb) keeps what the policies
 need to know about the session, recorded at the moment it happens rather than
 reconstructed from a transcript: the latest prompt, why the last command was
-blocked pending `go`, whether the change-writing and merge-request skills have been
+blocked pending `go`, the approved command that has not run yet, whether
+the change-writing and merge-request skills have been
 used, the files written or edited since, and the description files read by
 `mr-cold-read` that the user has not yet answered. Facts live at
 `~/.local/state/agent-guard/<session>.json`, updated under an exclusive lock
@@ -198,7 +200,9 @@ reason the command needs it. The name in parentheses is the one recorded in
    - after the user's next message is `go`, one command blocked for the same
      reasons, or for some of them, passes, whatever its wording; a `go` given
      before the first attempt unlocks one hard reset or one push of `main` or
-     `master`;
+     `master`. The `go` is spent once that command runs, even if it fails, or
+     when the user sends another message. Until then the same command may be
+     repeated, for example after Claude Code's auto mode refuses it;
 3. (`unsupported-shell`) reject substitutions fed to inspected commands inside
    a script, after the Git rules so their more specific advice comes first;
 4. (`shell-edit`) reject in-place shell edits and file output redirects such
@@ -311,7 +315,8 @@ agent-guard: file equals copy and user sent go since the read?
 
 The copy lives at `~/.local/state/agent-guard/cold-read/<real path>`. Comparing
 the file with it catches every later edit, including shell edits the guard
-cannot see as Edit or Write calls. Each approval covers one publication. A later cold read requires
+cannot see as Edit or Write calls. Each approval covers one publication
+attempt. A later cold read requires
 a fresh `go` before publishing the description.
 
 Each read appends its outcome (`ok`, `cached`, `reader_failed`, or

@@ -12,6 +12,7 @@ module AgentHooks
     cover "AgentHooks::Guard::GitRepository.tracked_changes?"
     cover "AgentHooks::Guard::Facts.approve"
     cover "AgentHooks::Guard::Facts.covers?"
+    cover "AgentHooks::Guard::Facts.spend"
 
     def test_push_to_main_after_go_is_allowed
       with_session do |home, session|
@@ -223,7 +224,7 @@ module AgentHooks
       end
     end
 
-    def test_go_typed_before_a_dirty_hard_reset_allows_one_attempt
+    def test_go_typed_before_a_dirty_hard_reset_allows_one_reset
       with_changed_file do |backend, home|
         session = "session"
         command = "git reset --hard HEAD"
@@ -236,6 +237,7 @@ module AgentHooks
                        home: home,
                        session_id: session
                      )
+        observe(home, session, "Bash", command: command)
         assert_equal needs_go(
                        command,
                        "matches dangerous pattern 'git reset --hard'."
@@ -268,12 +270,13 @@ module AgentHooks
       end
     end
 
-    def test_go_typed_before_a_push_to_main_allows_one_attempt
+    def test_go_typed_before_a_push_to_main_allows_one_push
       with_session do |home, session|
         command = "git push origin main"
         prompt(home, session, "go")
 
         assert_equal [0, ""], call(command, home: home, session_id: session)
+        observe(home, session, "Bash", command: command)
         assert_equal needs_go(command, "pushes a protected branch."),
                      call(command, home: home, session_id: session)
       end
@@ -380,14 +383,75 @@ module AgentHooks
       end
     end
 
-    def test_go_is_spent_by_the_retried_command
-      with_session do |home, session|
-        command = "git push origin main"
-        call(command, home: home, session_id: session)
-        prompt(home, session, "go")
-        call(command, home: home, session_id: session)
+    def test_approved_push_may_be_repeated_until_it_runs
+      with_approved_push do |home, session, command|
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_is_spent_when_the_push_runs
+      with_approved_push do |home, session, command|
+        observe(home, session, "Bash", command: command)
 
         assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_go_is_spent_when_the_push_fails
+      with_approved_push do |home, session, command|
+        assert_equal [0, "", nil],
+                     observe_failure(home, session, "Bash", command: command)
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_another_command_leaves_the_approved_push_unspent
+      with_approved_push do |home, session, command|
+        observe(home, session, "Bash", command: "git status")
+        observe_failure(home, session, "Bash", command: "git fetch origin")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_another_message_withdraws_an_approved_push
+      with_approved_push do |home, session, command|
+        prompt(home, session, "wait")
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_approval_covers_only_the_approved_wording
+      with_approved_push do |home, session, _|
+        command = "git push backup main"
+
+        assert_equal needs_go(command, "pushes a protected branch."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_script_that_gained_a_branch_deletion_needs_another_go
+      with_session do |home, session|
+        script = "#{home}/release.sh"
+        File.write(script, "git push origin main\n")
+        command = "bash #{script}"
+        prompt(home, session, "go")
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+
+        File.write(
+          script,
+          "git push origin main\ngit push origin --delete old\n"
+        )
+
+        assert_equal needs_go(
+                       command,
+                       "pushes a protected branch and deletes remote branches."
+                     ),
                      call(command, home: home, session_id: session)
       end
     end
@@ -603,6 +667,16 @@ module AgentHooks
     end
 
     private
+
+    def with_approved_push
+      with_session do |home, session|
+        command = "git push origin main"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "go")
+        call(command, home: home, session_id: session)
+        yield home, session, command
+      end
+    end
 
     def with_changed_file(staged: false)
       with_repositories do |backend, home|

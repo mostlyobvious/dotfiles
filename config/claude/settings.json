@@ -64,6 +64,17 @@
         ]
       }
     ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/agent-guard"
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "hooks": [

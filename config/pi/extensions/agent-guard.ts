@@ -215,10 +215,9 @@ export default function (pi: ExtensionAPI) {
 				return;
 			}
 		}
-		if (event.isError) return;
 
 		const result = run("agent-guard", {
-			hook_event_name: "PostToolUse",
+			hook_event_name: event.isError ? "PostToolUseFailure" : "PostToolUse",
 			host: "pi",
 			session_id: sessionId,
 			tool_name: toolName,

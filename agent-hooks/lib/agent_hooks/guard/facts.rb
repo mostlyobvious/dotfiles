@@ -29,6 +29,7 @@ module AgentHooks
       def self.prompt(facts, text)
         blocked = facts.delete("blocked")
         facts["prompt"] = text
+        facts.delete("approved")
         facts.delete("unpresented") if text == "go"
         blocked
       end
@@ -98,10 +99,14 @@ module AgentHooks
         facts.fetch("unpresented", []).include?(file)
       end
 
-      def self.approve(facts, reasons, proactive:)
+      def self.approve(facts, command, reasons, proactive:)
+        approval = { "command" => command, "reasons" => reasons }
+        return true if facts["approved"] == approval
+
         pending = facts["pending_reasons"]
         if facts["prompt"] == "go" &&
              (pending ? covers?(pending, reasons) : proactive)
+          facts["approved"] = approval
           facts.delete("pending_reasons")
           facts.delete("prompt")
           return true
@@ -110,6 +115,11 @@ module AgentHooks
         facts["pending_reasons"] = reasons
         facts.delete("prompt")
         false
+      end
+
+      def self.spend(facts, command)
+        approved = facts["approved"]
+        facts.delete("approved") if approved && approved["command"] == command
       end
 
       def self.covers?(pending, reasons)

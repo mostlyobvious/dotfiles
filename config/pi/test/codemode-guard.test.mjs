@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const guard = fileURLToPath(new URL("../extensions/agent-guard.ts", import.meta.url));
 const provider = fileURLToPath(new URL("./fixtures/codemode-provider.ts", import.meta.url));
 
-function runPi(t, code, files = {}) {
+function runPi(t, code, { files = {}, prompt = "Run the test script" } = {}) {
 	const home = mkdtempSync(join(tmpdir(), "pi-codemode-"));
 	t.after(() => rmSync(home, { recursive: true, force: true }));
 	for (const [file, contents] of Object.entries(files)) writeFileSync(join(home, file), contents);
@@ -18,7 +18,7 @@ function runPi(t, code, files = {}) {
 		"--agent-dir", join(home, "agent"), "--no-session", "--no-mcp", "--no-approve",
 		"--no-extensions", "--extension", "builtin:codemode", "--extension", guard, "--extension", provider,
 		"--provider", "codemode-test", "--model", "test", "--tools", "+codemode",
-		"--mode", "json", "Run the test script",
+		"--mode", "json", prompt,
 	], {
 		cwd: home,
 		env: { ...process.env, HOME: home, PI_TEST_CODE: code },
@@ -43,11 +43,29 @@ try {
 	await tools.bash({ command: "sed -i.bak 's/before/after/' note.txt" });
 } catch {}
 return "finished script";
-`, { "note.txt": "before\n" });
+`, { files: { "note.txt": "before\n" } });
 
 	assert.equal(read("note.txt"), "before\n");
 	assert.match(output, /finished script/);
 	assert.match(output, /edits files through an in-place shell command/);
+});
+
+test("a push that failed needs another go", (t) => {
+	const { output } = runPi(t, `
+const outcomes = [];
+for (const attempt of ["first", "second"]) {
+	try {
+		const result = await tools.bash({ command: "git push origin main" });
+		outcomes.push(attempt + ": " + JSON.stringify(result));
+	} catch (error) {
+		outcomes.push(attempt + ": " + error.message);
+	}
+}
+return outcomes.join("\\n");
+`, { prompt: "go" });
+
+	assert.match(output, /first: [^]*not a git repository/);
+	assert.match(output, /second: [^]*Ask the user for exact 'go'/);
 });
 
 test("codemode can call bash but cannot switch worktrees", (t) => {

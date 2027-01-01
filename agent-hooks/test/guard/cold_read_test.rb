@@ -226,15 +226,12 @@ module AgentHooks
           merge_request(home, session)
           cold_read(home, session, description)
           prompt(home, session, "go")
-          publish = -> do
-            call(
-              "gh pr edit 42 --body-file #{description}",
-              home: home,
-              session_id: session
-            )
-          end
-          assert_equal [0, ""], publish.call
-          assert_equal 2, publish.call.first
+          command = "gh pr edit 42 --body-file #{description}"
+          assert_equal [0, ""], call(command, home: home, session_id: session)
+          observe(home, session, "Bash", command: command)
+
+          assert_equal needs_go(command, "publishes an MR or PR."),
+                       call(command, home: home, session_id: session)
         end
       end
     end

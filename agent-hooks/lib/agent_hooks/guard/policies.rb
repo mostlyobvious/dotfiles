@@ -200,7 +200,14 @@ module AgentHooks
 
         reasons = approvals.map(&:reason)
         proactive = approvals.one? && approvals.first.proactive
-        return if Facts.approve(context.facts, reasons, proactive: proactive)
+        if Facts.approve(
+             context.facts,
+             context.command,
+             reasons,
+             proactive: proactive
+           )
+          return
+        end
 
         Decision.new(
           status: 2,
