@@ -10,6 +10,7 @@ module AgentHooks
       "If the pushed branch has an open MR, compare its description with the new diff and propose an update when they disagree (merge-request skill)."
     CHANGE_WRITING_LOADED =
       "The change-writing skill below loads with this skill and counts as invoked; apply it. Base directory for this skill: "
+    BACKGROUND_MESSAGE = /\A<(?:task-notification|agent-message)\b/
 
     def self.run(event, home, lint: nil)
       session = event["session_id"]
@@ -22,6 +23,8 @@ module AgentHooks
         [0, "", nil]
       when "UserPromptSubmit"
         prompt = event.fetch("prompt")
+        return 0, "", nil if BACKGROUND_MESSAGE.match?(prompt)
+
         if Facts.update(home, session) { |facts| Facts.prompt(facts, prompt) }
           log(home, { "session" => session, "reply" => prompt })
         end
@@ -134,6 +137,6 @@ module AgentHooks
                          :reminder,
                          :change_writing_skill,
                          :reminder_output
-    private_constant :MR_REMINDER, :CHANGE_WRITING_LOADED
+    private_constant :MR_REMINDER, :CHANGE_WRITING_LOADED, :BACKGROUND_MESSAGE
   end
 end

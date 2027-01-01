@@ -87,6 +87,17 @@ module AgentHooks
       end
     end
 
+    def test_a_task_notification_is_not_recorded_as_the_reply
+      with_session do |home, session|
+        call("git push --force", home: home, session_id: session)
+        prompt(home, session, "<task-notification>\n<task-id>b7</task-id>")
+        prompt(home, session, "use a lease")
+
+        assert_equal [nil, "use a lease"],
+                     blocks(home).map { |record| record["reply"] }
+      end
+    end
+
     def test_a_message_without_a_block_records_nothing
       with_session do |home, session|
         prompt(home, session, "push the branch")

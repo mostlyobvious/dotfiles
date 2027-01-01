@@ -426,6 +426,19 @@ module AgentHooks
       end
     end
 
+    {
+      "task notification" => "<task-notification>\n<task-id>b7</task-id>",
+      "agent message" => "<agent-message from=\"b7\">\nDone"
+    }.each do |name, text|
+      define_method("test_#{name.tr(" ", "_")}_keeps_an_approved_push") do
+        with_approved_push do |home, session, command|
+          assert_equal [0, "", nil], prompt(home, session, text)
+
+          assert_equal [0, ""], call(command, home: home, session_id: session)
+        end
+      end
+    end
+
     def test_approval_covers_only_the_approved_wording
       with_approved_push do |home, session, _|
         command = "git push backup main"

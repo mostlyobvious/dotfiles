@@ -131,8 +131,9 @@ run `cat ~/.agents/skills/change-writing/SKILL.md` again.
    change-writing, so agents skip a separate Skill call that they often
    forgot before a commit.
 3. Prompt, post-tool, post-tool-failure, post-compact and session-end events
-   update the session's facts. A failure only spends the `go` of the command
-   that failed. pi sends post-compact after compaction summarizes earlier skill
+   update the session's facts. Claude Code also submits task notifications and
+   agent messages as prompts; the guard ignores them. A failure only spends the
+   `go` of the command that failed. pi sends post-compact after compaction summarizes earlier skill
    reads, so the skills must be read again; Claude Code re-attaches invoked
    skills after compaction and sends no such event.
 
