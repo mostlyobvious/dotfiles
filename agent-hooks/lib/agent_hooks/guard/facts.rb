@@ -67,7 +67,7 @@ module AgentHooks
             if command.argv in ["mr-cold-read", file, *]
               paths =
                 directories(command, event).map do |directory|
-                  File.expand_path(file, directory)
+                  real_path(File.expand_path(file, directory))
                 end
               facts["unpresented"] = facts.fetch("unpresented", []) | paths
             elsif command.starts_services?
@@ -102,7 +102,11 @@ module AgentHooks
       end
 
       def self.unpresented?(facts, file)
-        facts.fetch("unpresented", []).include?(file)
+        facts.fetch("unpresented", []).include?(real_path(file))
+      end
+
+      def self.real_path(path)
+        File.exist?(path) ? File.realpath(path) : path
       end
 
       def self.approve(facts, command, reasons, proactive:)
@@ -153,7 +157,7 @@ module AgentHooks
         end
       end
 
-      private_class_method :directories, :checkout, :covers?
+      private_class_method :directories, :checkout, :real_path, :covers?
       private_constant :DESCRIPTION
     end
     private_constant :Facts

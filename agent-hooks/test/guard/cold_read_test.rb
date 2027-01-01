@@ -7,6 +7,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies.description_files"
     cover "AgentHooks::Guard::Facts.observe"
     cover "AgentHooks::Guard::Facts.unpresented?"
+    cover "AgentHooks::Guard::Facts.real_path"
     cover "AgentHooks::Guard::Facts.prompt"
     cover "AgentHooks::Guard.run"
 
@@ -198,6 +199,33 @@ module AgentHooks
     def test_a_reply_before_the_read_does_not_cover_it
       published_after(%w[skill reply read]) do |result, description|
         assert_equal unpresented_blocked(description), result
+      end
+    end
+
+    {
+      "a_linked_path_counts_for_the_real_one" => %w[linked real],
+      "the_real_path_counts_for_a_linked_one" => %w[real linked]
+    }.each do |name, (read, published)|
+      define_method("test_an_unanswered_read_through_#{name}") do
+        with_description do |description|
+          with_session do |home, session|
+            File.symlink(File.dirname(description), "#{home}/linked")
+            paths = {
+              "real" => description,
+              "linked" => "#{home}/linked/mr-description.md"
+            }
+            change_writing(home, session)
+            merge_request(home, session)
+            cold_read(home, session, paths.fetch(read))
+
+            assert_equal unpresented_blocked(paths.fetch(published)),
+                         call(
+                           "mr-describe 42 #{paths.fetch(published)}",
+                           home: home,
+                           session_id: session
+                         )
+          end
+        end
       end
     end
 
