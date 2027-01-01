@@ -30,8 +30,11 @@ module AgentHooks
       def self.prompt(facts, text)
         blocked = facts.delete("blocked")
         facts["prompt"] = text
-        facts.delete("approved")
-        facts.delete("unpresented") if text == "go"
+        approved = facts.delete("approved")
+        if text == "go"
+          facts.delete("unpresented")
+          facts["pending_reasons"] = approved["reasons"] if approved
+        end
         blocked
       end
 

@@ -371,6 +371,7 @@ module AgentHooks
         call("git push origin main", home: home, session_id: session)
         prompt(home, session, "go")
         call("git push origin main", home: home, session_id: session)
+        observe(home, session, "Bash", command: "git push origin main")
         prompt(home, session, "go")
 
         assert_equal [0, ""],
@@ -412,6 +413,18 @@ module AgentHooks
       with_approved_push do |home, session, command|
         observe(home, session, "Bash", command: "git status")
         observe_failure(home, session, "Bash", command: "git fetch origin")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_a_second_go_renews_an_approved_deletion_that_never_ran
+      with_session do |home, session|
+        command = "git push origin --delete feature"
+        2.times do
+          call(command, home: home, session_id: session)
+          prompt(home, session, "go")
+        end
 
         assert_equal [0, ""], call(command, home: home, session_id: session)
       end
