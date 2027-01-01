@@ -30,7 +30,8 @@ triggers:
 
 ## Outputs (Fixed Order)
 
-1. Mutation results (alive count, coverage percentage).
+1. Mutation results (alive count, coverage percentage), taken from a run
+   without `--fail-fast`, which stops at the first alive mutation.
 2. Action for each alive mutation.
 
 ## Reading Output
