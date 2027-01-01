@@ -501,6 +501,35 @@ module AgentHooks
       end
     end
 
+    def test_go_after_a_refusal_does_not_allow_the_refused_deletion
+      with_session do |home, session|
+        command = "git push origin --delete feature"
+        call(command, home: home, session_id: session)
+        prompt(home, session, "no, keep it")
+        prompt(home, session, "go")
+
+        assert_equal needs_go(command, "deletes remote branches."),
+                     call(command, home: home, session_id: session)
+      end
+    end
+
+    def test_refused_push_leaves_a_later_early_go_for_a_reset
+      with_changed_file do |backend, home|
+        session = "session"
+        call("git push origin main", home: home, session_id: session)
+        prompt(home, session, "never mind")
+        prompt(home, session, "go")
+
+        assert_equal [0, ""],
+                     call(
+                       "git reset --hard HEAD~1",
+                       cwd: backend,
+                       home: home,
+                       session_id: session
+                     )
+      end
+    end
+
     def test_go_without_a_session_is_not_remembered
       Dir.mktmpdir do |home|
         command = "git push origin main"

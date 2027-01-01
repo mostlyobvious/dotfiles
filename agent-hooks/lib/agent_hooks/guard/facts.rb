@@ -34,6 +34,8 @@ module AgentHooks
         if text == "go"
           facts.delete("unpresented")
           facts["pending_reasons"] = approved["reasons"] if approved
+        else
+          facts.delete("pending_reasons")
         end
         blocked
       end
