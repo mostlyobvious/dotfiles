@@ -90,9 +90,16 @@ module AgentHooks
 
       def plan(entries)
         if @mode == :prune
-          entries.each_slice(8) do |batch|
-            batch.map { |entry| Thread.new { review(entry) } }.each(&:value)
-          end
+          entries
+            .reject(&:reason)
+            .each_slice(8) do |batch|
+              MergeRequest.lookup(batch, @env)
+              batch.each do |entry|
+                entry.reason = entry.state unless %w[merged closed].include?(
+                  entry.state
+                )
+              end
+            end
         end
         state = StateFile.read(@env)
         entries.each { |entry| entry.reason ||= protection(entry, state) }
@@ -129,15 +136,6 @@ module AgentHooks
           entry.reason = "detached" if @mode == :prune
         end
         entry
-      end
-
-      def review(entry)
-        return if entry.reason
-        entry.number, entry.state =
-          MergeRequest.lookup(entry.main, entry.branch, @env)
-        entry.reason = entry.state unless %w[merged closed].include?(
-          entry.state
-        )
       end
 
       def protection(entry, state)

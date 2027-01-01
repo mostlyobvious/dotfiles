@@ -61,6 +61,22 @@ class CleanupTest < Minitest::Test
     refute File.exist?("#{@state}/agent-worktree/state.json")
   end
 
+  def test_preview_reports_every_branch_when_reviews_overlap
+    branches = %w[feature cart search users docs billing]
+    branches
+      .drop(1)
+      .each do |branch|
+        path = "#{@home}/Code/worktrees/backend/#{branch}"
+        git("-C", @main, "worktree", "add", "-b", branch, path)
+      end
+
+    result = run_cli("prune", "--dry-run")
+    assert_equal 0, result[:status], result[:stderr]
+    rows = result[:stdout].lines.drop(1).map { |line| line.split("\t") }
+    assert_equal branches.sort, rows.map { |row| row[2] }
+    assert_equal ["merged"], rows.map { |row| row[5] }.uniq
+  end
+
   def test_open_review_takes_precedence_over_a_merged_review
     @extra["OPEN_REVIEWS"] = '[{"number":43,"state":"OPEN"}]'
     result = run_cli("prune")
