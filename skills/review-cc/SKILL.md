@@ -19,6 +19,7 @@ Use the caller's scope. For a local review, inspect the current files directly. 
 ## Consistency
 
 - Naming, layout, and idiom match the surrounding code.
+- Flag additions that an existing mechanism, deletion, or simplification could replace, and name the replacement.
 
 ## Rules
 
@@ -27,6 +28,8 @@ Use the caller's scope. For a local review, inspect the current files directly. 
 - Quote the rule word for word in each rule finding.
 
 ## Report
+
+Unless the caller checks findings separately, confirm each one by tracing the code or running a focused test, and drop the rest.
 
 List findings by severity with `file:line`, and classify them only for a branch review:
 

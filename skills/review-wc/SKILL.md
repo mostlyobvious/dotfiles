@@ -19,10 +19,10 @@ Check this before cohesion, and report its findings first.
 
 ## Cohesion
 
-- Each commit is one logical change that builds and passes on its own. Flag additions that an existing mechanism, deletion, or simplification could replace.
+- Each commit is one logical change that builds and passes on its own.
 - Commits are ordered so each one reads as a step from the previous; decisions reversed later in the branch are squashed away.
 - The MR serves one goal, with each concern in its own commits; apply the split test from `../merge-request/SKILL.md`.
 
 ## Report
 
-List findings by severity. Propose the new commit series as a list of subjects, naming for each the current commits it takes in and any message to reword. Apply changes only when asked.
+Unless the caller checks findings separately, confirm each one against the description, commits or diff it cites, and drop the rest. List findings by severity. Propose the new commit series as a list of subjects, naming for each the current commits it takes in and any message to reword. Apply changes only when asked.
