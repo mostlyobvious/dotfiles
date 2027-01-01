@@ -501,13 +501,17 @@ containing its latest commit would also be removed.
 
 | Fish | agent-worktree command | Result |
 | --- | --- | --- |
-| `wtp` | `prune` | Removes clean worktrees with a merged or closed review when another local branch outside the selection preserves the commit. |
+| `wtp` | `prune` | Removes clean worktrees and their branches after a merged or closed review when another local branch outside the selection preserves the commit. |
 | `wtd backend/fix` | `remove backend/fix` | Removes a clean worktree. Git keeps the branch if `git branch -d` refuses it. |
 | `wtf backend/fix` | `remove --force backend/fix` | Discards uncommitted changes and deletes even an unmerged branch. |
 
+A clean worktree has no modified or untracked files. Ignored files don't
+count, and removal deletes them: copy a local `.env` out first if you need it.
+
 Omit the path with `wtd` or `wtf` to choose in fzf. All modes keep the
-default branch and worktrees with service owners. A failed service stop
-leaves the worktree and branch in place.
+default branch and worktrees with service owners. An active session that owns
+no services does not protect its worktree. A failed service stop leaves the
+worktree and branch in place.
 
 A bare `prune` covers all managed worktrees. To limit cleanup to reviewed
 commits, pass the selected names and full commit IDs from the preview together
