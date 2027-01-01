@@ -20,7 +20,7 @@ List every eligible finding as a bullet `id · severity · review · title — f
 When the workflow tools are available, ask which findings to fix with `AskUserQuestion`:
 
 - First question, single choice: `Fix all (N)`, `Pick findings`, `Skip this round`, `Stop`. The list above already shows the findings, so the question text is only `Which <round> findings should I fix?`.
-- For `Pick findings`, ask multiSelect questions of up to 4 findings each, at most 4 questions per call, ordered by severity; repeat calls until every finding was offered. Option label: `F3 · title`; description: the problem sentence.
+- For `Pick findings`, ask multiSelect questions of up to 4 findings each, at most 4 questions per call, ordered by severity; repeat calls until every finding was offered. Each question needs two options, so pair a lone finding with `None`. Option label: `F3 · title`; description: the problem sentence.
 - Text the user types under "Other" is direction for the fixes: pass it as `note`. A finding the user disputes there is dropped.
 
 ## Fix
