@@ -59,6 +59,8 @@ Create a single switcher component on the route:
 
 ```tsx
 // pseudo-code, adapt to the project's framework
+if (process.env.NODE_ENV === 'production') return <CurrentPage {...data} />;
+
 const variant = searchParams.get('variant') ?? 'A';
 return (
   <>
@@ -69,6 +71,8 @@ return (
   </>
 );
 ```
+
+The production check keeps a stray prototype merge away from users: sub-shape A renders the page as it was, and sub-shape B, which has no current page, returns the project's not-found response.
 
 For sub-shape A (existing page): keep all the existing data fetching above the switcher; only the rendered subtree changes per variant.
 
@@ -87,7 +91,6 @@ Behaviour:
 - Clicking an arrow updates the URL search param (use the framework's router, e.g. `router.replace` on Next, `navigate` on React Router, etc) so the variant is shareable and reload-stable.
 - Keyboard: `←` and `→` arrow keys also cycle. Don't intercept arrow keys when an `<input>`, `<textarea>`, or `[contenteditable]` is focused.
 - Visually distinct from the page (e.g. high-contrast pill, subtle shadow) so it's obviously not part of the design being evaluated.
-- Hidden in production builds: gate on `process.env.NODE_ENV !== 'production'` or an equivalent check, so a stray prototype merge can't ship the bar to users.
 
 Put the switcher in a single shared component so both sub-shapes can reuse it. Locate it wherever shared UI lives in the project.
 
