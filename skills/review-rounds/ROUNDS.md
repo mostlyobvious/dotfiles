@@ -2,7 +2,7 @@
 
 A leading `low`, `medium`, `high`, `xhigh` or `max` in the arguments sets the agents' reasoning effort: pass it as `effort` in both workflows' `args`. Without one, leave `effort` out.
 
-Run the following round first with `reviews: ["design"]`, then with `reviews: ["cc", "tests"]` on the result. Finish the chosen fixes before starting the next round. Stop ends the entire review, including any publication steps.
+Run the following round first with `reviews: ["design"]`, then with `reviews: ["correctness", "tests"]` on the result. Finish the chosen fixes before starting the next round. Stop ends the entire review, including any publication steps.
 
 ## Find
 
@@ -34,6 +34,6 @@ Run `review-fix` with `args: { findings, note, effort }`, adding `local: true` o
 When `review-find` or `review-fix` is unavailable, skip the workflow calls and follow the same rounds and selection rules in this session:
 
 - The session's own reasoning effort applies. When the arguments name a level, tell the user it has no effect here.
-- For design, follow [Architecture and domain review](../codebase-design/SKILL.md#architecture-and-domain-review). Apply `review-cc` for correctness and consistency, and the `test-design` review procedure for tests. Verify each finding against the code or a focused test. Leave full checks and mutation testing to the final step. Only in branch mode, compare with the merge base of `base` and `HEAD` to mark findings `introduced` or `pre_existing`.
+- For design, follow [Architecture and domain review](../codebase-design/SKILL.md#architecture-and-domain-review). Apply `review-correctness` for correctness and consistency, and the `test-design` review procedure for tests. Verify each finding against the code or a focused test. Leave full checks and mutation testing to the final step. Only in branch mode, compare with the merge base of `base` and `HEAD` to mark findings `introduced` or `pre_existing`.
 - Ask in plain text, offering all, a list of IDs, skip or stop. Wait for the reply.
 - Choose the checkout as in Fix above, then fix chosen findings in order. Verify each with focused tests and commit it separately using the commit skill. Preserve existing edits and staged changes. If a local fix cannot be committed in isolation, leave it uncommitted and report why. Report blocked fixes and findings already resolved by earlier fixes.

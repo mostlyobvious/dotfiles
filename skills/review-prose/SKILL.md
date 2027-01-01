@@ -1,10 +1,10 @@
 ---
-name: review-cw
+name: review-prose
 description: Review prose with change-writing and a fresh reader, without editing it.
 disable-model-invocation: true
 ---
 
-# Review content
+# Review prose
 
 1. Set the scope by [SCOPE.md](../review-rounds/SCOPE.md). In named paths, documents or the whole project, review all prose; in changes, review the prose they add or modify. If the scope has no prose, report the scope you checked and stop.
 2. Read [change-writing](../change-writing/SKILL.md). Run its linter on the complete text of each in-scope document. For a commit comparison, read each document from the ending commit (for example, `git show <end>:<path>`). Extract prose embedded in code or configuration without rewriting it. For an MR description, use a temporary `mr-description.md` so Vale applies the description limits. Keep lint alerts separate from findings about meaning or behaviour.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
 const AsyncFunction = (async () => {}).constructor
@@ -28,22 +28,22 @@ test('a whole-project review needs no branch history, even when checking finding
 })
 
 test('the branch round checks code and tests against the target and retains earlier problems as follow-ups', async () => {
-  const args = { reviews: ['cc', 'tests'], base: 'origin/main', scope: 'billing', intent: 'Allow refunds' }
+  const args = { reviews: ['correctness', 'tests'], base: 'origin/main', scope: 'billing', intent: 'Allow refunds' }
   const result = await workflow('find', args, (prompt, { label, schema }) => {
     assert.match(prompt, /origin\/main, limited to billing/)
     assert.match(prompt, /Allow refunds/)
     assert.ok(schema.properties.findings.items.required.includes('origin'))
-    const origin = label.endsWith(':cc') ? 'introduced' : 'pre_existing'
+    const origin = label.endsWith(':correctness') ? 'introduced' : 'pre_existing'
     return { findings: [{ severity: 'high', origin }] }
   })
   assert.deepEqual(result.findings.map(f => [f.review, f.origin]), [
-    ['cc', 'introduced'], ['tests', 'pre_existing'],
+    ['correctness', 'introduced'], ['tests', 'pre_existing'],
   ])
 })
 
 test('a problem fixed on the target after the branch forked still counts as pre-existing', async () => {
   const origins = []
-  await workflow('find', { reviews: ['cc'], base: 'origin/main' }, prompt => {
+  await workflow('find', { reviews: ['correctness'], base: 'origin/main' }, prompt => {
     origins.push(prompt.match(/git merge-base origin\/main HEAD/)?.[0])
     return { findings: [{ severity: 'high', origin: 'pre_existing' }] }
   })
@@ -51,7 +51,7 @@ test('a problem fixed on the target after the branch forked still counts as pre-
 })
 
 test('reviewers and checkers can quote rules of any length verbatim', async () => {
-  await workflow('find', { reviews: ['cc'], local: true, scope: 'billing' }, (_, { schema }) => {
+  await workflow('find', { reviews: ['correctness'], local: true, scope: 'billing' }, (_, { schema }) => {
     const rule = schema.properties.findings.items.properties.rule
     assert.equal(rule.maxLength, undefined)
     return { findings: [{ severity: 'medium' }] }
@@ -59,17 +59,28 @@ test('reviewers and checkers can quote rules of any length verbatim', async () =
 })
 
 test('a missing correctness review leaves the test findings available', async () => {
-  const args = { reviews: ['cc', 'tests'], local: true, scope: 'billing' }
+  const args = { reviews: ['correctness', 'tests'], local: true, scope: 'billing' }
   const result = await workflow('find', args, (_, { label }) => {
-    if (label === 'review:cc') return null
+    if (label === 'review:correctness') return null
     return { findings: [{ severity: 'high', title: 'Refund amount hidden in setup' }] }
   })
-  assert.deepEqual(result.failed, ['cc'])
+  assert.deepEqual(result.failed, ['correctness'])
   assert.deepEqual(result.findings.map(f => f.title), ['Refund amount hidden in setup'])
 })
 
+test('each review reads a skill this repository provides', async () => {
+  const skills = []
+  const args = { reviews: ['design', 'correctness', 'tests'], local: true, scope: 'billing' }
+  await workflow('find', args, prompt => {
+    skills.push(prompt.match(/~\/\.claude\/(skills\/\S+\/SKILL\.md)/)[1])
+    return { findings: [] }
+  })
+  assert.equal(skills.length, 3)
+  assert.deepEqual(skills.filter(path => !existsSync(new URL(`../../${path}`, import.meta.url))), [])
+})
+
 test('a path filter alone cannot turn a branch review into a local review', async () => {
-  await assert.rejects(workflow('find', { reviews: ['cc'], scope: 'billing' }), /requires a base/)
+  await assert.rejects(workflow('find', { reviews: ['correctness'], scope: 'billing' }), /requires a base/)
 })
 
 for (const { name, local, status } of [

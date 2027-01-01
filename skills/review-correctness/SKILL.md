@@ -1,5 +1,5 @@
 ---
-name: review-cc
+name: review-correctness
 description: Review code for correctness and consistency. Use when asked to review code "C C", for correctness, for consistency, or whether the code does what it claims.
 context: fork
 effort: high
@@ -7,7 +7,7 @@ effort: high
 
 # Review: Correctness, Consistency
 
-Use the caller's scope, or set it by [SCOPE.md](../review-rounds/SCOPE.md). For a local review, inspect the current files directly. For a branch review, read the diff against the target, the commits and any request description. Leave the wording of messages and the commit structure to review-wc.
+Use the caller's scope, or set it by [SCOPE.md](../review-rounds/SCOPE.md). For a local review, inspect the current files directly. For a branch review, read the diff against the target, the commits and any request description. Leave the wording of messages and the commit structure to review-commits.
 
 ## Correctness
 
@@ -24,7 +24,7 @@ Use the caller's scope, or set it by [SCOPE.md](../review-rounds/SCOPE.md). For 
 ## Rules
 
 - Read the user and project instructions in force for the current session and files in scope. Honour exclusions they state.
-- Check the code in scope against applicable rules: comments, config defaults, dead code, dependency scope, files outside the change's purpose, and the repository's own conventions. Leave test style to test-design and commit structure to review-wc.
+- Check the code in scope against applicable rules: comments, config defaults, dead code, dependency scope, files outside the change's purpose, and the repository's own conventions. Leave test style to test-design and commit structure to review-commits.
 - Quote the rule word for word in each rule finding.
 
 ## Report

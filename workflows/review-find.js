@@ -1,7 +1,7 @@
 export const meta = {
   name: 'review-find',
   description: 'Run the named code reviews in scope, then keep only findings backed by evidence',
-  whenToUse: 'Rounds of the review-rounds skill: local mode requires local: true and scope, branch mode requires base; args: { reviews: ["design"] or ["cc", "tests"], local, base, scope, intent, effort }',
+  whenToUse: 'Rounds of the review-rounds skill: local mode requires local: true and scope, branch mode requires base; args: { reviews: ["design"] or ["correctness", "tests"], local, base, scope, intent, effort }',
   phases: [
     { title: 'Review', detail: 'one agent per review skill' },
     { title: 'Check', detail: 'one skeptic per review drops unbacked findings' },
@@ -10,11 +10,11 @@ export const meta = {
 
 const REVIEWS = [
   { key: 'design', skill: 'codebase-design', focus: 'the Architecture and domain review section, including its linked domain-modeling skill' },
-  { key: 'cc', skill: 'review-cc', focus: 'correctness, consistency and needless additions', effort: 'high' },
+  { key: 'correctness', skill: 'review-correctness', focus: 'correctness, consistency and needless additions', effort: 'high' },
   { key: 'tests', skill: 'test-design', focus: 'design of the tests in scope' },
 ].filter(review => (args?.reviews ?? []).includes(review.key))
 
-if (REVIEWS.length === 0) throw new Error('args.reviews names none of: design, cc, tests')
+if (REVIEWS.length === 0) throw new Error('args.reviews names none of: design, correctness, tests')
 
 const local = args.local === true
 const base = local ? null : args.base

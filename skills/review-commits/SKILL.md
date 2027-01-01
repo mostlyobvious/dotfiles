@@ -1,5 +1,5 @@
 ---
-name: review-wc
+name: review-commits
 description: Review a branch's why and cohesion, meaning its MR description and whether its commits make logical units. Use when asked to review "W C", the MR description, commit structure, or whether commits make logical units.
 context: fork
 effort: high
@@ -7,7 +7,7 @@ effort: high
 
 # Review: Why, Cohesion
 
-Review the branch as a change: the MR description and each commit against the final diff. Leave the code itself to review-cc.
+Review the branch as a change: the MR description and each commit against the final diff. Leave the code itself to review-correctness.
 
 Use the caller's base, or set the scope by [SCOPE.md](../review-rounds/SCOPE.md). Skip its local changes case, and name any local changes the review left out.
 
