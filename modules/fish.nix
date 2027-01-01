@@ -12,6 +12,23 @@ in
     enable = true;
     shellAliases.less = "less -R";
 
+    functions.commit = ''
+      set -l changes (git status --porcelain --untracked-files=no); or return
+      if not set -q changes[1]
+          echo "Nothing to commit; stage new files first." >&2
+          return 1
+      end
+
+      set -l before (git rev-parse --verify --quiet HEAD)
+      pi --print --no-session -- "Create one local commit in this checkout. Use the commit and change-writing skills. If the index has staged changes, commit only those. Otherwise stage tracked changes only if they form one coherent commit; leave untracked files alone. Inspect the diff and recent history to explain the change without guessing at intent. Do not edit project files, amend or push. If the changes do not form one commit, leave them as they are and explain why. Report the resulting hash and subject."; or return
+
+      set -l after (git rev-parse --verify --quiet HEAD); or return
+      if test "$before" = "$after"
+          echo "No commit created." >&2
+          return 1
+      end
+    '';
+
     functions.no_sleep_more_science = ''
       caffeinate -dimsu -t 3600
     '';
