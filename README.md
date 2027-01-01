@@ -65,8 +65,9 @@ Each rebuild sets `approvals_reviewer` to `auto_review` in
 `~/.codex/config.toml` and removes the redundant `on-request` approval
 setting. It replaces `auto_review.policy`
 with the [pinned OpenAI policy](packages/codex-reviewer.nix) followed by
-[the Git and publishing rules](config/codex/review-policy.md). Other
-settings and hooks stay in place. The reviewer sees only actions that
+[the Git and publishing rules](config/codex/review-policy.md), and sets
+the status line and the telemetry exporters. Other settings and hooks
+stay in place. The reviewer sees only actions that
 require approval. Managed policy takes precedence.
 
 Review the project Stop hook in `/hooks` too. Claude Code, Pi and Codex

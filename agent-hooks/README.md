@@ -197,8 +197,9 @@ reason the command needs it. The name in parentheses is the one recorded in
      branch switching inside a linked worktree (`git checkout <ref> -- <paths>`
      still restores files, and `--ours` or `--theirs` still resolves a
      conflict), commits with `--no-verify` or `-n`, and force pushes;
-   - require approval to delete remote branches, to push `main` or `master`,
-     and to discard work: a hard reset, `git checkout .`, `git restore .`
+   - require approval to delete remote branches, to push `main` or `master`
+     (the `chattermill` repository pushes `main` without it), and to
+     discard work: a hard reset, `git checkout .`, `git restore .`
      (also as `./` or `:/`), or a forced `git checkout` or `git switch`
      needs it only when Git reports tracked index or worktree changes, `git
      restore --staged .` without `--worktree` only unstages and needs none,
@@ -275,7 +276,9 @@ reason the command needs it. The name in parentheses is the one recorded in
    `git -C <repository> worktree add ~/Code/worktrees/<repository>/<name>` and
    entered with `cd`; under Claude Code and Codex, reject Git aimed at the main
    checkout from one of its linked worktrees, and name `git fetch origin` plus
-   `git show origin/<branch>:<path>` as the replacement.
+   `git show origin/<branch>:<path>` as the replacement; reject
+   `git worktree remove` while `agent-worktree` still records devenv
+   services for that worktree.
 
 The Python environment policy covers `uv`, Python interpreters, pytest, Ruff,
 Pyright, and mutmut. It leaves `uv tool`, `uvx`, and Python commands outside a
