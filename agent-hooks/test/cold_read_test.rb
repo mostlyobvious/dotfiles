@@ -110,6 +110,54 @@ module AgentHooks
       end
     end
 
+    def test_a_review_without_findings_counts
+      report =
+        REPORT.merge(
+          "cut" => [],
+          "shape" => [],
+          "kept" => 1,
+          "total" => 1,
+          "comparison_required" => false
+        )
+
+      read(response(report)) do |result, home, description|
+        assert_equal 0, result.first
+        assert ColdRead.read?(home, description)
+      end
+    end
+
+    def test_a_reader_that_did_not_review_the_description_does_not_count
+      report =
+        REPORT.merge(
+          "cut" => [],
+          "shape" => [],
+          "kept" => 0,
+          "total" => 0,
+          "comparison_required" => false,
+          "problem" => "Not reviewed: no description was supplied.",
+          "change" => "Unknown until the description is sent."
+        )
+
+      read(response(report)) do |result, home, description|
+        assert_equal unusable, result
+        refute ColdRead.read?(home, description)
+      end
+    end
+
+    def test_a_report_saved_before_skipped_reviews_were_rejected_does_not_count
+      Dir.mktmpdir do |directory|
+        home = File.realpath(directory)
+        description = "#{home}/mr-description.md"
+        legacy = "#{home}/.local/state/agent-guard/cold-read#{description}"
+        FileUtils.mkdir_p(File.dirname(legacy))
+        File.write(description, DESCRIPTION)
+        FileUtils.cp(description, legacy)
+        File.write("#{legacy}.report", "old-signature\nKEEP 0 of 0 sentences\n")
+
+        refute ColdRead.read?(home, description)
+      end
+    end
+
     def test_editing_the_description_after_the_read_needs_another_read
       read(response(REPORT)) do |_, home, description|
         File.write(description, "The importer stops at bad rows.\n")

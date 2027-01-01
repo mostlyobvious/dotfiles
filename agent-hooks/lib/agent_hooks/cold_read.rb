@@ -29,7 +29,7 @@ module AgentHooks
 
       shape: explanations that make you mentally simulate values, calculations, paths, states, or before/after behaviour. Name the worked example, table, or diagram that would make each passage understandable in one pass. Do not ask for a visual when one input and output are already obvious.
 
-      kept and total: how many sentences you would keep, out of how many.
+      kept and total: how many sentences you would keep, out of how many. Set total to 0 only if you did not review the description. A reviewed description has a positive total even when there are no findings.
 
       comparison_required: whether the description compares behaviour before and after the change. When it does, fill replay with one concrete input, its result before, its result after, and the cause, leaving empty each part the description does not establish. When it does not, leave replay fields empty.
 
@@ -267,7 +267,7 @@ module AgentHooks
     end
 
     def self.copy(home, file)
-      "#{home}/.local/state/agent-guard/cold-read#{File.realpath(file)}"
+      "#{home}/.local/state/agent-guard/cold-read-v2#{File.realpath(file)}"
     end
 
     def self.parse(output, reader)
@@ -285,6 +285,7 @@ module AgentHooks
       report.instance_of?(Hash) &&
         LISTS.all? { |name| findings?(report[name]) } &&
         FIELDS.all? { |name, type| report[name].instance_of?(type) } &&
+        report["total"] > 0 &&
         [true, false].include?(report["comparison_required"]) &&
         texts?(report["replay"], REPLAY)
     end

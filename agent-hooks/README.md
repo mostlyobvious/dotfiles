@@ -291,7 +291,8 @@ session. Changing the reader, model, prompt or schema requires a new
 report even for unchanged text. The model reports what to
 cut, what points at the author's work, what it could not follow, and prose it
 had to simulate, then replays one concrete input through the old and new
-behaviour. The report must match a JSON schema; findings never block.
+behaviour. The report must match a JSON schema and count at least one
+sentence as reviewed. A report with no findings still counts as a read.
 
 ```text
 mr-cold-read mr-description.md
@@ -314,11 +315,11 @@ agent-guard: file equals copy and user sent go since the read?
         └── no ───► block
 ```
 
-The copy lives at `~/.local/state/agent-guard/cold-read/<real path>`. Comparing
-the file with it catches every later edit, including shell edits the guard
-cannot see as Edit or Write calls. Each approval covers one publication
-attempt. A later cold read requires
-a fresh `go` before publishing the description.
+The copy lives at `~/.local/state/agent-guard/cold-read-v2/<real path>`.
+Descriptions saved under the old path need a new read. Comparing the file
+with its copy catches later edits, including shell edits the guard cannot
+see as Edit or Write calls. Each approval covers one publication attempt.
+A later cold read requires a fresh `go` before publishing.
 
 Each read appends its outcome (`ok`, `cached`, `reader_failed`, or
 `invalid_report`), duration, session, and finding counts, but no quoted text, to
