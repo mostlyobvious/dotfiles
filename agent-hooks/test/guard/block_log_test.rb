@@ -14,7 +14,7 @@ module AgentHooks
     cover "AgentHooks::Guard::Policies.approval_decision"
     cover "AgentHooks::Guard::Policies::Git.push_decision"
     cover "AgentHooks::Guard::Policies::Git.discard_decision"
-    cover "AgentHooks::Guard::Policies::ColdRead.call"
+    cover "AgentHooks::Guard::Policies::ColdRead*"
 
     def test_a_block_records_its_policy_input_and_reason
       with_session do |home, session|

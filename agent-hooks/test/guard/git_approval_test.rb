@@ -411,6 +411,14 @@ module AgentHooks
       end
     end
 
+    def test_a_failed_edit_leaves_the_approved_push_unspent
+      with_approved_push do |home, session, command|
+        observe_failure(home, session, "Edit", file_path: "/tmp/notes.txt")
+
+        assert_equal [0, ""], call(command, home: home, session_id: session)
+      end
+    end
+
     def test_another_command_leaves_the_approved_push_unspent
       with_approved_push do |home, session, command|
         observe(home, session, "Bash", command: "git status")
