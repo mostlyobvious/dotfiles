@@ -143,10 +143,18 @@ let
     - Use `--force-with-lease` without asking only after an amend or rebase in the current task, on the current feature branch. Ask before any other force push. Never use plain `--force`.
     - Before proposing a split or merge order across repositories, check the other repository for an existing draft first.
     - After pushing a repository pinned by `~/Code/dotfiles/devenv.lock`, run `devenv update <input>` in `~/Code/dotfiles` and commit the lockfile before completing the task.
-    - When starting work in a repository without `devenv.nix`, create the smallest `devenv.nix` that supports the current problem before changing application code. Add tools and services only when the current problem requires them.
-    - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `${agent.startServices}` from that worktree's repository root so logs, state, and process-compose control stay isolated. ${agent.services}
-    - Run a worktree's app commands through `devenv shell --` from that worktree, so they connect to its own services rather than ones named in the inherited environment.
     - ${agent.git} For the latest default branch, run `git fetch origin` there and read with `git show origin/<branch>:<path>` or `git ls-tree origin/<branch>`; leave the main checkout unpulled.
+
+    ## Each project has its own devenv.nix
+
+    - Use the project's root `devenv.nix`. If the file is absent, create it in the task worktree before changing application code. Start with the tools and services the task requires, using the project's manifests and lockfiles to pick versions and commands.
+    - Set `reload: false` in a new `devenv.yaml`. Keep packages, language options and services in `devenv.nix`; declare input sources in `devenv.yaml` and commit the generated `devenv.lock`.
+    - Python: enable `languages.python` and set `languages.python.version` to the project's version. For a pinned version, add the `nixpkgs-python` input with URL `github:cachix/nixpkgs-python`. Keep the project's package manager; set `languages.python.uv.enable = true` for a project with `uv.lock`.
+    - Ruby: enable `languages.ruby` and use `languages.ruby.versionFile = ./.ruby-version` when that file exists, or set `languages.ruby.version` to the project's version. For either version option, add the `nixpkgs-ruby` input with URL `github:bobvanderlinden/nixpkgs-ruby` and set its nested `inputs.nixpkgs.follows` to `nixpkgs`.
+    - Look up options with the devenv MCP `search_options` tool and packages with `search_packages`. Without MCP, use the [Nix options reference](https://devenv.sh/reference/options/), the [YAML reference](https://devenv.sh/reference/yaml-options/), and `devenv search <package>`. See the [Python](https://devenv.sh/languages/python/) and [Ruby](https://devenv.sh/languages/ruby/) guides for version setup.
+    - When setting up a project for agents, register `devenv mcp` as a project server running from the project root. See `~/Code/dotfiles/.pi/mcp.json` for Pi, `.codex/config.toml` in the same repository for Codex, and the [devenv Claude Code integration](https://devenv.sh/integrations/claude-code/) for `claude.code.mcpServers`.
+    - Do not reuse services from another checkout unless asked. Each agent task that needs local services must use its own worktree and run `${agent.startServices}` from that worktree's repository root so logs, state, and process-compose control stay isolated. ${agent.services}
+    - Run a worktree's app commands through `devenv shell --` from that worktree, so they connect to its own services rather than ones named in the inherited environment. Verify a new environment by running the task's command through that shell.
 
     ## Checking before claiming
 
