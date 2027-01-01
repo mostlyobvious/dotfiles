@@ -1,0 +1,5 @@
+interface:
+  display_name: "Review Prose"
+  short_description: "Review prose with a fresh reader"
+policy:
+  allow_implicit_invocation: false
