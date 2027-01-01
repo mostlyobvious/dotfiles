@@ -140,7 +140,7 @@ module AgentHooks
 
       def protection(entry, state)
         if LeaseDecider.owned_by_another?(state, root: entry.path, session: nil)
-          return "services owned by another session"
+          return "services owned by a session"
         end
         return "uncommitted changes" if @mode != :force && entry.dirty != 0
         default_reason(entry)

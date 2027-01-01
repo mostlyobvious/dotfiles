@@ -217,7 +217,8 @@ class CleanupTest < Minitest::Test
         }
       }
     )
-    assert_includes run_cli("prune", "--dry-run")[:stdout], "owned"
+    assert_includes run_cli("prune", "--dry-run")[:stdout],
+                    "services owned by a session"
     refute_equal 0, run_cli("remove", "--force", "backend/feature")[:status]
     assert_empty devenv_log
     assert File.directory?(@feature)
